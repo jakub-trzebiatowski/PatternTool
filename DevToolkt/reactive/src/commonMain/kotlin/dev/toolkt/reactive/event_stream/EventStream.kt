@@ -265,7 +265,7 @@ context(actionContext: ActionContext) fun <E> EventStream<E>.forward(
 fun <E : Any> EventStream<E?>.filterNotNull(): EventStream<E> = mapNotNull { it }
 
 context(momentContext: MomentContext) fun <E : Any> EventStream<E?>.takeUntilNull(): EventStream<E> =
-    TakeUntilNullStream.construct(
+    TakeUntilNullEventStream.construct(
         source = this,
     )
 
