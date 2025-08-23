@@ -1,60 +1,21 @@
 package dev.toolkt.reactive.event_stream
 
-import dev.toolkt.reactive.Listener
-import dev.toolkt.reactive.Listener.Conclusion
 import dev.toolkt.reactive.effect.MomentContext
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.event_stream.vertex.TakeEventStreamVertex
 
-internal class TakeEventStream<EventT>(
-    initialRemainingCount: Int,
-) : StatefulEventStream<EventT>() {
+internal class TakeEventStream<EventT> private constructor(
+    override val vertex: TakeEventStreamVertex<EventT>,
+) : VertexEventStream<EventT>() {
     companion object {
         context(momentContext: MomentContext) fun <EventT> construct(
             source: EventStream<EventT>,
             count: Int,
-        ): TakeEventStream<EventT> = TakeEventStream<EventT>(
-            initialRemainingCount = count,
-        ).apply {
-            momentContext.transaction.enqueueMutation {
-                source.listenWeak(
-                    target = this@apply,
-                    listener = object : TargetingListener<TakeEventStream<EventT>, EventT> {
-                        override fun handle(
-                            transaction: Transaction,
-                            target: TakeEventStream<EventT>,
-                            event: EventT,
-                        ): Conclusion {
-                            val self = target
-
-                            val oldRemainingCount = self.remainingCount
-
-                            if (oldRemainingCount <= 0) {
-                                // Abortion failed (?)
-                                throw AssertionError("No more remaining events to take")
-                            }
-
-                            val newRemainingCount = oldRemainingCount - 1
-
-                            self.remainingCount = newRemainingCount
-
-                            self.notify(
-                                transaction = transaction,
-                                event = event,
-                            )
-
-                            if (newRemainingCount == 0) {
-                                self.abort()
-
-                                return Listener.Conclusion.StopListening
-                            } else {
-                                return Listener.Conclusion.KeepListening
-                            }
-                        }
-                    },
-                )
-            }
-        }
+        ): TakeEventStream<EventT> = TakeEventStream(
+            vertex = TakeEventStreamVertex.construct(
+                transaction = momentContext.transaction,
+                source = source,
+                count = count,
+            ),
+        )
     }
-
-    private var remainingCount: Int = initialRemainingCount
 }
