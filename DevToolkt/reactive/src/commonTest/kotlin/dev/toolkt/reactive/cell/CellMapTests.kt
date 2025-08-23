@@ -29,9 +29,7 @@ class CellMapTests {
             actual = mappedCell.sampleExternally(),
         )
 
-        val newValuesVerifier = EventStreamVerifier.setup(
-            eventStream = mappedCell.newValues,
-        )
+        val newValuesVerifier = EventStreamVerifier.listenForever(eventStream = mappedCell.newValues)
 
         assertTrue(
             actual = mutableCell.hasListeners,
@@ -84,9 +82,7 @@ class CellMapTests {
             actual = mappedCell.sampleExternally(),
         )
 
-        val newValuesVerifier = EventStreamVerifier.setup(
-            eventStream = mappedCell.newValues,
-        )
+        val newValuesVerifier = EventStreamVerifier.listenForever(eventStream = mappedCell.newValues)
 
         assertTrue(
             actual = mutableCell.hasListeners,

@@ -95,9 +95,8 @@ class ReactiveListConcatAllTests {
 
         val concatenatedReactiveList = ReactiveList.concatAll(mutableReactiveLists)
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = concatenatedReactiveList.changes,
-        )
+        val changesVerifier =
+            EventStreamVerifier.listenForever(eventStream = concatenatedReactiveList.changes)
 
         mutableReactiveList1.setExternally(1, 121)
 
@@ -165,9 +164,8 @@ class ReactiveListConcatAllTests {
 
         val concatenatedReactiveList = ReactiveList.concatAll(mutableReactiveLists)
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = concatenatedReactiveList.changes,
-        )
+        val changesVerifier =
+            EventStreamVerifier.listenForever(eventStream = concatenatedReactiveList.changes)
 
         mutableReactiveList1.addAllExternally(2, listOf(121, 122))
 
@@ -270,9 +268,8 @@ class ReactiveListConcatAllTests {
 
         val concatenatedReactiveList = ReactiveList.concatAll(mutableReactiveLists)
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = concatenatedReactiveList.changes,
-        )
+        val changesVerifier =
+            EventStreamVerifier.listenForever(eventStream = concatenatedReactiveList.changes)
 
         mutableReactiveList1.removeRangeExternally(indexRange = 1..2)
 
@@ -376,9 +373,8 @@ class ReactiveListConcatAllTests {
 
         val concatenatedReactiveList = ReactiveList.concatAll(mutableReactiveLists)
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = concatenatedReactiveList.changes,
-        )
+        val changesVerifier =
+            EventStreamVerifier.listenForever(eventStream = concatenatedReactiveList.changes)
 
         mutableReactiveLists.setExternally(1, mutableReactiveList1b)
 
@@ -459,9 +455,8 @@ class ReactiveListConcatAllTests {
 
         val concatenatedReactiveList = ReactiveList.concatAll(mutableReactiveLists)
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = concatenatedReactiveList.changes,
-        )
+        val changesVerifier =
+            EventStreamVerifier.listenForever(eventStream = concatenatedReactiveList.changes)
 
         mutableReactiveLists.addAllExternally(1, listOf(mutableReactiveList0b, mutableReactiveList0c))
 
@@ -532,9 +527,8 @@ class ReactiveListConcatAllTests {
 
         val concatenatedReactiveList = ReactiveList.concatAll(mutableReactiveLists)
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = concatenatedReactiveList.changes,
-        )
+        val changesVerifier =
+            EventStreamVerifier.listenForever(eventStream = concatenatedReactiveList.changes)
 
         mutableReactiveLists.removeAtExternally(1)
 

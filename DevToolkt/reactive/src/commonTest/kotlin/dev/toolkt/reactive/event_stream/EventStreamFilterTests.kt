@@ -11,9 +11,7 @@ class EventStreamFilterTests {
 
         val mappedStream = eventEmitter.filter { it % 2 == 0 }
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = mappedStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = mappedStream)
 
         eventEmitter.emitExternally(2)
 

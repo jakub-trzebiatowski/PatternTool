@@ -26,9 +26,7 @@ class ReactiveListMergeAllTests {
             eventStreams = mutableEventStreams,
         )
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = mergedStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = mergedStream)
 
         eventEmitter0.emitExternally(0)
         eventEmitter2.emitExternally(20)
@@ -62,9 +60,7 @@ class ReactiveListMergeAllTests {
             eventStreams = mutableEventStreams,
         )
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = mergedStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = mergedStream)
 
         mutableEventStreams.removeAtExternally(1)
 
@@ -100,9 +96,7 @@ class ReactiveListMergeAllTests {
             eventStreams = mutableEventStreams,
         )
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = mergedStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = mergedStream)
 
         mutableEventStreams.setExternally(2, eventEmitter2b)
 
@@ -138,9 +132,7 @@ class ReactiveListMergeAllTests {
             eventStreams = mutableEventStreams,
         )
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = mergedStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = mergedStream)
 
         mutableEventStreams.addExternally(1, eventEmitter1)
 

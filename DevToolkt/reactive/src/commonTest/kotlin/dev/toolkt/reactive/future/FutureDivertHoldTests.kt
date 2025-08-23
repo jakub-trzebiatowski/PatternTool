@@ -20,9 +20,7 @@ class FutureDivertHoldTests {
             initialEventStream = eventEmitter1,
         )
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = divertHoldStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = divertHoldStream)
 
         eventEmitter1.emitExternally(-11)
         eventEmitter2.emitExternally(11)

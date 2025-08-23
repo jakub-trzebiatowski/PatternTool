@@ -11,9 +11,7 @@ class EventStreamMapTests {
 
         val mappedStream = eventEmitter.map { "$it" }
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = mappedStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = mappedStream)
 
         eventEmitter.emitExternally(1)
 

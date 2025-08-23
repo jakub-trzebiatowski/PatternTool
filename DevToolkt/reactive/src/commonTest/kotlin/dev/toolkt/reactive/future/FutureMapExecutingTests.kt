@@ -20,9 +20,8 @@ class FutureMapExecutingTests {
 
         val targetMutableCell = MutableCell.createExternally(initialValue = "x")
 
-        val targetNewValuesVerifier = EventStreamVerifier.setup(
-            eventStream = targetMutableCell.newValues,
-        )
+        val targetNewValuesVerifier =
+            EventStreamVerifier.listenForever(eventStream = targetMutableCell.newValues)
 
         val mappedFutureEffect = Actions.external {
             futureCompleter.mapExecuting {
@@ -37,9 +36,8 @@ class FutureMapExecutingTests {
         // Start the effect, but don't start listening to the future
         val (mappedFuture, handle) = mappedFutureEffect.startExternally()
 
-        val mappedFutureOnResultVerifier = EventStreamVerifier.setup(
-            eventStream = mappedFuture.onResult,
-        )
+        val mappedFutureOnResultVerifier =
+            EventStreamVerifier.listenForever(eventStream = mappedFuture.onResult)
 
         // Set the relevant source value
         sourceMutableCell.setExternally('C')
@@ -98,9 +96,8 @@ class FutureMapExecutingTests {
 
         val targetMutableCell = MutableCell.createExternally(initialValue = "x")
 
-        val targetNewValuesVerifier = EventStreamVerifier.setup(
-            eventStream = targetMutableCell.newValues,
-        )
+        val targetNewValuesVerifier =
+            EventStreamVerifier.listenForever(eventStream = targetMutableCell.newValues)
 
         val mappedFutureEffect = Actions.external {
             futureCompleter.mapExecuting {
@@ -164,9 +161,8 @@ class FutureMapExecutingTests {
 
         val targetMutableCell = MutableCell.createExternally(initialValue = "x")
 
-        val targetNewValuesVerifier = EventStreamVerifier.setup(
-            eventStream = targetMutableCell.newValues,
-        )
+        val targetNewValuesVerifier =
+            EventStreamVerifier.listenForever(eventStream = targetMutableCell.newValues)
 
         val mappedFutureEffect = Actions.external {
             futureCompleter.mapExecuting {
@@ -209,9 +205,8 @@ class FutureMapExecutingTests {
 
         val targetMutableCell = MutableCell.createExternally(initialValue = "x")
 
-        val targetNewValuesVerifier = EventStreamVerifier.setup(
-            eventStream = targetMutableCell.newValues,
-        )
+        val targetNewValuesVerifier =
+            EventStreamVerifier.listenForever(eventStream = targetMutableCell.newValues)
 
         val mappedFutureEffect = Actions.external {
             futureCompleter.mapExecuting {
@@ -225,9 +220,7 @@ class FutureMapExecutingTests {
         val (mappedFuture, handle) = mappedFutureEffect.startExternally()
 
         // Start listening to the future
-        val onResultVerifier = EventStreamVerifier.setup(
-            eventStream = mappedFuture.onResult,
-        )
+        val onResultVerifier = EventStreamVerifier.listenForever(eventStream = mappedFuture.onResult)
 
         // Set the relevant source value
         sourceMutableCell.setExternally('F')

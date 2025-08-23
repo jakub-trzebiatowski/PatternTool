@@ -17,9 +17,7 @@ class EventStreamAccumTests {
             },
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = accumCell.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = accumCell.changes)
 
         assertEquals(
             expected = "abc",

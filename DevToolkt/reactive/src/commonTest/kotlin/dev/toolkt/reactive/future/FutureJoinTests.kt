@@ -24,9 +24,7 @@ class FutureJoinTests {
 
         val joinedFuture = Future.join(outerFutureCompleter)
 
-        val onResultVerifier = EventStreamVerifier.setup(
-            eventStream = joinedFuture.onResult,
-        )
+        val onResultVerifier = EventStreamVerifier.listenForever(eventStream = joinedFuture.onResult)
 
         assertEquals(
             expected = Future.Fulfilled(
@@ -55,9 +53,7 @@ class FutureJoinTests {
 
         val joinedFuture = Future.join(outerFutureCompleter)
 
-        val onResultVerifier = EventStreamVerifier.setup(
-            eventStream = joinedFuture.onResult,
-        )
+        val onResultVerifier = EventStreamVerifier.listenForever(eventStream = joinedFuture.onResult)
 
         assertEquals(
             expected = Future.Pending,
@@ -101,9 +97,7 @@ class FutureJoinTests {
 
         val joinedFuture = Future.join(outerFutureCompleter)
 
-        val onResultVerifier = EventStreamVerifier.setup(
-            eventStream = joinedFuture.onResult,
-        )
+        val onResultVerifier = EventStreamVerifier.listenForever(eventStream = joinedFuture.onResult)
 
         assertEquals(
             expected = Future.Pending,
@@ -143,9 +137,7 @@ class FutureJoinTests {
 
         val joinedFuture = Future.join(outerFutureCompleter)
 
-        val onResultVerifier = EventStreamVerifier.setup(
-            eventStream = joinedFuture.onResult,
-        )
+        val onResultVerifier = EventStreamVerifier.listenForever(eventStream = joinedFuture.onResult)
 
         assertEquals(
             expected = Future.Pending,

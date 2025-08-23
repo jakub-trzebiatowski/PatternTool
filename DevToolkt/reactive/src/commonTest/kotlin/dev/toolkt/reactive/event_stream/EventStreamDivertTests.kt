@@ -21,9 +21,7 @@ class EventStreamDivertTests {
             nestedEventStream = mutableStreamCell,
         )
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = divertedStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = divertedStream)
 
         eventEmitter1.emitExternally(2)
 

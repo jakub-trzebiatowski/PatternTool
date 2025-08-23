@@ -45,9 +45,7 @@ class ReactiveListMapTests {
 
         val mappedList = mutableReactiveList.map { it.toString() }
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = mappedList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = mappedList.changes)
 
         mutableReactiveList.setExternally(
             index = 2,
@@ -90,9 +88,7 @@ class ReactiveListMapTests {
 
         val mappedList = mutableReactiveList.map { it.toString() }
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = mappedList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = mappedList.changes)
 
         mutableReactiveList.addAllExternally(
             index = 2,
@@ -137,9 +133,7 @@ class ReactiveListMapTests {
 
         val mappedList = mutableReactiveList.map { it.toString() }
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = mappedList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = mappedList.changes)
 
         mutableReactiveList.removeAtExternally(
             index = 1,

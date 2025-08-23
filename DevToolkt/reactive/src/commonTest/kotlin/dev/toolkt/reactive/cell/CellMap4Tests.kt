@@ -67,9 +67,7 @@ class CellMap4Tests {
             "$value1:$value2:$value3:$value4"
         }
 
-        val newValuesVerifier = EventStreamVerifier.setup(
-            eventStream = mappedCell.newValues,
-        )
+        val newValuesVerifier = EventStreamVerifier.listenForever(eventStream = mappedCell.newValues)
 
         mutableCell0.setExternally(1)
 

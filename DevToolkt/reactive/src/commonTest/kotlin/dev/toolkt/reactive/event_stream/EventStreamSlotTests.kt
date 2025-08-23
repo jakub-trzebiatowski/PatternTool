@@ -10,9 +10,7 @@ class EventStreamSlotTests {
     fun testCreate() {
         val eventStreamSlot = EventStreamSlot.createExternally<Int>()
 
-        val eventStreamVerifier = EventStreamVerifier.setup(
-            eventStream = eventStreamSlot,
-        )
+        val eventStreamVerifier = EventStreamVerifier.listenForever(eventStream = eventStreamSlot)
 
         assertEquals(
             expected = emptyList(),
@@ -24,9 +22,7 @@ class EventStreamSlotTests {
     fun testBind_once() {
         val eventStreamSlot = EventStreamSlot.createExternally<Int>()
 
-        val eventStreamVerifier = EventStreamVerifier.setup(
-            eventStream = eventStreamSlot,
-        )
+        val eventStreamVerifier = EventStreamVerifier.listenForever(eventStream = eventStreamSlot)
 
         val eventEmitter = EventEmitter.createExternally<Int>()
 
@@ -58,9 +54,7 @@ class EventStreamSlotTests {
 
         val eventStreamSlot: EventStreamSlot<Int> = EventStreamSlot.createExternally()
 
-        val eventStreamVerifier = EventStreamVerifier.setup(
-            eventStream = eventStreamSlot,
-        )
+        val eventStreamVerifier = EventStreamVerifier.listenForever(eventStream = eventStreamSlot)
 
         // Bind one event stream
         eventStreamSlot.bindExternally(eventEmitter1)

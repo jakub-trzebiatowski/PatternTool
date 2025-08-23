@@ -12,9 +12,7 @@ class EventStreamMergeTests {
             source2 = NeverEventStream,
         )
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = mergeStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = mergeStream)
 
         assertEquals(
             expected = emptyList(),
@@ -31,9 +29,7 @@ class EventStreamMergeTests {
             source2 = NeverEventStream,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = mergeStream,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = mergeStream)
 
         assertEquals(
             expected = emptyList(),
@@ -64,9 +60,7 @@ class EventStreamMergeTests {
             source2 = eventEmitter,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = mergeStream,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = mergeStream)
 
         assertEquals(
             expected = emptyList(),
@@ -97,9 +91,7 @@ class EventStreamMergeTests {
             source2 = eventEmitter,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = mergeStream,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = mergeStream)
 
         assertEquals(
             expected = emptyList(),
@@ -130,9 +122,7 @@ class EventStreamMergeTests {
             source2 = eventEmitter.map { it * -10 },
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = mergeStream,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = mergeStream)
 
         assertEquals(
             expected = emptyList(),
@@ -164,9 +154,7 @@ class EventStreamMergeTests {
             source2 = eventEmitter2,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = mergeStream,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = mergeStream)
 
         assertEquals(
             expected = emptyList(),

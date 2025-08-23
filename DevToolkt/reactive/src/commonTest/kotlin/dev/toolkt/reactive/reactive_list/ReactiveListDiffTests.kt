@@ -31,9 +31,7 @@ class ReactiveListDiffTests {
         val diffReactiveList = ReactiveList.diff(mutableListCell)
 
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = diffReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = diffReactiveList.changes)
 
         mutableListCell.setExternally(
             listOf(11, 21, 31, 41),
@@ -66,9 +64,7 @@ class ReactiveListDiffTests {
         val diffReactiveList = ReactiveList.diff(mutableListCell)
 
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = diffReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = diffReactiveList.changes)
 
         mutableListCell.setExternally(emptyList())
 

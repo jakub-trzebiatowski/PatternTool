@@ -11,9 +11,7 @@ class MutableCellTests {
             initialValue = 0,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = mutableCell.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = mutableCell.changes)
 
         assertEquals(
             expected = 0,

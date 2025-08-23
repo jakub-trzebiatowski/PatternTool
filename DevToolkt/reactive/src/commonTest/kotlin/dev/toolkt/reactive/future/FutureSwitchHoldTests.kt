@@ -20,9 +20,7 @@ class FutureSwitchHoldTests {
             initialCell = mutableCell1,
         )
 
-        val newValuesVerifier = EventStreamVerifier.setup(
-            eventStream = switchHoldCell.newValues,
-        )
+        val newValuesVerifier = EventStreamVerifier.listenForever(eventStream = switchHoldCell.newValues)
 
         mutableCell1.setExternally(-11)
         mutableCell2.setExternally(11)

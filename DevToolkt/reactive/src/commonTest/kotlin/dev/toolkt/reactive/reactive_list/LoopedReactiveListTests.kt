@@ -19,9 +19,7 @@ class LoopedReactiveListTests {
 
         val loopedReactiveList = LoopedReactiveList<Int>()
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = loopedReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = loopedReactiveList.changes)
 
         assertEquals(
             expected = emptyList(),
@@ -85,9 +83,7 @@ class LoopedReactiveListTests {
 
         val loopedReactiveList = LoopedReactiveList<Int>()
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = loopedReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = loopedReactiveList.changes)
 
         assertEquals(
             expected = emptyList(),

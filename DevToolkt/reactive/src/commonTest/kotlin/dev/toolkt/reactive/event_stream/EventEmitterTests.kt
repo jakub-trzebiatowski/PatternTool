@@ -9,9 +9,7 @@ class EventEmitterTests {
     fun testEventEmitter() {
         val eventEmitter = EventEmitter.createExternally<String>()
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = eventEmitter,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = eventEmitter)
 
         eventEmitter.emitExternally("Hello")
         eventEmitter.emitExternally("World")

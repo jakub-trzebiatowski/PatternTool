@@ -19,9 +19,7 @@ class MutableReactiveListTests {
             initialContent = originalContent,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = mutableReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = mutableReactiveList.changes)
 
         assertEquals(
             expected = originalContent,
@@ -102,9 +100,7 @@ class MutableReactiveListTests {
             initialContent = originalContent,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = mutableReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = mutableReactiveList.changes)
 
         assertEquals(
             expected = originalContent,
@@ -180,9 +176,7 @@ class MutableReactiveListTests {
             initialContent = originalContent,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = mutableReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = mutableReactiveList.changes)
 
         assertEquals(
             expected = originalContent,

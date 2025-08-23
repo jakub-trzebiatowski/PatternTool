@@ -43,9 +43,7 @@ class ReactiveListFuseTests {
             cells = mutableCells,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = fuseReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = fuseReactiveList.changes)
 
         assertEquals(
             expected = listOf(0, 100, 200, 300, 400, 200),
@@ -146,9 +144,7 @@ class ReactiveListFuseTests {
             ),
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = fuseReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = fuseReactiveList.changes)
 
         // Mutate a cell from the left side
         mutableCell1.setExternally(101)
@@ -269,9 +265,7 @@ class ReactiveListFuseTests {
             cells = mutableCells,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = fuseReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = fuseReactiveList.changes)
 
         mutableCells.addAllExternally(
             index = 3,
@@ -400,9 +394,7 @@ class ReactiveListFuseTests {
             cells = mutableCells,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = fuseReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = fuseReactiveList.changes)
 
         mutableCells.removeRangeExternally(
             indexRange = 1..2,
@@ -485,9 +477,7 @@ class ReactiveListFuseTests {
             cells = mutableCells,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = fuseReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = fuseReactiveList.changes)
 
         mutableCells.replaceAllExternally(
             indexRange = 2..3,
@@ -571,9 +561,7 @@ class ReactiveListFuseTests {
             cells = mutableCells,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = fuseReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = fuseReactiveList.changes)
 
         mutableCells.replaceAllExternally(
             indexRange = 1..2,
@@ -660,9 +648,7 @@ class ReactiveListFuseTests {
             cells = mutableCells,
         )
 
-        val changesVerifier1 = EventStreamVerifier.setup(
-            eventStream = fuseReactiveList.changes,
-        )
+        val changesVerifier1 = EventStreamVerifier.listenForever(eventStream = fuseReactiveList.changes)
 
         mutableCells.removeAtExternally(2)
         mutableCell1.setExternally(101)
@@ -672,9 +658,7 @@ class ReactiveListFuseTests {
 
         mutableCells.appendExternally(mutableCell3b)
 
-        val changesVerifier2 = EventStreamVerifier.setup(
-            eventStream = fuseReactiveList.changes,
-        )
+        val changesVerifier2 = EventStreamVerifier.listenForever(eventStream = fuseReactiveList.changes)
 
         assertEquals(
             expected = listOf(
@@ -723,9 +707,7 @@ class ReactiveListFuseTests {
                 ),
             )
 
-            val changesVerifier = EventStreamVerifier.setup(
-                eventStream = fuseReactiveList.changes,
-            )
+            val changesVerifier = EventStreamVerifier.listenForever(eventStream = fuseReactiveList.changes)
 
             return Pair(
                 PlatformWeakReference(fuseReactiveList),

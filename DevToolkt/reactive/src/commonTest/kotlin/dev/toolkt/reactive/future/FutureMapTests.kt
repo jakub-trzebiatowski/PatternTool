@@ -11,9 +11,7 @@ class FutureMapTests {
 
         val mapFuture = futureCompleter.map { "$it" }
 
-        val onResultVerifier = EventStreamVerifier.setup(
-            eventStream = mapFuture.onResult,
-        )
+        val onResultVerifier = EventStreamVerifier.listenForever(eventStream = mapFuture.onResult)
 
         assertEquals(
             expected = Future.Pending,

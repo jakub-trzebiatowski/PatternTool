@@ -22,9 +22,7 @@ class FutureMapAtTests {
             futureCompleter.mapAt { "$it:${mutableCell.sample()}" }
         }
 
-        val onResultVerifier = EventStreamVerifier.setup(
-            eventStream = mappedFuture.onResult,
-        )
+        val onResultVerifier = EventStreamVerifier.listenForever(eventStream = mappedFuture.onResult)
 
         assertEquals(
             expected = Future.Pending,
@@ -72,9 +70,7 @@ class FutureMapAtTests {
             futureCompleter.mapAt { "$it:${mutableCell.sample()}" }
         }
 
-        val onResultVerifier = EventStreamVerifier.setup(
-            eventStream = mappedFuture.onResult,
-        )
+        val onResultVerifier = EventStreamVerifier.listenForever(eventStream = mappedFuture.onResult)
 
         mutableCell.setExternally('C')
 

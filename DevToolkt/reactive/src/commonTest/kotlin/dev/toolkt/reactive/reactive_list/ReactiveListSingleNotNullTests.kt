@@ -24,9 +24,7 @@ class ReactiveListSingleNotNullTests {
             element = mutableCell,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = singleReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = singleReactiveList.changes)
 
         assertEquals(
             expected = emptyList(),
@@ -47,9 +45,7 @@ class ReactiveListSingleNotNullTests {
             element = mutableCell,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = singleReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = singleReactiveList.changes)
 
         assertEquals(
             expected = listOf(10),
@@ -70,9 +66,7 @@ class ReactiveListSingleNotNullTests {
             element = mutableCell,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = singleReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = singleReactiveList.changes)
 
         mutableCell.setExternally(null)
 
@@ -101,9 +95,7 @@ class ReactiveListSingleNotNullTests {
             element = mutableCell,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = singleReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = singleReactiveList.changes)
 
 
         mutableCell.setExternally(10)
@@ -134,9 +126,7 @@ class ReactiveListSingleNotNullTests {
             element = mutableCell,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = singleReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = singleReactiveList.changes)
 
 
         mutableCell.setExternally(20)
@@ -167,13 +157,10 @@ class ReactiveListSingleNotNullTests {
             element = mutableCell,
         )
 
-        val mutableCellChangesVerifier = EventStreamVerifier.setup(
-            eventStream = mutableCell.newValues,
-        )
+        val mutableCellChangesVerifier =
+            EventStreamVerifier.listenForever(eventStream = mutableCell.newValues)
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = singleReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = singleReactiveList.changes)
 
         mutableCell.setExternally(null)
 
@@ -249,9 +236,7 @@ class ReactiveListSingleNotNullTests {
 
         mutableCell.setExternally(10)
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = changes)
 
         mutableCell.setExternally(20)
 
@@ -335,9 +320,8 @@ class ReactiveListSingleNotNullTests {
                 element = mutableCell,
             )
 
-            val changesVerifier = EventStreamVerifier.setup(
-                eventStream = singleNotNullReactiveList.changes,
-            )
+            val changesVerifier =
+                EventStreamVerifier.listenForever(eventStream = singleNotNullReactiveList.changes)
 
             return Pair(
                 PlatformWeakReference(singleNotNullReactiveList),

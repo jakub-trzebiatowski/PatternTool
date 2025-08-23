@@ -31,9 +31,7 @@ class ReactiveListSingleTests {
             element = mutableCell,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = singleReactiveList.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = singleReactiveList.changes)
 
         mutableCell.setExternally(20)
 

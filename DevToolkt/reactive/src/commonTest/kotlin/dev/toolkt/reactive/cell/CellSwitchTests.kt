@@ -23,9 +23,7 @@ class CellSwitchTests {
             nestedCell = mutableNestedCell,
         )
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = switchedCell.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = switchedCell.changes)
 
         assertEquals(
             expected = 10,

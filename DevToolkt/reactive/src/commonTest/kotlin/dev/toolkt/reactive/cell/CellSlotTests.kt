@@ -14,9 +14,7 @@ class CellSlotTests {
             initialValue = 0,
         )
 
-        val eventStreamVerifier = EventStreamVerifier.setup(
-            eventStream = cellSlot.newValues,
-        )
+        val eventStreamVerifier = EventStreamVerifier.listenForever(eventStream = cellSlot.newValues)
 
         assertEquals(
             expected = 0,
@@ -35,9 +33,7 @@ class CellSlotTests {
             initialValue = 0,
         )
 
-        val eventStreamVerifier = EventStreamVerifier.setup(
-            eventStream = cellSlot.newValues,
-        )
+        val eventStreamVerifier = EventStreamVerifier.listenForever(eventStream = cellSlot.newValues)
 
         val mutableCell = MutableCell.createExternally(
             initialValue = 10,
@@ -109,9 +105,7 @@ class CellSlotTests {
             initialValue = 0,
         )
 
-        val eventStreamVerifier = EventStreamVerifier.setup(
-            eventStream = cellSlot.newValues,
-        )
+        val eventStreamVerifier = EventStreamVerifier.listenForever(eventStream = cellSlot.newValues)
 
         val mutableCell1 = MutableCell.createExternally(
             initialValue = 10,

@@ -40,9 +40,7 @@ class EventStreamTakeTests {
             eventEmitter.take(0)
         }
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = takeStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = takeStream)
 
         eventEmitter.emitExternally(1)
 
@@ -67,9 +65,7 @@ class EventStreamTakeTests {
             eventEmitter.take(1)
         }
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = takeStream,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = takeStream)
 
         eventEmitter.emitExternally(10)
 
@@ -101,9 +97,7 @@ class EventStreamTakeTests {
             eventEmitter.take(2)
         }
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = takeStream,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = takeStream)
 
         eventEmitter.emitExternally(10)
 
@@ -152,9 +146,7 @@ class EventStreamTakeTests {
         eventEmitter.emitExternally(10)
         eventEmitter.emitExternally(20)
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = takeStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = takeStream)
 
         eventEmitter.emitExternally(30)
         eventEmitter.emitExternally(40)

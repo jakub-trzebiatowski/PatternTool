@@ -17,9 +17,7 @@ class EventStreamMergeAllTests {
             eventEmitter2,
         )
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = mergeStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = mergeStream)
 
         eventEmitter0.emitExternally(10)
         eventEmitter1.emitExternally(20)

@@ -20,9 +20,7 @@ class EventStreamMapAtTests {
             eventEmitter.mapAt { "$it:${mutableCell.sample()}" }
         }
 
-        val streamVerifier = EventStreamVerifier.setup(
-            eventStream = mappedStream,
-        )
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = mappedStream)
 
         eventEmitter.emitExternally(1)
 

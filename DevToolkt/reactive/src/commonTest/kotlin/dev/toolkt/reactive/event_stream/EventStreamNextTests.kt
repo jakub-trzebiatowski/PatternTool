@@ -15,9 +15,7 @@ class EventStreamNextTests {
 
         val nextFuture = eventEmitter.nextExternally()
 
-        val onResultVerifier = EventStreamVerifier.setup(
-            eventStream = nextFuture.onResult,
-        )
+        val onResultVerifier = EventStreamVerifier.listenForever(eventStream = nextFuture.onResult)
 
         assertEquals(
             expected = Future.Pending,
@@ -64,9 +62,7 @@ class EventStreamNextTests {
         fun setup(): Pair<PlatformWeakReference<Future<Int>>, EventStreamVerifier<Int>> {
             val nextFuture = eventEmitter.nextExternally()
 
-            val streamVerifier = EventStreamVerifier.setup(
-                eventStream = nextFuture.onResult,
-            )
+            val streamVerifier = EventStreamVerifier.listenForever(eventStream = nextFuture.onResult)
 
             return Pair(
                 PlatformWeakReference(nextFuture),

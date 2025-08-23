@@ -17,9 +17,7 @@ class EventStreamHoldTests {
 
         val heldCell = eventEmitter.holdExternally(0)
 
-        val changesVerifier = EventStreamVerifier.setup(
-            eventStream = heldCell.changes,
-        )
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = heldCell.changes)
 
         assertEquals(
             expected = 0,
@@ -93,9 +91,7 @@ class EventStreamHoldTests {
 
         ensureCollected(weakRef = cellWeakRef)
 
-        val newValuesVerifier = EventStreamVerifier.setup(
-            eventStream = newValues,
-        )
+        val newValuesVerifier = EventStreamVerifier.listenForever(eventStream = newValues)
 
         eventEmitter.emitExternally(10)
 

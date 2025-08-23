@@ -36,9 +36,7 @@ class CellMapAtTests {
             )
 
             // Start listening to the cell's new values
-            val newValuesVerifier = EventStreamVerifier.setup(
-                eventStream = mappedCell.newValues,
-            )
+            val newValuesVerifier = EventStreamVerifier.listenForever(eventStream = mappedCell.newValues)
 
             // Change the sampled cell value again (this should be picked up)
             sampledMutableCell.setExternally('C')

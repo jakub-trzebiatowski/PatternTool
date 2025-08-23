@@ -27,9 +27,7 @@ class CellCalmTests {
 
         val calmedCall = mutableCell.calm()
 
-        val newValuesVerifier = EventStreamVerifier.setup(
-            eventStream = calmedCall.newValues,
-        )
+        val newValuesVerifier = EventStreamVerifier.listenForever(eventStream = calmedCall.newValues)
 
         mutableCell.setExternally(20)
 
@@ -47,9 +45,7 @@ class CellCalmTests {
 
         val calmedCall = mutableCell.calm()
 
-        val newValuesVerifier = EventStreamVerifier.setup(
-            eventStream = calmedCall.newValues,
-        )
+        val newValuesVerifier = EventStreamVerifier.listenForever(eventStream = calmedCall.newValues)
 
         mutableCell.setExternally(10)
 
