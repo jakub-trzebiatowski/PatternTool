@@ -9,6 +9,7 @@ import dev.toolkt.reactive.test_utils.CellVerifier
 import dev.toolkt.reactive.test_utils.EventStreamVerifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 class EventStreamHoldTests {
     @Test
@@ -66,6 +67,38 @@ class EventStreamHoldTests {
             expected = 2,
             actual = heldCell.currentValueUnmanaged,
         )
+
+        assertEquals(
+            expected = 2,
+            actual = heldCell.sampleExternally(),
+        )
+    }
+
+    @Test
+    fun testHold_instantNewValue() {
+        val eventEmitter = EventEmitter.createExternally<Int>()
+
+        // Create a stream of hold cells with an instant new value
+        val heldCellStream = eventEmitter.mapAt {
+            eventEmitter.holdExternally(0)
+        }
+
+        val heldCellStreamVerifier = EventStreamVerifier.listenForever(
+            heldCellStream,
+        )
+
+        eventEmitter.emitExternally(1)
+
+        val heldCell = assertNotNull(
+            heldCellStreamVerifier.removeReceivedEvents().singleOrNull()
+        )
+
+        assertEquals(
+            expected = 0, // The instant new value is currently missed
+            actual = heldCell.sampleExternally(),
+        )
+
+        eventEmitter.emitExternally(2)
 
         assertEquals(
             expected = 2,
