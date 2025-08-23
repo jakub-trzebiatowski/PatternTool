@@ -5,9 +5,6 @@ import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.event_stream.vertex.EventStreamVertex
 import dev.toolkt.reactive.event_stream.vertex.subscribeNow
 
-/**
- * TODO: Remove duplication with [BasicEventStream]
- */
 abstract class VertexEventStream<EventT> : ProperEventStream<EventT>() {
     final override fun listen(
         listener: Listener<EventT>,
