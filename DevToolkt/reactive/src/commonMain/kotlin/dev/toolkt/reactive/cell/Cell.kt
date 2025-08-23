@@ -11,7 +11,6 @@ import dev.toolkt.reactive.effect.map
 import dev.toolkt.reactive.event_stream.EventStream
 import dev.toolkt.reactive.event_stream.forEach
 import dev.toolkt.reactive.event_stream.hold
-import dev.toolkt.reactive.event_stream.holdUnmanaged
 import dev.toolkt.reactive.event_stream.mapExecuting
 import dev.toolkt.reactive.event_stream.takeUntilNull
 import dev.toolkt.reactive.reactive_list.LoopedCell
@@ -108,7 +107,9 @@ sealed class Cell<out ValueT> {
                 val (initialValue, initialEffectHandle) = effectCell.sample().start()
 
                 return EventStream.looped { loopedNewEffectHandles: EventStream<Effect.Handle> ->
-                    val handleCell = loopedNewEffectHandles.holdUnmanaged(initialEffectHandle)
+                    val handleCell = loopedNewEffectHandles.hold(
+                        initialValue = initialEffectHandle,
+                    )
 
                     val (newValueEffectives, newValuesHandle) = effectCell.newValues.mapExecuting { newEffect ->
                         val previousEffectHandle = handleCell.sample()
@@ -119,7 +120,7 @@ sealed class Cell<out ValueT> {
 
                     val newValues = newValueEffectives.map { it.result }
 
-                    val valueCell: Cell<ValueT> = newValues.holdUnmanaged(initialValue)
+                    val valueCell: Cell<ValueT> = newValues.hold(initialValue)
 
                     val combinedHandle = Effect.Handle.combine(
                         newValuesHandle,
@@ -171,7 +172,7 @@ sealed class Cell<out ValueT> {
         val initialTransformedValue = transform(sample())
 
         newValues.mapExecuting(transform).map { newTransformedValues ->
-            newTransformedValues.holdUnmanaged(
+            newTransformedValues.hold(
                 initialValue = initialTransformedValue,
             )
         }

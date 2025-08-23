@@ -305,6 +305,7 @@ fun <E> EventStream<*>.cast(): EventStream<E> {
     @Suppress("UNCHECKED_CAST") return this as EventStream<E>
 }
 
+// TODO: Nuke
 fun <E> EventStream<E>.holdUnmanaged(
     initialValue: E,
 ): Cell<E> = HoldCell(
