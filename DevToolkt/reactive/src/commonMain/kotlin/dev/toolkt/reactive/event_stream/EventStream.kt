@@ -1,5 +1,6 @@
 package dev.toolkt.reactive.event_stream
 
+import dev.toolkt.core.lazy.LazyUtils
 import dev.toolkt.reactive.Listener
 import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.cell.Cell
@@ -62,27 +63,25 @@ interface EventStream<out EventT> {
 
         fun <E, R> looped(
             block: (EventStream<E>) -> Pair<R, EventStream<E>>,
-        ): R {
-            val loopedEventStream = LoopedEventStream<E>()
-
-            val (result, eventStream) = block(loopedEventStream)
-
-            loopedEventStream.loop(eventStream)
-
-            return result
+        ): R = LazyUtils.looped { loopedEventStreamLazy ->
+            block(
+                LazyEventStream(
+                    eventStreamLazy = loopedEventStreamLazy,
+                ),
+            )
         }
 
         fun <EventT> lazy(
-            lazyEventStream: Lazy<EventStream<EventT>>,
-        ): EventStream<EventT> {
-            TODO()
-        }
+            eventStreamLazy: Lazy<EventStream<EventT>>,
+        ): EventStream<EventT> = LazyEventStream(
+            eventStreamLazy = eventStreamLazy,
+        )
 
         fun <EventT, ResultT> loopedInEffect(
             block: (EventStream<EventT>) -> Effect<Pair<ResultT, EventStream<EventT>>>,
-        ): Effect<ResultT> = Effect.looped<ResultT, EventStream<EventT>> { lazyEventStream: Lazy<EventStream<EventT>> ->
+        ): Effect<ResultT> = Effect.looped { loopedEventStreamLazy: Lazy<EventStream<EventT>> ->
             block(
-                lazy(lazyEventStream = lazyEventStream),
+                lazy(eventStreamLazy = loopedEventStreamLazy),
             )
         }
 

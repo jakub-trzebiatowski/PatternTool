@@ -1,58 +1,40 @@
 package dev.toolkt.reactive.event_stream
 
-import dev.toolkt.reactive.cell.Cell
-import dev.toolkt.reactive.cell.sampleExternally
 import dev.toolkt.reactive.effect.Moments
+import dev.toolkt.reactive.test_utils.EventStreamVerifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class EventStreamLoopedTests {
-    /**
-     * An example entity class that benefits from looping
-     */
-    private data class TestEntity(
-        val stateCell: Cell<String>,
-        val inStream: EventStream<Int>,
-    ) {
-        val outputStream: EventStream<String>
-            get() = inStream.map { it.toString() }
-    }
-
     @Test
     fun testLooped() {
         val eventEmitter = EventEmitter.createExternally<Int>()
 
-        val entity = Moments.external {
-            EventStream.looped { loopedOutStream: EventStream<String> ->
-                val testEntity = TestEntity(
-                    stateCell = loopedOutStream.hold(""),
-                    inStream = eventEmitter,
-                )
-
+        val loopedStream = Moments.external {
+            EventStream.looped { loopedStream: EventStream<String> ->
                 Pair(
-                    testEntity,
-                    testEntity.outputStream,
+                    loopedStream,
+                    eventEmitter.map { it.toString() },
                 )
             }
         }
 
-        assertEquals(
-            expected = "",
-            actual = entity.stateCell.sampleExternally(),
+        val streamVerifier = EventStreamVerifier.listenForever(
+            eventStream = loopedStream,
         )
 
         eventEmitter.emitExternally(1)
 
         assertEquals(
-            expected = "1",
-            actual = entity.stateCell.sampleExternally(),
+            expected = listOf("1"),
+            actual = streamVerifier.removeReceivedEvents(),
         )
 
         eventEmitter.emitExternally(2)
 
         assertEquals(
-            expected = "2",
-            actual = entity.stateCell.sampleExternally(),
+            expected = listOf("2"),
+            actual = streamVerifier.removeReceivedEvents(),
         )
     }
 }

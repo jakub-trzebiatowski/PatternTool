@@ -1,5 +1,6 @@
 package dev.toolkt.reactive.effect
 
+import dev.toolkt.core.lazy.LazyUtils
 import dev.toolkt.reactive.ReactiveFinalizationRegistry
 import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.cell.Cell
@@ -90,26 +91,24 @@ interface Effect<out ResultT> {
             )
         }
 
-        fun <ResultT, LoopedValueT> looped(
+        fun <ResultT, LoopedValueT : Any> looped(
             block: (Lazy<LoopedValueT>) -> Effect<Pair<ResultT, LoopedValueT>>,
         ): Effect<ResultT> = object : Effect<ResultT> {
-            context(actionContext: ActionContext) override fun start(): Effective<ResultT> {
-                var loopedValue: LoopedValueT? = null
+            context(actionContext: ActionContext) override fun start(): Effective<ResultT> =
+                LazyUtils.looped { loopedValue: Lazy<LoopedValueT> ->
+                    val effect = block(loopedValue)
 
-                val effect = block(
-                    lazy { loopedValue!! },
-                )
+                    val (resultValuePair, handle) = effect.start()
+                    val (result, finalValue) = resultValuePair
 
-                val (pair, handle) = effect.start()
-                val (result, finalLoopedValue) = pair
-
-                loopedValue = finalLoopedValue
-
-                return Effective(
-                    result = result,
-                    handle = handle,
-                )
-            }
+                    Pair(
+                        Effective(
+                            result = result,
+                            handle = handle,
+                        ),
+                        finalValue,
+                    )
+                }
         }
 
         /**
