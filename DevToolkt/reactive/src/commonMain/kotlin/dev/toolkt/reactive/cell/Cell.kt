@@ -1,43 +1,32 @@
 package dev.toolkt.reactive.cell
 
 import dev.toolkt.reactive.Subscription
+import dev.toolkt.reactive.effect.ActionContext
+import dev.toolkt.reactive.effect.Effect
+import dev.toolkt.reactive.effect.Effective
+import dev.toolkt.reactive.effect.MomentContext
+import dev.toolkt.reactive.effect.Trigger
+import dev.toolkt.reactive.effect.interrupted
+import dev.toolkt.reactive.effect.map
 import dev.toolkt.reactive.event_stream.EventStream
 import dev.toolkt.reactive.event_stream.forEach
 import dev.toolkt.reactive.event_stream.hold
 import dev.toolkt.reactive.event_stream.holdUnmanaged
-import dev.toolkt.reactive.event_stream.takeUntilNull
-import dev.toolkt.reactive.effect.ActionContext
-import dev.toolkt.reactive.effect.Effect
-import dev.toolkt.reactive.effect.Effective
-import dev.toolkt.reactive.effect.Trigger
-import dev.toolkt.reactive.effect.MomentContext
-import dev.toolkt.reactive.effect.interrupted
-import dev.toolkt.reactive.effect.map
 import dev.toolkt.reactive.event_stream.mapExecuting
+import dev.toolkt.reactive.event_stream.takeUntilNull
 import dev.toolkt.reactive.reactive_list.LoopedCell
 
-// "ValueT"?
-sealed class Cell<out V> {
-    data class Change<out V>(
-        val oldValue: V,
-        val newValue: V,
+sealed class Cell<out ValueT> {
+    data class Change<out ValueT>(
+        val oldValue: ValueT,
+        val newValue: ValueT,
     )
 
     companion object {
-        fun <V> selfLooped(
-            placeholderValue: V,
-            block: (Cell<V>) -> Cell<V>,
-        ): Cell<V> = looped(
-            placeholderValue = placeholderValue,
-            block = { loopedCell ->
-                Pair(loopedCell, block(loopedCell))
-            },
-        )
-
-        fun <V, R> looped(
-            placeholderValue: V,
-            block: (Cell<V>) -> Pair<R, Cell<V>>,
-        ): R {
+        fun <ValueT, ResultT> looped(
+            placeholderValue: ValueT,
+            block: (Cell<ValueT>) -> Pair<ResultT, Cell<ValueT>>,
+        ): ResultT {
             val loopedCell = LoopedCell(placeholderValue = placeholderValue)
 
             val (result, cell) = block(loopedCell)
@@ -47,35 +36,45 @@ sealed class Cell<out V> {
             return result
         }
 
-        fun <V1, V2, Vr> map2(
-            cell1: Cell<V1>,
-            cell2: Cell<V2>,
-            transform: (V1, V2) -> Vr,
-        ): Cell<Vr> = Map2Cell(
+        fun <ValueT> selfLooped(
+            placeholderValue: ValueT,
+            block: (Cell<ValueT>) -> Cell<ValueT>,
+        ): Cell<ValueT> = looped(
+            placeholderValue = placeholderValue,
+            block = { loopedCell ->
+                Pair(loopedCell, block(loopedCell))
+            },
+        )
+
+        fun <ValueT1, ValueT2, ResultT> map2(
+            cell1: Cell<ValueT1>,
+            cell2: Cell<ValueT2>,
+            transform: (ValueT1, ValueT2) -> ResultT,
+        ): Cell<ResultT> = Map2Cell(
             source1 = cell1,
             source2 = cell2,
             transform = transform,
         )
 
-        fun <V1, V2, V3, Vr> map3(
-            cell1: Cell<V1>,
-            cell2: Cell<V2>,
-            cell3: Cell<V3>,
-            transform: (V1, V2, V3) -> Vr,
-        ): Cell<Vr> = Map3Cell(
+        fun <ValueT1, ValueT2, ValueT3, ResultT> map3(
+            cell1: Cell<ValueT1>,
+            cell2: Cell<ValueT2>,
+            cell3: Cell<ValueT3>,
+            transform: (ValueT1, ValueT2, ValueT3) -> ResultT,
+        ): Cell<ResultT> = Map3Cell(
             source1 = cell1,
             source2 = cell2,
             source3 = cell3,
             transform = transform,
         )
 
-        fun <V1, V2, V3, V4, Vr> map4(
-            cell1: Cell<V1>,
-            cell2: Cell<V2>,
-            cell3: Cell<V3>,
-            cell4: Cell<V4>,
-            transform: (V1, V2, V3, V4) -> Vr,
-        ): Cell<Vr> = Map4Cell(
+        fun <ValueT1, ValueT2, ValueT3, ValueT4, ResultT> map4(
+            cell1: Cell<ValueT1>,
+            cell2: Cell<ValueT2>,
+            cell3: Cell<ValueT3>,
+            cell4: Cell<ValueT4>,
+            transform: (ValueT1, ValueT2, ValueT3, ValueT4) -> ResultT,
+        ): Cell<ResultT> = Map4Cell(
             source1 = cell1,
             source2 = cell2,
             source3 = cell3,
@@ -83,24 +82,24 @@ sealed class Cell<out V> {
             transform = transform,
         )
 
-        fun <V> switch(
-            nestedCell: Cell<Cell<V>>,
-        ): Cell<V> = SwitchCell(
+        fun <ValueT> switch(
+            nestedCell: Cell<Cell<ValueT>>,
+        ): Cell<ValueT> = SwitchCell(
             nestedCell = nestedCell,
         )
 
-        fun <Vr1, Vr2> zip2(
-            cell1: Cell<Vr1>,
-            cell2: Cell<Vr2>,
-        ): Cell<Pair<Vr1, Vr2>> = cell1.switchOf { value1 ->
+        fun <ResultT1, ResultT2> zip2(
+            cell1: Cell<ResultT1>,
+            cell2: Cell<ResultT2>,
+        ): Cell<Pair<ResultT1, ResultT2>> = cell1.switchOf { value1 ->
             cell2.map { value2 ->
                 Pair(value1, value2)
             }
         }
 
-        fun <V> of(
-            value: V,
-        ): Cell<V> = ConstCell(constValue = value)
+        fun <ValueT> of(
+            value: ValueT,
+        ): Cell<ValueT> = ConstCell(constValue = value)
 
         fun <ValueT> actuate(
             effectCell: Cell<Effect<ValueT>>,
@@ -147,28 +146,28 @@ sealed class Cell<out V> {
         ).map { }
     }
 
-    abstract val newValues: EventStream<V>
+    abstract val newValues: EventStream<ValueT>
 
-    abstract context(momentContext: MomentContext) fun sample(): V
+    abstract context(momentContext: MomentContext) fun sample(): ValueT
 
-    abstract val currentValueUnmanaged: V
+    abstract val currentValueUnmanaged: ValueT
 
-    abstract val changes: EventStream<Change<V>>
+    abstract val changes: EventStream<Change<ValueT>>
 
-    abstract fun <Vr> map(
-        transform: (V) -> Vr,
-    ): Cell<Vr>
+    abstract fun <ResultT> map(
+        transform: (ValueT) -> ResultT,
+    ): Cell<ResultT>
 
-    context(momentContext: MomentContext) fun <Vr> mapAt(
-        transform: context(MomentContext) (V) -> Vr,
-    ): Cell<Vr> = MapAtCell.construct(
+    context(momentContext: MomentContext) fun <ResultT> mapAt(
+        transform: context(MomentContext) (ValueT) -> ResultT,
+    ): Cell<ResultT> = MapAtCell.construct(
         source = this,
         transform = transform,
     )
 
-    fun <Vr> mapExecuting(
-        transform: context(ActionContext) (V) -> Vr,
-    ): Effect<Cell<Vr>> = Effect.prepared {
+    fun <ResultT> mapExecuting(
+        transform: context(ActionContext) (ValueT) -> ResultT,
+    ): Effect<Cell<ResultT>> = Effect.prepared {
         val initialTransformedValue = transform(sample())
 
         newValues.mapExecuting(transform).map { newTransformedValues ->
@@ -178,16 +177,16 @@ sealed class Cell<out V> {
         }
     }
 
-    abstract fun calm(): Cell<V>
+    abstract fun calm(): Cell<ValueT>
 
     abstract fun <T : Any> form(
-        create: (V) -> T,
-        update: (T, V) -> Unit,
+        create: (ValueT) -> T,
+        update: (T, ValueT) -> Unit,
     ): Pair<T, Subscription>
 
     fun <T : Any> formAndForget(
-        create: (V) -> T,
-        update: (T, V) -> Unit,
+        create: (ValueT) -> T,
+        update: (T, ValueT) -> Unit,
     ): T {
         val (target, _) = form(create, update)
 
@@ -201,12 +200,12 @@ sealed class Cell<out V> {
      */
     abstract fun <T : Any> bind(
         target: T,
-        update: (T, V) -> Unit,
+        update: (T, ValueT) -> Unit,
     ): Subscription
 
     fun <T : Any> bindAndForget(
         target: T,
-        update: (T, V) -> Unit,
+        update: (T, ValueT) -> Unit,
     ) {
         bind(
             target = target,
@@ -214,21 +213,21 @@ sealed class Cell<out V> {
         )
     }
 
-    fun <Vr> switchOf(
-        transform: (V) -> Cell<Vr>,
-    ): Cell<Vr> = switch(
+    fun <ResultT> switchOf(
+        transform: (ValueT) -> Cell<ResultT>,
+    ): Cell<ResultT> = switch(
         nestedCell = map(transform),
     )
 
     fun <Er> divertOf(
-        transform: (V) -> EventStream<Er>,
+        transform: (ValueT) -> EventStream<Er>,
     ): EventStream<Er> = EventStream.divert(
         nestedEventStream = map(transform),
     )
 }
 
-fun <V> Cell<V>.forEach(
-    action: context(ActionContext) (V) -> Unit,
+fun <ValueT> Cell<ValueT>.forEach(
+    action: context(ActionContext) (ValueT) -> Unit,
 ): Trigger = Trigger.prepared {
     action(sample())
 
@@ -242,8 +241,8 @@ fun <V> Cell<V>.forEach(
  *
  * Once triggered, binds this cell to [targetCell] (until the effect is cancelled).
  */
-fun <V> Cell<V>.forwardTo(
-    targetCell: MutableCell<V>,
+fun <ValueT> Cell<ValueT>.forwardTo(
+    targetCell: MutableCell<ValueT>,
 ): Trigger = forEach { newValue ->
     targetCell.set(newValue = newValue)
 }
@@ -253,8 +252,8 @@ fun <V> Cell<V>.forwardTo(
  *
  * Once triggered, binds this cell to [targetCell] (until [doDisconnect] emits an event, or the effect is cancelled).
  */
-fun <V> Cell<V>.forwardToUntil(
-    targetCell: MutableCell<V>,
+fun <ValueT> Cell<ValueT>.forwardToUntil(
+    targetCell: MutableCell<ValueT>,
     doDisconnect: EventStream<Unit>,
 ): Trigger = forwardTo(
     targetCell = targetCell,
@@ -262,27 +261,28 @@ fun <V> Cell<V>.forwardToUntil(
     doInterrupt = doDisconnect,
 )
 
-fun <V> Cell<Cell<V>>.switch() = switchOf { it }
+fun <ValueT> Cell<Cell<ValueT>>.switch() = switchOf { it }
 
-fun <V : Any, Vr : Any> Cell<V?>.mapNotNull(
-    transform: (V) -> Vr,
-): Cell<Vr?> = map {
+fun <ValueT : Any, ResultT : Any> Cell<ValueT?>.mapNotNull(
+    transform: (ValueT) -> ResultT,
+): Cell<ResultT?> = map {
     when (it) {
         null -> null
         else -> transform(it)
     }
 }
 
-context(momentContext: MomentContext) fun <V : Any> Cell<V?>.separateNonNull(): Cell<Cell<V>?> = this.map { value ->
-    when (value) {
-        null -> null
-        else -> newValues.takeUntilNull().hold(value)
+context(momentContext: MomentContext) fun <ValueT : Any> Cell<ValueT?>.separateNonNull(): Cell<Cell<ValueT>?> =
+    this.map { value ->
+        when (value) {
+            null -> null
+            else -> newValues.takeUntilNull().hold(value)
+        }
     }
-}
 
-fun <V, T : Any> Cell<V>.bindNested(
+fun <ValueT, T : Any> Cell<ValueT>.bindNested(
     target: T,
-    bindInner: (T, V) -> Subscription,
+    bindInner: (T, ValueT) -> Subscription,
 ): Subscription = object : Subscription {
     private var innerSubscription = bindInner(
         target,
