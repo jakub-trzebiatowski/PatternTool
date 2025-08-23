@@ -1,17 +1,16 @@
 package dev.toolkt.dom.reactive.utils
 
-import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.cell.Cell
+import dev.toolkt.reactive.effect.MomentContext
 import dev.toolkt.reactive.event_stream.EventStream
 import dev.toolkt.reactive.event_stream.newest
 import dev.toolkt.reactive.future.Future
-import dev.toolkt.reactive.effect.MomentContext
 import org.w3c.dom.DOMRectReadOnly
 import org.w3c.dom.Element
 import org.w3c.dom.extra.ResizeObserver
 import org.w3c.dom.extra.ResizeObserverEntry
 
-fun Element.getResizeEventStream(): EventStream<ResizeObserverEntry> = EventStream.subscribeExternal { controller ->
+fun Element.getResizeEventStream(): EventStream<ResizeObserverEntry> = EventStream.observeExternal { controller ->
     // It's not clear if it's highly non-optimal to create a separate
     // resize observer for each stream (it would be good to verify it)
     val resizeObserver = ResizeObserver { entries, _ ->
@@ -20,12 +19,13 @@ fun Element.getResizeEventStream(): EventStream<ResizeObserverEntry> = EventStre
                 event = entry,
             )
         }
-    }.apply {
-        observe(this@getResizeEventStream)
     }
+    object : EventStream.ExternalObserver {
+        override fun register() {
+            resizeObserver.observe(this@getResizeEventStream)
+        }
 
-    object : Subscription {
-        override fun cancel() {
+        override fun unregister() {
             resizeObserver.disconnect()
         }
     }

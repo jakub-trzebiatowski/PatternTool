@@ -117,32 +117,36 @@ interface EventStream<out EventT> {
         )
 
         /**
-         * Creates an [EventStream] that is driven by an external source, assuming
-         * that the external events happen independently (the fact that we subscribe
-         * to the external source does not affect the events that it emits).
+         * Observes an external event source.
          *
-         * @return An [EventStream] that emits events from the external source.
+         * @param observeExternally - A function that, given a stream controller, returns an [ExternalObserver] connecting
+         * an external source to the stream. Executed in the propagation phase. Should not directly mutate the external
+         * system in an observable way.
+         *
+         * @return An [EventStream] driven by the external source.
          */
-        fun <EventT> subscribeExternal(
-            subscribe: (Controller<EventT>) -> Subscription,
+        fun <EventT> observeExternal(
+            observeExternally: (Controller<EventT>) -> ExternalObserver,
         ): EventStream<EventT> = PassiveExternalEventStream(
-            subscribe = subscribe,
+            observeExternally = observeExternally,
         )
 
         /**
-         * Creates an [EventStream] that is driven by an external source activated
-         * by starting the returned effect.
+         * Activates an external event source.
+         *
+         * @param startExternally - A function that starts the external source and returns an [ExternalSubscription]
+         * that can be used to stop the external source. Executed in the mutation phase.
          *
          * @return An [Effect] that, once started, activates the external source
          * and gives an [EventStream] driven by an external source. Once the effect
-         * is cancelled, the external source is deactivated.
+         * is ended, the external source is stopped.
          */
-        context(actionContext: ActionContext) fun <EventT> activateExternal(
-            start: (Controller<EventT>) -> Subscription,
+        context(actionContext: ActionContext) fun <EventT> startExternal(
+            startExternally: (Controller<EventT>) -> ExternalSubscription,
         ): Effect<EventStream<EventT>> = object : Effect<EventStream<EventT>> {
             context(actionContext: ActionContext) override fun start(): Effective<EventStream<EventT>> =
                 ActiveExternalEventStream.start(
-                    start = start,
+                    startExternally = startExternally,
                 )
         }
     }
@@ -151,6 +155,33 @@ interface EventStream<out EventT> {
         fun accept(
             event: EventT,
         )
+    }
+
+    interface ExternalObserver {
+        /**
+         * Register the external observer. The observer registration shouldn't cause
+         * the external system to change its behavior in an observable way.
+         *
+         * This method is called during the mutation phase.
+         */
+        fun register()
+
+        /**
+         * Unregister the external observer. The observer unregistration shouldn't cause
+         * the external system to change its behavior in an observable way.
+         *
+         * This method is called during the mutation phase.
+         */
+        fun unregister()
+    }
+
+    interface ExternalSubscription {
+        /**
+         * Stop the external event source.
+         *
+         * This method is called during the mutation phase.
+         */
+        fun stop()
     }
 
     fun listen(

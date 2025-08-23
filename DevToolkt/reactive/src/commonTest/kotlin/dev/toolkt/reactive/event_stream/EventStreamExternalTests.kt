@@ -1,6 +1,5 @@
 package dev.toolkt.reactive.event_stream
 
-import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.effect.Actions
 import dev.toolkt.reactive.effect.endExternally
 import dev.toolkt.reactive.effect.startExternally
@@ -33,17 +32,19 @@ class EventStreamExternalTests {
     fun testSubscribeExternal() {
         val externalSource = ExternalSource<Int>()
 
-        val externalEventStream = EventStream.subscribeExternal { controller ->
+        val externalEventStream = EventStream.observeExternal { controller ->
             val listener = fun(event: Int) {
                 controller.accept(event = event)
             }
 
-            externalSource.addListener(
-                listener = listener,
-            )
+            object : EventStream.ExternalObserver {
+                override fun register() {
+                    externalSource.addListener(
+                        listener = listener,
+                    )
+                }
 
-            object : Subscription {
-                override fun cancel() {
+                override fun unregister() {
                     externalSource.removeListener(
                         listener = listener,
                     )
@@ -83,7 +84,7 @@ class EventStreamExternalTests {
         val externalSource = ExternalSource<Int>()
 
         val externalEventStreamEffect = Actions.external {
-            EventStream.activateExternal { controller ->
+            EventStream.startExternal { controller ->
                 val listener = fun(event: Int) {
                     controller.accept(event = event)
                 }
@@ -92,8 +93,8 @@ class EventStreamExternalTests {
                     listener = listener,
                 )
 
-                object : Subscription {
-                    override fun cancel() {
+                object : EventStream.ExternalSubscription {
+                    override fun stop() {
                         externalSource.removeListener(
                             listener = listener,
                         )

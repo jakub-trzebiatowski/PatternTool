@@ -1,33 +1,30 @@
 package dev.toolkt.reactive.event_stream
 
-import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.effect.ActionContext
-import dev.toolkt.reactive.effect.Effect
 import dev.toolkt.reactive.effect.Effective
+import dev.toolkt.reactive.toEffectHandle
 
-internal class ActiveExternalEventStream<EventT> private constructor() : BasicEventStream<EventT>() {
+internal class ActiveExternalEventStream<EventT> private constructor(
+    override val vertex: ActiveExternalEventStreamVertex<EventT>,
+) : VertexEventStream<EventT>() {
     companion object {
-        // FIXME: The external stream should be started in the mutation phase, but the subscription should (preferably)
-        //  be built up-front (in the propagation phase)
+        /**
+         * Start the external stream.
+         */
         context(actionContext: ActionContext) fun <EventT> start(
-            start: (EventStream.Controller<EventT>) -> Subscription,
-        ): Effective<ActiveExternalEventStream<EventT>> = ActiveExternalEventStream<EventT>().let { self ->
+            startExternally: (EventStream.Controller<EventT>) -> EventStream.ExternalSubscription,
+        ): Effective<ActiveExternalEventStream<EventT>> {
+            val (vertex, subscription) = ActiveExternalEventStreamVertex.start(
+                transaction = actionContext.transaction,
+                startExternally = startExternally,
+            )
 
-            Effective(
-                result = self,
-                handle = Effect.subscribeExternal {
-                    start(self.controller)
-                }
+            return Effective(
+                ActiveExternalEventStream(
+                    vertex = vertex,
+                ),
+                subscription.toEffectHandle(),
             )
         }
-    }
-
-    override fun onResumed() {
-    }
-
-    override fun onPaused() {
-    }
-
-    override fun onAborted() {
     }
 }

@@ -3,11 +3,11 @@ package dev.toolkt.dom.reactive.utils
 import dev.toolkt.dom.pure.PureSize
 import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.cell.Cell
+import dev.toolkt.reactive.effect.ActionContext
+import dev.toolkt.reactive.effect.Effect
 import dev.toolkt.reactive.event_stream.EventStream
 import dev.toolkt.reactive.event_stream.fetch
 import dev.toolkt.reactive.event_stream.getEventStream
-import dev.toolkt.reactive.effect.ActionContext
-import dev.toolkt.reactive.effect.Effect
 import org.w3c.dom.Window
 import org.w3c.dom.events.Event
 import kotlin.time.Duration
@@ -41,9 +41,9 @@ fun Window.requestAnimationFrames(
 }
 
 context(actionContext: ActionContext) fun Window.createIntervalAnimationFrameStream(): Effect<EventStream<Double>> =
-    EventStream.activateExternal { controller ->
-        object : Subscription {
-            var requestId: Int = requestNextFrame()
+    EventStream.startExternal { controller ->
+        object : EventStream.ExternalSubscription {
+            private var requestId: Int = requestNextFrame()
 
             private fun requestNextFrame(): Int = requestAnimationFrame { timestamp ->
                 requestId = requestNextFrame()
@@ -51,7 +51,7 @@ context(actionContext: ActionContext) fun Window.createIntervalAnimationFrameStr
                 controller.accept(timestamp)
             }
 
-            override fun cancel() {
+            override fun stop() {
                 cancelAnimationFrame(requestId)
             }
         }
@@ -59,21 +59,21 @@ context(actionContext: ActionContext) fun Window.createIntervalAnimationFrameStr
 
 context(actionContext: ActionContext) fun Window.createIntervalTimeoutStream(
     delay: Duration,
-): Effect<EventStream<Unit>> = EventStream.activateExternal { controller ->
-    object : Subscription {
-        var handle: Int = setNextTimeout()
+): Effect<EventStream<Unit>> = EventStream.startExternal { controller ->
+    object : EventStream.ExternalSubscription {
+        private var timeoutId: Int = setNextTimeout()
 
         private fun setNextTimeout(): Int = setTimeout(
             handler = {
-                handle = setNextTimeout()
+                timeoutId = setNextTimeout()
 
                 controller.accept(Unit)
             },
             timeout = delay.inWholeMilliseconds.toInt(),
         )
 
-        override fun cancel() {
-            clearTimeout(handle)
+        override fun stop() {
+            clearTimeout(timeoutId)
         }
     }
 }

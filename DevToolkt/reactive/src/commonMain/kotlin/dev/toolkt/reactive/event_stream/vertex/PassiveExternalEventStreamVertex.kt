@@ -4,7 +4,17 @@ import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.event_stream.EventStream
 
 internal class PassiveExternalEventStreamVertex<EventT>(
-    private val subscribe: (EventStream.Controller<EventT>) -> Subscription,
+    observeExternally: (EventStream.Controller<EventT>) -> EventStream.ExternalObserver,
 ) : PassiveEventStreamVertex<EventT>() {
-    override fun observe(): Subscription = subscribe(controller)
+    private val externalObserver = observeExternally(controller)
+
+    override fun observe(): Subscription {
+        externalObserver.register()
+
+        return object : Subscription {
+            override fun cancel() {
+                externalObserver.unregister()
+            }
+        }
+    }
 }
