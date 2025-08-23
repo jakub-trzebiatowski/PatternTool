@@ -5,6 +5,7 @@ import dev.toolkt.reactive.Listener
 import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.cell.Cell
 import dev.toolkt.reactive.cell.HoldCell
+import dev.toolkt.reactive.cell.HoldCellNg
 import dev.toolkt.reactive.effect.ActionContext
 import dev.toolkt.reactive.effect.Effect
 import dev.toolkt.reactive.effect.Effective
@@ -49,6 +50,31 @@ interface TargetingListener<in TargetT : Any, in EventT> {
         target: TargetT,
         event: EventT,
     ): Listener.Conclusion
+}
+
+abstract class UnconditionalTargetingListener<in TargetT : Any, in EventT> : TargetingListener<TargetT, EventT> {
+    final override fun handle(
+        transaction: Transaction,
+        target: TargetT,
+        event: EventT,
+    ): Listener.Conclusion {
+        handleUnconditionally(
+            transaction = transaction,
+            target = target,
+            event = event,
+        )
+
+        return Listener.Conclusion.KeepListening
+    }
+
+    /**
+     * A function that accepts a target and an event.
+     */
+    abstract fun handleUnconditionally(
+        transaction: Transaction,
+        target: TargetT,
+        event: EventT,
+    )
 }
 
 interface EventStream<out EventT> {
@@ -288,7 +314,7 @@ fun <E> EventStream<E>.holdUnmanaged(
 
 context(momentContext: MomentContext) fun <E> EventStream<E>.hold(
     initialValue: E,
-): Cell<E> = HoldCell(
+): Cell<E> = HoldCellNg.create(
     initialValue = initialValue,
     newValues = this,
 )

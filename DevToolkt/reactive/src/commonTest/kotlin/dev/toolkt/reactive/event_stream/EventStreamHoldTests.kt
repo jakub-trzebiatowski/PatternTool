@@ -82,7 +82,7 @@ class EventStreamHoldTests {
 
         // Create a stream of hold cells with an instant new value
         val heldCellStream = eventEmitter.mapAt {
-            eventEmitter.holdExternally(0)
+            eventEmitter.hold(0)
         }
 
         val heldCellStreamVerifier = EventStreamVerifier.listenForever(

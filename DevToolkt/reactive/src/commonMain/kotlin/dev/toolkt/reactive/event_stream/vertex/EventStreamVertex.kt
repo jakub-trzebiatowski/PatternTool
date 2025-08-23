@@ -6,6 +6,8 @@ import dev.toolkt.reactive.Listener
 import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.effect.Transaction
 import dev.toolkt.reactive.event_stream.EventStream
+import dev.toolkt.reactive.event_stream.TargetedListener
+import dev.toolkt.reactive.event_stream.TargetingListener
 
 abstract class EventStreamVertex<EventT> {
     enum class State {
@@ -157,16 +159,49 @@ fun <EventT> EventStreamVertex<EventT>.subscribeNow(
 fun <EventT> EventStreamVertex<EventT>.subscribeLater(
     transaction: Transaction,
     listener: Listener<EventT>,
+): Subscription = lazyOf(this).subscribeLater(
+    transaction = transaction,
+    listener = listener,
+)
+
+/**
+ * Adds a listener in the mutation phase (lazy receiver variant).
+ *
+ * @return A subscription that can be used to remove the listener.
+ *
+ * This method should be called during the propagation phase.
+ */
+fun <EventT> Lazy<EventStreamVertex<EventT>>.subscribeLater(
+    transaction: Transaction,
+    listener: Listener<EventT>,
 ): Subscription {
     transaction.enqueueMutation {
-        addListener(
+        value.addListener(
             listener = listener,
         )
     }
 
     return object : Subscription {
         override fun cancel() {
-            removeListener(listener = listener)
+            value.removeListener(listener = listener)
         }
     }
+}
+
+fun <TargetT : Any, EventT> EventStreamVertex<EventT>.subscribeWeakLater(
+    transaction: Transaction,
+    target: TargetT,
+    listener: TargetingListener<TargetT, EventT>,
+): Subscription = lazyOf(this).subscribeWeakLater(
+    transaction = transaction,
+    target = target,
+    listener = listener,
+)
+
+fun <TargetT : Any, EventT> Lazy<EventStreamVertex<EventT>>.subscribeWeakLater(
+    transaction: Transaction,
+    target: TargetT,
+    listener: TargetingListener<TargetT, EventT>,
+): Subscription {
+    TODO()
 }
