@@ -35,6 +35,12 @@ internal fun <TargetT : Any, EventT> EventStream<EventT>.listenWeak(
 
 private val finalizationRegistry = PlatformFinalizationRegistry()
 
+/**
+ * Listens to this event stream with a weak reference to the target. The listener will be
+ * automatically removed when the target is garbage collected.
+ *
+ * @return A subscription that can be used to manually remove the listener earlier. It can be discarded if not needed.
+ */
 internal fun <TargetT : Any, EventT> EventStream<EventT>.listenWeak(
     target: TargetT,
     listener: TargetingListener<TargetT, EventT>,

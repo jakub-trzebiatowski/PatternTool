@@ -1,48 +1,19 @@
 package dev.toolkt.reactive.event_stream
 
-import dev.toolkt.reactive.Listener.Conclusion
 import dev.toolkt.reactive.effect.MomentContext
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.event_stream.vertex.SingleEventStreamVertex
 
-internal class SingleEventStream<EventT> private constructor() : StatefulEventStream<EventT>() {
+internal class SingleEventStream<EventT> private constructor(
+    override val vertex: SingleEventStreamVertex<EventT>,
+) : VertexEventStream<EventT>() {
     companion object {
         context(momentContext: MomentContext) fun <EventT> construct(
             source: EventStream<EventT>,
-        ): SingleEventStream<EventT> = SingleEventStream<EventT>().apply {
-            momentContext.transaction.enqueueMutation {
-                source.listenWeak(
-                    target = this@apply,
-                    listener = object : TargetingListener<SingleEventStream<EventT>, EventT> {
-                        override fun handle(
-                            transaction: Transaction,
-                            target: SingleEventStream<EventT>,
-                            event: EventT,
-                        ): Conclusion {
-                            val self = target
-
-                            if (self.wasEmitted) {
-                                // Abortion failed (?)
-                                throw AssertionError("The single event was already emitted")
-                            }
-
-                            self.notify(
-                                transaction = transaction,
-                                event = event,
-                            )
-
-                            // Thought: How does this handle diamond-shaped event stream chains?
-                            self.wasEmitted = true
-
-                            self.abort()
-
-                            return Conclusion.StopListening
-                        }
-                    },
-                )
-            }
-        }
+        ): SingleEventStream<EventT> = SingleEventStream(
+            vertex = SingleEventStreamVertex.construct(
+                transaction = momentContext.transaction,
+                source = source,
+            ),
+        )
     }
-
-    private var wasEmitted = false
 }
-
