@@ -11,7 +11,7 @@ import dev.toolkt.reactive.effect.Trigger
 import dev.toolkt.reactive.effect.map
 import dev.toolkt.reactive.event_stream.EventStream
 import dev.toolkt.reactive.event_stream.forEach
-import dev.toolkt.reactive.event_stream.holdUnmanaged
+import dev.toolkt.reactive.event_stream.hold
 
 abstract class ReactiveList<out E> {
     data class Change<out E>(
@@ -206,7 +206,7 @@ abstract class ReactiveList<out E> {
             block: (ReactiveList<ElementT>) -> Pair<ResultT, ReactiveList<ElementT>>,
         ): ResultT = EventStream.looped { loopedReactiveListSpark: EventStream<ReactiveList<ElementT>> ->
             val diffedReactiveList = ReactiveList.diffDynamic(
-                reactiveListCell = loopedReactiveListSpark.holdUnmanaged(placeholderReactiveList),
+                reactiveListCell = loopedReactiveListSpark.hold(placeholderReactiveList),
             )
 
             val (result, finalReactiveList) = block(diffedReactiveList)
@@ -225,7 +225,7 @@ abstract class ReactiveList<out E> {
         ): Effect<ResultT> =
             EventStream.loopedInEffect { loopedReactiveListSpark: EventStream<ReactiveList<ElementT>> ->
                 val diffedReactiveList = ReactiveList.diffDynamic(
-                    reactiveListCell = loopedReactiveListSpark.holdUnmanaged(placeholderReactiveList),
+                    reactiveListCell = loopedReactiveListSpark.hold(placeholderReactiveList),
                 )
 
                 block(diffedReactiveList).map { (result, finalReactiveList) ->

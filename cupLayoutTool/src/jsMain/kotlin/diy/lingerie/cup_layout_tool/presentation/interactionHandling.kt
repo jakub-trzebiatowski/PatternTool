@@ -10,7 +10,6 @@ import dev.toolkt.geometry.Point
 import dev.toolkt.geometry.transformations.PrimitiveTransformation
 import dev.toolkt.reactive.cell.Cell
 import dev.toolkt.reactive.cell.PropertyCell
-import dev.toolkt.reactive.event_stream.holdUnmanaged
 import diy.lingerie.cup_layout_tool.UserBezierMesh
 import diy.lingerie.cup_layout_tool.application_state.interaction_state.InteractionState
 import diy.lingerie.cup_layout_tool.application_state.PresentationState
@@ -19,9 +18,12 @@ import org.w3c.dom.HTMLCanvasElement
 import dev.toolkt.js.threejs.THREE
 import dev.toolkt.reactive.event_stream.forEach
 import dev.toolkt.reactive.effect.Effect
+import dev.toolkt.reactive.effect.MomentContext
 import dev.toolkt.reactive.effect.Trigger
 import dev.toolkt.reactive.effect.Triggers
 import dev.toolkt.reactive.effect.activateOf
+import dev.toolkt.reactive.event_stream.hold
+import dev.toolkt.reactive.event_stream.mapAt
 import dev.toolkt.reactive.event_stream.single
 import dev.toolkt.reactive.event_stream.units
 import diy.lingerie.cup_layout_tool.application_state.interaction_state.manipulation_states.idle_state.ilde_focus_states.FocusedHandleState
@@ -166,7 +168,7 @@ fun handleFocusedHandleStateEvents(
     focusedHandleState.doDragSlot.bind(
         canvas.onMouseDragGestureStarted(
             button = ButtonId.LEFT,
-        ).single().map { mouseDragGesture ->
+        ).single().mapAt { mouseDragGesture ->
             FocusedHandleState.DragCommand(
                 targetPosition = mouseDragGesture.trackMouseMovement().map { it.offsetPointNdc },
                 doCommit = mouseDragGesture.onReleased.units(),
@@ -226,12 +228,12 @@ private fun getObjectAtNcdCoord(
     return intersection.object_
 }
 
-private fun Cell<Point>.trackTranslation(): Cell<PrimitiveTransformation.Translation> {
+context(momentContext: MomentContext) private fun Cell<Point>.trackTranslation(): Cell<PrimitiveTransformation.Translation> {
     val initialPoint = currentValueUnmanaged
 
     return newValues.map {
         initialPoint.translationTo(it)
-    }.holdUnmanaged(
+    }.hold(
         initialValue = PrimitiveTransformation.Translation.None,
     )
 }

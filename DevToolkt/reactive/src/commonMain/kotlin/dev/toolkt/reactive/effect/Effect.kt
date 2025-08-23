@@ -92,7 +92,7 @@ interface Effect<out ResultT> {
         }
 
         fun <ResultT, LoopedValueT : Any> looped(
-            block: (Lazy<LoopedValueT>) -> Effect<Pair<ResultT, LoopedValueT>>,
+            block: context(ActionContext) (Lazy<LoopedValueT>) -> Effect<Pair<ResultT, LoopedValueT>>,
         ): Effect<ResultT> = object : Effect<ResultT> {
             context(actionContext: ActionContext) override fun start(): Effective<ResultT> =
                 LazyUtils.looped { loopedValue: Lazy<LoopedValueT> ->

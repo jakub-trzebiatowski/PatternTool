@@ -104,7 +104,7 @@ interface EventStream<out EventT> {
         )
 
         fun <EventT, ResultT> loopedInEffect(
-            block: (EventStream<EventT>) -> Effect<Pair<ResultT, EventStream<EventT>>>,
+            block: context(ActionContext) (EventStream<EventT>) -> Effect<Pair<ResultT, EventStream<EventT>>>,
         ): Effect<ResultT> = Effect.looped { loopedEventStreamLazy: Lazy<EventStream<EventT>> ->
             block(
                 lazy(eventStreamLazy = loopedEventStreamLazy),
@@ -332,20 +332,6 @@ context(momentContext: MomentContext) fun <V, R> EventStream<V>.accum(
             newEvent,
         )
     }.hold(initialValue = initialValue)
-}
-
-fun <V, R> EventStream<V>.accumUnmanaged(
-    initialValue: R,
-    transform: (previousValue: R, newEvent: V) -> R,
-): Cell<R> = Cell.selfLooped(
-    placeholderValue = initialValue,
-) { loopedCell ->
-    map { newEvent ->
-        transform(
-            loopedCell.currentValueUnmanaged,
-            newEvent,
-        )
-    }.holdUnmanaged(initialValue = initialValue)
 }
 
 fun <E> EventStream<Any?>.fetch(

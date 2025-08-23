@@ -13,7 +13,6 @@ import dev.toolkt.reactive.cell.Cell
 import dev.toolkt.reactive.cell.switch
 import dev.toolkt.reactive.event_stream.EventStream
 import dev.toolkt.reactive.event_stream.hold
-import dev.toolkt.reactive.event_stream.holdUnmanaged
 import dev.toolkt.reactive.event_stream.mergeWith
 import dev.toolkt.reactive.future.Future
 import dev.toolkt.reactive.effect.MomentContext
@@ -45,9 +44,10 @@ class MouseDragGesture(
     private val targetElement: Element,
     val initialMouseEvent: MouseEvent,
 ) {
-    fun trackMouseMovement(): Cell<MouseEvent> = targetElement.getMouseMoveEventStream().holdUnmanaged(
-        initialValue = initialMouseEvent,
-    )
+    context(momentContext: MomentContext) fun trackMouseMovement(): Cell<MouseEvent> =
+        targetElement.getMouseMoveEventStream().hold(
+            initialValue = initialMouseEvent,
+        )
 
     val onReleased: EventStream<MouseEvent>
         get() = targetElement.getMouseUpEventStream(button = button)

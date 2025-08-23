@@ -3,7 +3,6 @@ package dev.toolkt.reactive.future
 import dev.toolkt.reactive.cell.Cell
 import dev.toolkt.reactive.cell.switch
 import dev.toolkt.reactive.event_stream.EventStream
-import dev.toolkt.reactive.event_stream.holdUnmanaged
 import dev.toolkt.reactive.effect.ActionContext
 import dev.toolkt.reactive.effect.Effect
 import dev.toolkt.reactive.effect.MomentContext
@@ -110,33 +109,6 @@ abstract class Future<out ResultT> {
             value1 = initialValue,
         )
 
-        fun <V, V1 : V, V2 : V> oscillateUnmanaged2(
-            initialValue: V1,
-            switchPhase1: (V1) -> Future<V2>,
-            switchPhase2: (V2) -> Future<V1>,
-        ): Cell<V> = object {
-            fun enterPhase1(
-                value1: V1,
-            ): Cell<V> = deflectJumpUnmanaged(
-                initialValue = value1,
-                jump = switchPhase1,
-                recurse = ::enterPhase2,
-            )
-
-            fun enterPhase2(
-                value2: V2,
-            ): Cell<V> = deflectJumpUnmanaged(
-                initialValue = value2,
-                jump = switchPhase2,
-                recurse = ::enterPhase1,
-            )
-
-
-            val result = enterPhase1(
-                value1 = initialValue,
-            )
-        }.result
-
         context(momentContext: MomentContext) fun <V> deflect(
             initialValue: V,
             selectNextValueFuture: context(MomentContext) (value: V) -> Future<V>,
@@ -153,16 +125,6 @@ abstract class Future<out ResultT> {
                 firstValue = initialValue,
             )
         }
-
-        fun <V, V1 : V, V2> deflectJumpUnmanaged(
-            initialValue: V1,
-            jump: (V1) -> Future<V2>,
-            recurse: (V2) -> Cell<V>,
-        ): Cell<V> = jump(initialValue).map { value2 ->
-            recurse(value2)
-        }.switchHold(
-            initialValue = initialValue,
-        )
     }
 
     fun unit(): Future<Unit> = map { }
@@ -225,41 +187,15 @@ fun <V, R> Future<V>.joinOf(
     transform: (V) -> Future<R>,
 ): Future<R> = Future.join(map(transform))
 
-fun <V> Future<Cell<V>>.switchHold(
-    initialCell: Cell<V>,
-): Cell<V> = when (val state = currentStateUnmanaged) {
-    is Future.Fulfilled<Cell<V>> -> state.result
-
-    Future.Pending -> Cell.switch(
-        onResult.holdUnmanaged(initialCell),
-    )
-}
-
 fun <V> Future<V>.placehold(placeholderValue: V): Cell<V> = resultOrNull.map {
     it ?: placeholderValue
 }
-
-fun <V> Future<Cell<V>>.switchHold(
-    initialValue: V,
-): Cell<V> = switchHold(
-    initialCell = Cell.of(initialValue),
-)
 
 fun <V> Future<Cell<V>>.placeholdStatic(
     placeholderValue: V,
 ): Cell<V> = placehold(
     Cell.of(placeholderValue),
 ).switch()
-
-fun <E> Future<EventStream<E>>.divertHold(
-    initialEventStream: EventStream<E>,
-): EventStream<E> = when (val foundState = currentStateUnmanaged) {
-    is Future.Fulfilled<EventStream<E>> -> foundState.result
-
-    Future.Pending -> EventStream.divert(
-        onResult.holdUnmanaged(initialEventStream),
-    )
-}
 
 fun <ValueT, TransformedValueT> Future<ValueT>.actuateOf(
     transform: (ValueT) -> Effect<TransformedValueT>,
