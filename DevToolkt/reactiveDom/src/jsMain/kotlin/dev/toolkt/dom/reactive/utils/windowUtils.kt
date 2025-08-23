@@ -1,28 +1,13 @@
 package dev.toolkt.dom.reactive.utils
 
-import dev.toolkt.dom.pure.PureSize
 import dev.toolkt.reactive.Subscription
-import dev.toolkt.reactive.cell.Cell
 import dev.toolkt.reactive.effect.ActionContext
 import dev.toolkt.reactive.effect.Effect
 import dev.toolkt.reactive.event_stream.EventStream
-import dev.toolkt.reactive.event_stream.fetch
-import dev.toolkt.reactive.event_stream.getEventStream
 import org.w3c.dom.Window
-import org.w3c.dom.events.Event
 import kotlin.time.Duration
 
 typealias DOMHighResTimeStamp = Double
-
-val Window.currentSize: PureSize
-    get() = PureSize(
-        width = this.innerWidth.toDouble(),
-        height = this.innerHeight.toDouble(),
-    )
-
-fun Window.onResize(): EventStream<Event> = this.getEventStream("resize")
-
-fun Window.trackSize(): Cell<PureSize> = onResize().fetch { this.currentSize }
 
 fun Window.requestAnimationFrames(
     callback: (timestamp: DOMHighResTimeStamp) -> Unit,

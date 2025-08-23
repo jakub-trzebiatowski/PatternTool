@@ -334,13 +334,6 @@ context(momentContext: MomentContext) fun <V, R> EventStream<V>.accum(
     }.hold(initialValue = initialValue)
 }
 
-fun <E> EventStream<Any?>.fetch(
-    getValue: () -> E,
-): Cell<E> = HoldCell(
-    initialValue = getValue(),
-    newValues = map { getValue() },
-)
-
 context(momentContext: MomentContext) fun <ValueT> EventStream<ValueT>.newest(): Future<Cell<ValueT>> =
     next().mapAt { firstValue ->
         hold(initialValue = firstValue)
