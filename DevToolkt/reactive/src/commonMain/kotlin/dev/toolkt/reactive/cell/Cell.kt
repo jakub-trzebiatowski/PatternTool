@@ -27,40 +27,24 @@ sealed class Cell<out V> {
         fun <V> selfLooped(
             placeholderValue: V,
             block: (Cell<V>) -> Cell<V>,
-        ): Cell<V> {
-            val (_, cell) = loopedPair(
-                placeholderValue = placeholderValue,
-                block = {
-                    Pair(Unit, block(it))
-                },
-            )
-
-            return cell
-        }
+        ): Cell<V> = looped(
+            placeholderValue = placeholderValue,
+            block = { loopedCell ->
+                Pair(loopedCell, block(loopedCell))
+            },
+        )
 
         fun <V, R> looped(
             placeholderValue: V,
             block: (Cell<V>) -> Pair<R, Cell<V>>,
         ): R {
-            val (result, _) = loopedPair(
-                placeholderValue = placeholderValue,
-                block = block,
-            )
-
-            return result
-        }
-
-        fun <V, R> loopedPair(
-            placeholderValue: V,
-            block: (Cell<V>) -> Pair<R, Cell<V>>,
-        ): Pair<R, Cell<V>> {
             val loopedCell = LoopedCell(placeholderValue = placeholderValue)
 
             val (result, cell) = block(loopedCell)
 
             loopedCell.loop(cell)
 
-            return Pair(result, cell)
+            return result
         }
 
         fun <V1, V2, Vr> map2(
