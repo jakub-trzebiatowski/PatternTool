@@ -4,8 +4,8 @@ import dev.toolkt.core.lazy.LazyUtils
 import dev.toolkt.reactive.Listener
 import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.cell.Cell
+import dev.toolkt.reactive.cell.UnmanagedHoldCell
 import dev.toolkt.reactive.cell.HoldCell
-import dev.toolkt.reactive.cell.HoldCellNg
 import dev.toolkt.reactive.effect.ActionContext
 import dev.toolkt.reactive.effect.Effect
 import dev.toolkt.reactive.effect.Effective
@@ -308,14 +308,14 @@ fun <E> EventStream<*>.cast(): EventStream<E> {
 // TODO: Nuke
 fun <E> EventStream<E>.holdUnmanaged(
     initialValue: E,
-): Cell<E> = HoldCell(
+): Cell<E> = UnmanagedHoldCell(
     initialValue = initialValue,
     newValues = this,
 )
 
 context(momentContext: MomentContext) fun <E> EventStream<E>.hold(
     initialValue: E,
-): Cell<E> = HoldCellNg.create(
+): Cell<E> = HoldCell.create(
     initialValue = initialValue,
     newValues = this,
 )
