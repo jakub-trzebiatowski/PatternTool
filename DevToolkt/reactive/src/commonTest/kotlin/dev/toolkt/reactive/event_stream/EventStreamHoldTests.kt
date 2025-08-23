@@ -5,8 +5,10 @@ import dev.toolkt.core.platform.test_utils.ensureCollected
 import dev.toolkt.core.platform.test_utils.runTestDefault
 import dev.toolkt.reactive.cell.holdExternally
 import dev.toolkt.reactive.cell.sampleExternally
+import dev.toolkt.reactive.effect.Moments
 import dev.toolkt.reactive.test_utils.CellVerifier
 import dev.toolkt.reactive.test_utils.EventStreamVerifier
+import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -103,6 +105,45 @@ class EventStreamHoldTests {
         assertEquals(
             expected = 2,
             actual = heldCell.sampleExternally(),
+        )
+    }
+
+    @Test
+    @Ignore // FIXME: Make this pass
+    fun testHold_loopedNewValues() {
+        val eventEmitter = EventEmitter.createExternally<Int>()
+
+        // Create a hold cell based on a looped new value stream
+        val heldCell = Moments.external {
+            EventStream.looped { loopedEventStream ->
+                Pair(
+                    loopedEventStream.hold(""),
+                    eventEmitter.mapAt { it.toString() },
+                )
+            }
+        }
+
+        val cellVerifier = CellVerifier.listenForever(
+            cell = heldCell,
+        )
+
+        assertEquals(
+            expected = "",
+            actual = cellVerifier.getCurrentValue(),
+        )
+
+        eventEmitter.emitExternally(1)
+
+        assertEquals(
+            expected = listOf("1"),
+            actual = cellVerifier.removeReceivedNewValues(),
+        )
+
+        eventEmitter.emitExternally(2)
+
+        assertEquals(
+            expected = listOf("2"),
+            actual = cellVerifier.removeReceivedNewValues(),
         )
     }
 
