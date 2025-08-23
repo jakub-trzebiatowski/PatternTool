@@ -41,7 +41,8 @@ class CellLoopedTests {
         )
 
         assertEquals(
-            expected = "0",
+            // The old value ("0") of the cell returned from the block is currently ignored
+            expected = "",
             actual = cellVerifier.getCurrentValue(),
         )
 

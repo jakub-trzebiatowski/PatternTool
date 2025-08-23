@@ -13,7 +13,6 @@ import dev.toolkt.reactive.event_stream.forEach
 import dev.toolkt.reactive.event_stream.hold
 import dev.toolkt.reactive.event_stream.mapExecuting
 import dev.toolkt.reactive.event_stream.takeUntilNull
-import dev.toolkt.reactive.reactive_list.LoopedCell
 
 sealed class Cell<out ValueT> {
     data class Change<out ValueT>(
@@ -22,20 +21,20 @@ sealed class Cell<out ValueT> {
     )
 
     companion object {
-        fun <ValueT, ResultT> looped(
+        context(momentContext: MomentContext) fun <ValueT, ResultT> looped(
             placeholderValue: ValueT,
             block: (Cell<ValueT>) -> Pair<ResultT, Cell<ValueT>>,
-        ): ResultT {
-            val loopedCell = LoopedCell(placeholderValue = placeholderValue)
+        ): ResultT = EventStream.looped { loopedEventStream ->
+            val loopedCell = loopedEventStream.hold(
+                initialValue = placeholderValue,
+            )
 
-            val (result, cell) = block(loopedCell)
+            val (result, finalCell) = block(loopedCell)
 
-            loopedCell.loop(cell)
-
-            return result
+            Pair(result, finalCell.newValues)
         }
 
-        fun <ValueT> selfLooped(
+        context(momentContext: MomentContext) fun <ValueT> selfLooped(
             placeholderValue: ValueT,
             block: (Cell<ValueT>) -> Cell<ValueT>,
         ): Cell<ValueT> = looped(
