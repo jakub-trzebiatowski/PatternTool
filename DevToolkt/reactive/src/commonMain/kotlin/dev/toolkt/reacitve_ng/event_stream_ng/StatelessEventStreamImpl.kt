@@ -2,20 +2,40 @@ package dev.toolkt.reacitve_ng.event_stream_ng
 
 internal abstract class StatelessEventStreamImpl<
         EventT,
-        IdleStateT : StatelessEventStreamImpl.IdleState,
-        ActiveStateT : StatelessEventStreamImpl.ActiveState,
+        IdleModeT : StatelessEventStreamImpl.IdleMode,
+        LiveModeT : StatelessEventStreamImpl.LiveMode,
         >(
-    initialState: IdleStateT,
+    initialMode: IdleModeT,
 ) : EventStreamImpl<EventT>() {
-    internal interface State
+    /**
+     * The mode of the event stream is its internal state determining whether it
+     * needs to subscribe to its dependencies or not.
+     */
+    internal interface Mode
 
-    internal interface ActiveState : State
+    /**
+     * The mode when the event stream doesn't need to subscribe to its
+     * dependencies because it has no subscribers on its own.
+     *
+     * This mode doesn't imply that the event stream doesn't (semantically) have
+     * event occurrences, it just means that this object doesn't need to
+     * be actively aware of that.
+     */
+    internal interface IdleMode : Mode
 
-    internal interface IdleState : State
+    /**
+     * The mode when the event stream needs to subscribe to its dependencies
+     * because it notifies its own subscribers about event occurrences.
+     *
+     * This mode doesn't imply that the event stream really has event occurrences,
+     * it just means that this event stream is actively waiting for potential
+     * events.
+     */
+    internal interface LiveMode : Mode
 
-    private var currentState: State = initialState
+    private var currentMode: Mode = initialMode
 
-   final override fun subscribe(
+    final override fun subscribe(
         listener: LinkedListener<EventT>,
     ): SubscriptionLink<EventT> {
         TODO("Not yet implemented")
@@ -23,33 +43,33 @@ internal abstract class StatelessEventStreamImpl<
 
     @Suppress("UNCHECKED_CAST")
     final override fun onResumed() {
-        val currentIdleState =
-            currentState as? IdleState ?: throw AssertionError("Alternating stream is not in the idle state")
+        val currentMuteState =
+            currentMode as? IdleMode ?: throw AssertionError("Alternating stream is not in the idle state")
 
-        val newActiveState = enterActiveState(
-            previousState = currentIdleState as IdleStateT,
+        val newActiveState = enterLiveMode(
+            previousState = currentMuteState as IdleModeT,
         )
 
-        this.currentState = newActiveState
+        this.currentMode = newActiveState
     }
 
     @Suppress("UNCHECKED_CAST")
     final override fun onPaused() {
-        val currentActiveState =
-            currentState as? ActiveState ?: throw AssertionError("Alternating stream is not in the active state")
+        val currentLoudState =
+            currentMode as? LiveMode ?: throw AssertionError("Alternating stream is not in the active state")
 
-        val newIdleState = enterIdleState(
-            previousState = currentActiveState as ActiveStateT,
+        val newIdleState = enterIdleMode(
+            previousState = currentLoudState as LiveModeT,
         )
 
-        this.currentState = newIdleState
+        this.currentMode = newIdleState
     }
 
-    abstract fun enterIdleState(
-        previousState: ActiveStateT,
-    ): IdleStateT
+    abstract fun enterIdleMode(
+        previousState: LiveModeT,
+    ): IdleModeT
 
-    abstract fun enterActiveState(
-        previousState: IdleStateT,
-    ): ActiveStateT
+    abstract fun enterLiveMode(
+        previousState: IdleModeT,
+    ): LiveModeT
 }

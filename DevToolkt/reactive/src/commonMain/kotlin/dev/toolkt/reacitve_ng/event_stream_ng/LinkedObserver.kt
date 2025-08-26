@@ -21,7 +21,7 @@ internal abstract class LinkedObserver<ValueT> {
         return linkedSource
     }
 
-    abstract fun handle(
+    abstract fun handleUpdate(
         newValue: ValueT,
     )
 }

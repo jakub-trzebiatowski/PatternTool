@@ -10,34 +10,34 @@ internal class MapEventStreamImpl<
     transform: context(MomentContext) (EventT) -> TransformedEventT,
 ) : StatelessEventStreamImpl<
         TransformedEventT,
-        MapEventStreamImpl.MapIdleState<EventT>,
-        MapEventStreamImpl.MapActiveState<EventT>,
+        MapEventStreamImpl.MapIdleMode<EventT>,
+        MapEventStreamImpl.MapLiveMode<EventT>,
         >(
-    initialState = MapIdleState(
+    initialMode = MapIdleMode(
         source = source,
     ),
 ) {
-    data class MapIdleState<EventT>(
+    data class MapIdleMode<EventT>(
         val source: EventStreamImpl<EventT>,
-    ) : IdleState
+    ) : IdleMode
 
-    data class MapActiveState<EventT>(
+    data class MapLiveMode<EventT>(
         val sourceSubscription: SubscriptionLink<EventT>,
-    ) : ActiveState
+    ) : LiveMode
 
-    override fun enterIdleState(
-        previousState: MapActiveState<EventT>,
-    ): MapIdleState<EventT> {
+    override fun enterIdleMode(
+        previousState: MapLiveMode<EventT>,
+    ): MapIdleMode<EventT> {
         val source = previousState.sourceSubscription.unsubscribe()
 
-        return MapIdleState(
+        return MapIdleMode(
             source = source,
         )
     }
 
-    override fun enterActiveState(
-        previousState: MapIdleState<EventT>,
-    ): MapActiveState<EventT> {
+    override fun enterLiveMode(
+        previousState: MapIdleMode<EventT>,
+    ): MapLiveMode<EventT> {
         val sourceSubscription = previousState.source.subscribe(
             listener = object : LinkedListener<EventT>() {
                 override fun handle(event: EventT) {
@@ -46,7 +46,7 @@ internal class MapEventStreamImpl<
             },
         )
 
-        return MapActiveState(
+        return MapLiveMode(
             sourceSubscription = sourceSubscription,
         )
     }

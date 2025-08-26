@@ -4,45 +4,45 @@ internal class DivertEventStreamImpl<EventT> private constructor(
     source: CellImpl<EventStreamNg<EventT>>,
 ) : StatelessEventStreamImpl<
         EventT,
-        DivertEventStreamImpl.DivertIdleState<EventT>,
-        DivertEventStreamImpl.DivertActiveState<EventT>,
+        DivertEventStreamImpl.DivertIdleMode<EventT>,
+        DivertEventStreamImpl.DivertLiveMode<EventT>,
         >(
-    initialState = DivertIdleState(
+    initialMode = DivertIdleMode(
         source = source,
     ),
 ) {
-    data class DivertIdleState<EventT>(
+    data class DivertIdleMode<EventT>(
         val source: CellImpl<EventStreamNg<EventT>>,
-    ) : IdleState
+    ) : IdleMode
 
-    class DivertActiveState<EventT>(
+    class DivertLiveMode<EventT>(
         val sourceObservationHandle: ObservationLink<EventStreamNg<EventT>>,
-    ) : ActiveState {
+    ) : LiveMode {
 
     }
 
-    override fun enterIdleState(
-        previousState: DivertActiveState<EventT>,
-    ): DivertIdleState<EventT> {
+    override fun enterIdleMode(
+        previousState: DivertLiveMode<EventT>,
+    ): DivertIdleMode<EventT> {
         val sourceCell = previousState.sourceObservationHandle.unobserve()
 
-        return DivertIdleState(
+        return DivertIdleMode(
             source = sourceCell,
         )
     }
 
-    override fun enterActiveState(
-        previousState: DivertIdleState<EventT>,
-    ): DivertActiveState<EventT> {
+    override fun enterLiveMode(
+        previousState: DivertIdleMode<EventT>,
+    ): DivertLiveMode<EventT> {
         val sourceHandle = previousState.source.observe(
             observer = object : LinkedObserver<EventStreamNg<EventT>>() {
-                override fun handle(newValue: EventStreamNg<EventT>) {
+                override fun handleUpdate(newValue: EventStreamNg<EventT>) {
                     TODO("Not yet implemented")
                 }
             },
         )
 
-        return DivertActiveState(
+        return DivertLiveMode(
             sourceObservationHandle = sourceHandle,
         )
     }

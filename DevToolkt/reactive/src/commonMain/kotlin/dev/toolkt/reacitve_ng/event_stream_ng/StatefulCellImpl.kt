@@ -41,7 +41,7 @@ class StatefulCellImpl<ValueT>(
         val subscriptionLink = takenValues.subscribe(
             listener = object : LinkedListener<ValueT>() {
                 override fun handle(event: ValueT) {
-                    observer.handle(newValue = event)
+                    observer.handleUpdate(newValue = event)
                 }
             },
         )

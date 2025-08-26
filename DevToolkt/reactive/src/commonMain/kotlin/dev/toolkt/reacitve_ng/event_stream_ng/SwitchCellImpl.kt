@@ -4,45 +4,45 @@ internal class SwitchCellImpl<ValueT> private constructor(
     source: CellImpl<CellNg<ValueT>>,
 ) : StatelessCellImpl<
         ValueT,
-        SwitchCellImpl.SwitchIdleState<ValueT>,
-        SwitchCellImpl.SwitchActiveState<ValueT>,
+        SwitchCellImpl.SwitchInertMode<ValueT>,
+        SwitchCellImpl.SwitchActiveMode<ValueT>,
         >(
-    initialState = SwitchIdleState(
+    initialMode = SwitchInertMode(
         source = source,
     ),
 ) {
-    data class SwitchIdleState<EventT>(
+    data class SwitchInertMode<EventT>(
         val source: CellImpl<CellNg<EventT>>,
-    ) : IdleState
+    ) : InertMode
 
-    class SwitchActiveState<EventT>(
+    class SwitchActiveMode<EventT>(
         val sourceObservationHandle: ObservationLink<CellNg<EventT>>,
-    ) : ActiveState {
+    ) : ActiveMode {
 
     }
 
-    override fun enterIdleState(
-        previousState: SwitchActiveState<ValueT>,
-    ): SwitchIdleState<ValueT> {
+    override fun enterInertMode(
+        previousState: SwitchActiveMode<ValueT>,
+    ): SwitchInertMode<ValueT> {
         val sourceCell = previousState.sourceObservationHandle.unobserve()
 
-        return SwitchIdleState(
+        return SwitchInertMode(
             source = sourceCell,
         )
     }
 
-    override fun enterActiveState(
-        previousState: SwitchIdleState<ValueT>,
-    ): SwitchActiveState<ValueT> {
+    override fun enterActiveMode(
+        previousState: SwitchInertMode<ValueT>,
+    ): SwitchActiveMode<ValueT> {
         val sourceHandle = previousState.source.observe(
             observer = object : LinkedObserver<CellNg<ValueT>>() {
-                override fun handle(newValue: CellNg<ValueT>) {
+                override fun handleUpdate(newValue: CellNg<ValueT>) {
                     TODO("Not yet implemented")
                 }
             },
         )
 
-        return SwitchActiveState(
+        return SwitchActiveMode(
             sourceObservationHandle = sourceHandle,
         )
     }
