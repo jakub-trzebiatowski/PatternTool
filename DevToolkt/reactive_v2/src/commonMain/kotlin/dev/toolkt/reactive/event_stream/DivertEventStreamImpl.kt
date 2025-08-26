@@ -1,0 +1,62 @@
+package dev.toolkt.reactive.event_stream
+
+import dev.toolkt.reactive.cell.CellImpl
+import dev.toolkt.reactive.cell.Observation
+import dev.toolkt.reactive.cell.Observer
+
+internal class DivertEventStreamImpl<EventT> private constructor(
+    source: CellImpl<EventStream<EventT>>,
+) : StatelessEventStreamImpl<
+        /* EventT = */ EventT,
+        /* ModeT = */ DivertEventStreamImpl.Mode<EventT>,
+        /* IdleModeT = */ DivertEventStreamImpl.IdleMode<EventT>,
+        /* LiveModeT = */ DivertEventStreamImpl.LiveMode<EventT>,
+        >(
+    initialMode = IdleMode(
+        source = source,
+    ),
+) {
+    sealed interface Mode<EventT>
+
+    data class IdleMode<EventT>(
+        val source: CellImpl<EventStream<EventT>>,
+    ) : Mode<EventT>
+
+    class LiveMode<EventT>(
+        val sourceObservation: Observation<EventStream<EventT>>,
+    ) : Mode<EventT>
+
+    override fun asIdleMode(
+        mode: Mode<EventT>,
+    ): IdleMode<EventT>? = mode as? IdleMode<EventT>
+
+    override fun asLiveMode(
+        mode: Mode<EventT>,
+    ): LiveMode<EventT>? = mode as? LiveMode<EventT>
+
+    override fun enterIdleMode(
+        previousState: LiveMode<EventT>,
+    ): IdleMode<EventT> {
+        val sourceCell = previousState.sourceObservation.unobserve()
+
+        return IdleMode(
+            source = sourceCell,
+        )
+    }
+
+    override fun enterLiveMode(
+        previousState: IdleMode<EventT>,
+    ): LiveMode<EventT> {
+        val sourceHandle = previousState.source.observe(
+            observer = object : Observer<EventStream<EventT>>() {
+                override fun handleUpdate(newValue: EventStream<EventT>) {
+                    TODO("Not yet implemented")
+                }
+            },
+        )
+
+        return LiveMode(
+            sourceObservation = sourceHandle,
+        )
+    }
+}

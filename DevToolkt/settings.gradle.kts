@@ -22,6 +22,7 @@ include(
     "math",
     "pureDom",
     "reactive",
+    "reactive_v2",
     "reactiveDom",
     "reactiveDomExtra",
     "reactiveSystemTests",
