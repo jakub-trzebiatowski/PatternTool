@@ -4,58 +4,56 @@ import dev.toolkt.core.platform.PlatformNativeSet
 import dev.toolkt.core.platform.platformNativeSetOf
 
 internal abstract class StatelessCellImpl<
+        /**
+         * The type of values stored in the cell.
+         */
         ValueT,
-        InertModeT : StatelessCellImpl.InertMode,
-        ActiveModeT : StatelessCellImpl.ActiveMode,
+        /**
+         * The mode of the cell is its internal state determining whether it needs to
+         * observe its dependencies or not.
+         */
+        ModeT,
+        /**
+         * The mode when the cell doesn't need to observe its dependencies,
+         * either because it doesn't need to maintain its value or because it has
+         * no observers on its own.
+         *
+         * This mode doesn't imply that the cell value doesn't (semantically) change,
+         * it just means that this object doesn't need to be actively aware of that.
+         * The value might be computed on demand.
+         */
+        InertModeT : ModeT,
+        /**
+         * The mode when the cell needs to observe its dependencies to keep its value
+         * up to date or because it notifies its observers about value updates.
+         *
+         * This mode doesn't imply that the cell value really changes, it just means
+         * that this cell is actively waiting for potential updates.
+         *
+         * This mode doesn't imply that this cell maintains its value, as it might
+         * be only notifying its observers about value updates. The value might be
+         * computed on demand.
+         *
+         * This mode doesn't imply that this cell has observers, as it might be only
+         * maintaining its value.
+         */
+        ActiveModeT : ModeT,
         >(
     initialMode: InertModeT,
 ) : CellImpl<ValueT>() {
-    /**
-     * The mode of the cell is its internal state determining whether it needs to
-     * observe its dependencies or not.
-     */
-    internal interface Mode
-
-    /**
-     * The mode when the cell doesn't need to observe its dependencies,
-     * either because it doesn't need to maintain its value or because it has
-     * no observers on its own.
-     *
-     * This mode doesn't imply that the cell value doesn't (semantically) change,
-     * it just means that this object doesn't need to be actively aware of that.
-     * The value might be computed on demand.
-     */
-    internal interface InertMode : Mode
-
-    /**
-     * The mode when the cell needs to observe its dependencies to keep its value
-     * up to date or because it notifies its observers about value updates.
-     *
-     * This mode doesn't imply that the cell value really changes, it just means
-     * that this cell is actively waiting for potential updates.
-     *
-     * This mode doesn't imply that this cell maintains its value, as it might
-     * be only notifying its observers about value updates. The value might be
-     * computed on demand.
-     *
-     * This mode doesn't imply that this cell has observers, as it might be only
-     * maintaining its value.
-     */
-    internal interface ActiveMode : Mode
-
     // TODO: Merge "stateless" and "stateful" observations
     // Rename to "observation" ?
     class StatelessObservationLink<ValueT>(
         private val observer: LinkedObserver<ValueT>,
-        initialSource: StatelessCellImpl<ValueT, *, *>,
+        initialSource: StatelessCellImpl<ValueT, *, *, *>,
     ) : ObservationLink<ValueT> {
-        private var _currentSource: StatelessCellImpl<ValueT, *, *> = initialSource
+        private var _currentSource: StatelessCellImpl<ValueT, *, *, *> = initialSource
 
-        override val currentSource: StatelessCellImpl<ValueT, *, *>
+        override val currentSource: StatelessCellImpl<ValueT, *, *, *>
             get() = _currentSource
 
         fun relink(
-            newSource: StatelessCellImpl<ValueT, *, *>,
+            newSource: StatelessCellImpl<ValueT, *, *, *>,
         ) {
             _currentSource = newSource
         }
@@ -65,16 +63,16 @@ internal abstract class StatelessCellImpl<
 
             currentSource.observers.remove(observer)
 
-            currentSource.enterIdleStateIfUnreferenced()
+            currentSource.enterIdleModeIfUnreferenced()
 
             return currentSource
         }
     }
 
 
-    private var _currentMode: Mode = initialMode
+    private var _currentMode: ModeT = initialMode
 
-    protected val currentMode: Mode
+    protected val currentMode: ModeT
         get() = _currentMode
 
     /**
@@ -119,7 +117,7 @@ internal abstract class StatelessCellImpl<
     ): ObservationLink<ValueT> {
         observers.add(observer)
 
-        enterActiveStateIfIdle()
+        enterActiveModeIfInert()
 
         return StatelessObservationLink(
             observer = observer,
@@ -127,25 +125,21 @@ internal abstract class StatelessCellImpl<
         )
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private fun enterActiveStateIfIdle() {
-        val currentState = this._currentMode
+    private fun enterActiveModeIfInert() {
+        val currentMode = asInertMode(this._currentMode) ?: return
 
-        if (currentState is InertMode) {
-            this._currentMode = enterActiveMode(
-                currentState as InertModeT,
-            )
-        }
+        this._currentMode = enterActiveMode(
+            previousMode = currentMode,
+        )
     }
 
-    private fun enterIdleStateIfUnreferenced() {
-        if (_currentMode !is ActiveMode) {
-            throw IllegalStateException("Alternating stream is not in the active state")
-        }
+    private fun enterIdleModeIfUnreferenced() {
+        val currentMode =
+            asActiveMode(_currentMode) ?: throw IllegalStateException("The cell is not in the active mode")
 
         if (refCount == 0) {
             this._currentMode = enterInertMode(
-                @Suppress("UNCHECKED_CAST") (_currentMode as ActiveModeT),
+                previousMode = currentMode,
             )
         }
     }
@@ -153,19 +147,19 @@ internal abstract class StatelessCellImpl<
     override fun pin(): PinLink {
         ++pinCount
 
-        enterActiveStateIfIdle()
+        enterActiveModeIfInert()
 
         return object : PinLink {
             private var wasUnpinned = false
 
             override fun unpin() {
                 if (wasUnpinned) {
-                    throw IllegalStateException("PinLink has already been unpinned")
+                    throw IllegalStateException("The pin has already been unpinned")
                 }
 
                 --pinCount
 
-                enterIdleStateIfUnreferenced()
+                enterIdleModeIfUnreferenced()
 
                 wasUnpinned = true
             }
@@ -175,11 +169,31 @@ internal abstract class StatelessCellImpl<
     override val newValues: EventStreamImpl<ValueT>
         get() = TODO()
 
+    protected fun updateValue(
+        newValue: ValueT,
+    ) {
+        // TODO: If the value is cached, update it
+
+        observers.forEach {
+            it.handleUpdate(
+                newValue = newValue,
+            )
+        }
+    }
+
+    abstract fun asInertMode(
+        mode: ModeT,
+    ): InertModeT?
+
+    abstract fun asActiveMode(
+        mode: ModeT,
+    ): ActiveModeT?
+
     abstract fun enterInertMode(
-        previousState: ActiveModeT,
+        previousMode: ActiveModeT,
     ): InertModeT
 
     abstract fun enterActiveMode(
-        previousState: InertModeT,
+        previousMode: InertModeT,
     ): ActiveModeT
 }

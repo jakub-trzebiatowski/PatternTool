@@ -1,60 +1,79 @@
 package dev.toolkt.reacitve_ng.event_stream_ng
 
-internal class MapCellImpl<ValueT> private constructor(
+import dev.toolkt.reactive.effect.MomentContext
+
+internal class MapCellImpl<ValueT, TransformedValueT>(
     source: CellImpl<ValueT>,
+    private val transform: context(MomentContext) (ValueT) -> TransformedValueT,
 ) : StatelessCellImpl<
-        ValueT,
-        MapCellImpl.MapInertMode<ValueT>,
-        MapCellImpl.MapActiveMode<ValueT>,
+        /* ValueT = */ TransformedValueT,
+        /* ModeT = */ MapCellImpl.Mode<ValueT>,
+        /* InertModeT = */ MapCellImpl.InertMode<ValueT>,
+        /* ActiveModeT = */ MapCellImpl.ActiveMode<ValueT>,
         >(
-    initialMode = MapInertMode(
-        source = source,
+    initialMode = InertMode(
+        sourceCell = source,
     ),
 ) {
-    interface MapMode<ValueT> : Mode {
-        val currentSource: CellImpl<ValueT>
+    sealed interface Mode<ValueT> {
+        val currentSourceCell: CellImpl<ValueT>
     }
 
-    data class MapInertMode<ValueT>(
-        val source: CellImpl<ValueT>,
-    ) : MapMode<ValueT>, InertMode {
-        override val currentSource: CellImpl<ValueT>
-            get() = source
+    data class InertMode<ValueT>(
+        val sourceCell: CellImpl<ValueT>,
+    ) : Mode<ValueT> {
+        override val currentSourceCell: CellImpl<ValueT>
+            get() = sourceCell
     }
 
-    class MapActiveMode<ValueT>(
-        val sourceObservationLink: ObservationLink<ValueT>,
-    ) : MapMode<ValueT>, ActiveMode {
-        override val currentSource: CellImpl<ValueT>
-            get() = sourceObservationLink.currentSource
+    class ActiveMode<ValueT>(
+        val sourceCellObservationLink: ObservationLink<ValueT>,
+    ) : Mode<ValueT> {
+        override val currentSourceCell: CellImpl<ValueT>
+            get() = sourceCellObservationLink.currentSource
     }
 
-    override val newValues: EventStreamImpl<ValueT>
-        get() = TODO()
+    override val newValues: EventStreamImpl<TransformedValueT>
+        get() = MapEventStreamImpl(
+            sourceEventStream = currentMode.currentSourceCell.newValues,
+            transform = transform,
+        )
+
+    override fun asInertMode(
+        mode: Mode<ValueT>,
+    ): InertMode<ValueT>? = mode as? InertMode<ValueT>
+
+    override fun asActiveMode(
+        mode: Mode<ValueT>,
+    ): ActiveMode<ValueT>? = mode as? ActiveMode<ValueT>
 
     override fun enterInertMode(
-        previousState: MapActiveMode<ValueT>,
-    ): MapInertMode<ValueT> {
-        val sourceCell = previousState.sourceObservationLink.unobserve()
+        previousMode: ActiveMode<ValueT>,
+    ): InertMode<ValueT> {
+        val sourceCell = previousMode.sourceCellObservationLink.unobserve()
 
-        return MapInertMode(
-            source = sourceCell,
+        return InertMode(
+            sourceCell = sourceCell,
         )
     }
 
     override fun enterActiveMode(
-        previousState: MapInertMode<ValueT>,
-    ): MapActiveMode<ValueT> {
-        val sourceHandle = previousState.source.observe(
+        previousMode: InertMode<ValueT>,
+    ): ActiveMode<ValueT> {
+        val sourceHandle = previousMode.sourceCell.observe(
             observer = object : LinkedObserver<ValueT>() {
-                override fun handleUpdate(newValue: ValueT) {
-                    TODO("Not yet implemented")
+                override fun handleUpdate(
+                    newValue: ValueT,
+                ) {
+                    updateValue(
+                        newValue = null as TransformedValueT,
+                    )
                 }
             },
         )
 
-        return MapActiveMode(
-            sourceObservationLink = sourceHandle,
+        return ActiveMode(
+            sourceCellObservationLink = sourceHandle,
         )
     }
 }

@@ -13,31 +13,42 @@ abstract class CellImpl<ValueT> {
     internal class UpdatedValuesEventStreamImpl<ValueT>(
         source: CellImpl<ValueT>,
     ) : StatelessEventStreamImpl<
-            ValueT,
-            UpdatedValuesEventStreamImpl.NewValuesIdleMode<ValueT>,
-            UpdatedValuesEventStreamImpl.NewValuesLiveMode<ValueT>,
+            /* EventT = */ ValueT,
+            /* ModeT = */ UpdatedValuesEventStreamImpl.Mode<ValueT>,
+            /* IdleModeT = */ UpdatedValuesEventStreamImpl.IdleMode<ValueT>,
+            /* LiveModeT = */ UpdatedValuesEventStreamImpl.LiveMode<ValueT>,
             >(
-        initialMode = NewValuesIdleMode(
+        initialMode = IdleMode(
             source = source,
         )
     ) {
-        data class NewValuesIdleMode<ValueT>(
-            val source: CellImpl<ValueT>,
-        ) : IdleMode
+        sealed interface Mode<ValueT>
 
-        data class NewValuesLiveMode<EventT>(
-            val sourceObservation: ObservationLink<EventT>,
-        ) : LiveMode
+        data class IdleMode<ValueT>(
+            val source: CellImpl<ValueT>,
+        ) : Mode<ValueT>
+
+        data class LiveMode<ValueT>(
+            val sourceObservation: ObservationLink<ValueT>,
+        ) : Mode<ValueT>
+
+        override fun asIdleMode(
+            mode: Mode<ValueT>,
+        ): IdleMode<ValueT>? = mode as? IdleMode<ValueT>
+
+        override fun asLiveMode(
+            mode: Mode<ValueT>,
+        ): LiveMode<ValueT>? = mode as? LiveMode<ValueT>
 
         override fun enterIdleMode(
-            previousState: NewValuesLiveMode<ValueT>,
-        ): NewValuesIdleMode<ValueT> = NewValuesIdleMode(
+            previousState: LiveMode<ValueT>,
+        ): IdleMode<ValueT> = IdleMode(
             source = previousState.sourceObservation.unobserve(),
         )
 
         override fun enterLiveMode(
-            previousState: NewValuesIdleMode<ValueT>,
-        ): NewValuesLiveMode<ValueT> = NewValuesLiveMode(
+            previousState: IdleMode<ValueT>,
+        ): LiveMode<ValueT> = LiveMode(
             sourceObservation = previousState.source.observe(
                 observer = object : LinkedObserver<ValueT>() {
                     override fun handleUpdate(newValue: ValueT) {
@@ -92,10 +103,4 @@ abstract class CellImpl<ValueT> {
      */
     open val newValues: EventStreamImpl<ValueT>
         get() = updatedValues
-
-//    protected fun takeNewValue(
-//        newValue: ValueT,
-//    ) {
-//        TODO()
-//    }
 }

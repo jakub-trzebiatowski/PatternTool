@@ -5,51 +5,57 @@ import dev.toolkt.reactive.effect.MomentContext
 internal class MapEventStreamImpl<
         EventT,
         TransformedEventT,
-        > private constructor(
-    source: EventStreamImpl<EventT>,
-    transform: context(MomentContext) (EventT) -> TransformedEventT,
-) : StatelessEventStreamImpl<
-        TransformedEventT,
-        MapEventStreamImpl.MapIdleMode<EventT>,
-        MapEventStreamImpl.MapLiveMode<EventT>,
         >(
-    initialMode = MapIdleMode(
-        source = source,
+    sourceEventStream: EventStreamImpl<EventT>,
+    private val transform: context(MomentContext) (EventT) -> TransformedEventT,
+) : StatelessEventStreamImpl<
+        /* EventT = */ TransformedEventT,
+        /* ModeT = */ MapEventStreamImpl.Mode<EventT>,
+        /* IdleModeT = */ MapEventStreamImpl.IdleMode<EventT>,
+        /* LiveModeT = */ MapEventStreamImpl.LiveMode<EventT>,
+        >(
+    initialMode = IdleMode(
+        sourceEventStream = sourceEventStream,
     ),
 ) {
-    data class MapIdleMode<EventT>(
-        val source: EventStreamImpl<EventT>,
-    ) : IdleMode
+    sealed interface Mode<EventT>
 
-    data class MapLiveMode<EventT>(
-        val sourceSubscription: SubscriptionLink<EventT>,
-    ) : LiveMode
+    data class IdleMode<EventT>(
+        val sourceEventStream: EventStreamImpl<EventT>,
+    ) : Mode<EventT>
+
+    data class LiveMode<EventT>(
+        val sourceEventStreamSubscription: SubscriptionLink<EventT>,
+    ) : Mode<EventT>
+
+    override fun asIdleMode(
+        mode: Mode<EventT>,
+    ): IdleMode<EventT>? = mode as? IdleMode<EventT>
+
+    override fun asLiveMode(
+        mode: Mode<EventT>,
+    ): LiveMode<EventT>? = mode as? LiveMode<EventT>
+
 
     override fun enterIdleMode(
-        previousState: MapLiveMode<EventT>,
-    ): MapIdleMode<EventT> {
-        val source = previousState.sourceSubscription.unsubscribe()
-
-        return MapIdleMode(
-            source = source,
-        )
-    }
+        previousState: LiveMode<EventT>,
+    ): IdleMode<EventT> = IdleMode(
+        sourceEventStream = previousState.sourceEventStreamSubscription.unsubscribe(),
+    )
 
     override fun enterLiveMode(
-        previousState: MapIdleMode<EventT>,
-    ): MapLiveMode<EventT> {
-        val sourceSubscription = previousState.source.subscribe(
+        previousState: IdleMode<EventT>,
+    ): LiveMode<EventT> = LiveMode(
+        sourceEventStreamSubscription = previousState.sourceEventStream.subscribe(
             listener = object : LinkedListener<EventT>() {
-                override fun handle(event: EventT) {
-
+                override fun handle(
+                    event: EventT,
+                ) {
+                    publishEvent(
+                        event = TODO(),
+                    )
                 }
             },
-        )
-
-        return MapLiveMode(
-            sourceSubscription = sourceSubscription,
-        )
-    }
-
-
+        ),
+    )
 }

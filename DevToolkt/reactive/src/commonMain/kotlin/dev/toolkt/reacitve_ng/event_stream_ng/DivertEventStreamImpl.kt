@@ -1,39 +1,50 @@
 package dev.toolkt.reacitve_ng.event_stream_ng
 
+import dev.toolkt.reacitve_ng.event_stream_ng.CellImpl.UpdatedValuesEventStreamImpl
+
 internal class DivertEventStreamImpl<EventT> private constructor(
     source: CellImpl<EventStreamNg<EventT>>,
 ) : StatelessEventStreamImpl<
-        EventT,
-        DivertEventStreamImpl.DivertIdleMode<EventT>,
-        DivertEventStreamImpl.DivertLiveMode<EventT>,
+        /* EventT = */ EventT,
+        /* ModeT = */ DivertEventStreamImpl.Mode<EventT>,
+        /* IdleModeT = */ DivertEventStreamImpl.IdleMode<EventT>,
+        /* LiveModeT = */ DivertEventStreamImpl.LiveMode<EventT>,
         >(
-    initialMode = DivertIdleMode(
+    initialMode = IdleMode(
         source = source,
     ),
 ) {
-    data class DivertIdleMode<EventT>(
+    sealed interface Mode<EventT>
+
+    data class IdleMode<EventT>(
         val source: CellImpl<EventStreamNg<EventT>>,
-    ) : IdleMode
+    ) : Mode<EventT>
 
-    class DivertLiveMode<EventT>(
+    class LiveMode<EventT>(
         val sourceObservationLink: ObservationLink<EventStreamNg<EventT>>,
-    ) : LiveMode {
+    ) : Mode<EventT>
 
-    }
+    override fun asIdleMode(
+        mode: Mode<EventT>,
+    ): IdleMode<EventT>? = mode as? IdleMode<EventT>
+
+    override fun asLiveMode(
+        mode: Mode<EventT>,
+    ): LiveMode<EventT>? = mode as? LiveMode<EventT>
 
     override fun enterIdleMode(
-        previousState: DivertLiveMode<EventT>,
-    ): DivertIdleMode<EventT> {
+        previousState: LiveMode<EventT>,
+    ): IdleMode<EventT> {
         val sourceCell = previousState.sourceObservationLink.unobserve()
 
-        return DivertIdleMode(
+        return IdleMode(
             source = sourceCell,
         )
     }
 
     override fun enterLiveMode(
-        previousState: DivertIdleMode<EventT>,
-    ): DivertLiveMode<EventT> {
+        previousState: IdleMode<EventT>,
+    ): LiveMode<EventT> {
         val sourceHandle = previousState.source.observe(
             observer = object : LinkedObserver<EventStreamNg<EventT>>() {
                 override fun handleUpdate(newValue: EventStreamNg<EventT>) {
@@ -42,7 +53,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
             },
         )
 
-        return DivertLiveMode(
+        return LiveMode(
             sourceObservationLink = sourceHandle,
         )
     }
