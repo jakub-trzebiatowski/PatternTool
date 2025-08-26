@@ -2,7 +2,7 @@ package dev.toolkt.reactive.event_stream.vertex
 
 import dev.toolkt.reactive.Listener
 import dev.toolkt.reactive.Listener.Conclusion
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 import dev.toolkt.reactive.event_stream.EventStream
 import dev.toolkt.reactive.event_stream.TargetingListener
 import dev.toolkt.reactive.event_stream.listenWeak

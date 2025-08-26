@@ -1,6 +1,6 @@
 package dev.toolkt.reactive
 
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 
 typealias ListenerFn<E> = (E) -> Unit
 

@@ -3,6 +3,7 @@ package dev.toolkt.reactive.reactive_list
 import dev.toolkt.core.platform.PlatformWeakReference
 import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.UnconditionalListener
+import dev.toolkt.reactive.Transaction
 import dev.toolkt.reactive.event_stream.EventStream
 import dev.toolkt.reactive.event_stream.VertexEventStream
 import dev.toolkt.reactive.event_stream.pinWeak
@@ -30,7 +31,7 @@ abstract class StatefulReactiveList<E>(
                     override val dependentId = id
 
                     override fun handleUnconditionally(
-                        transaction: dev.toolkt.reactive.effect.Transaction,
+                        transaction: Transaction,
                         event: Change<E>,
                     ) {
                         // Notify the listeners about the change...

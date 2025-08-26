@@ -1,6 +1,6 @@
 package dev.toolkt.reactive.event_stream.vertex
 
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 
 internal class SparkEventStreamVertex<EventT> private constructor() : ActiveEventStreamVertex<EventT>() {
     companion object {

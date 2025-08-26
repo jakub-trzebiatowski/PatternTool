@@ -5,7 +5,7 @@ import dev.toolkt.reactive.UnconditionalListener
 import dev.toolkt.reactive.event_stream.EventStream
 import dev.toolkt.reactive.event_stream.pinWeak
 import dev.toolkt.reactive.effect.MomentContext
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 import dev.toolkt.reactive.event_stream.VertexEventStream
 import dev.toolkt.reactive.event_stream.vertex.EventStreamVertex
 import dev.toolkt.reactive.event_stream.vertex.PassiveEventStreamVertex

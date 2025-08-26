@@ -2,7 +2,7 @@ package dev.toolkt.reactive.event_stream
 
 import dev.toolkt.reactive.Listener
 import dev.toolkt.reactive.UnconditionalListener
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 
 /**
  * A helper object that's binding a target with an event lister that's

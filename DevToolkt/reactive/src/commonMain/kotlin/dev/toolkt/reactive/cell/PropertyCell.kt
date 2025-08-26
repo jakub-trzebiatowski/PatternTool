@@ -1,10 +1,9 @@
 package dev.toolkt.reactive.cell
 
 import dev.toolkt.reactive.UnconditionalListener
-import dev.toolkt.reactive.cell.PropertyCell.State.Unbound
 import dev.toolkt.reactive.effect.ActionContext
 import dev.toolkt.reactive.effect.MomentContext
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 import dev.toolkt.reactive.event_stream.EventStream
 import dev.toolkt.reactive.future.Future
 

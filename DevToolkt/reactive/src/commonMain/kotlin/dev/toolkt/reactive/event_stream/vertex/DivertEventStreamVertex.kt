@@ -3,7 +3,7 @@ package dev.toolkt.reactive.event_stream.vertex
 import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.UnconditionalListener
 import dev.toolkt.reactive.cell.Cell
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 import dev.toolkt.reactive.event_stream.EventStream
 
 internal class DivertEventStreamVertex<E>(

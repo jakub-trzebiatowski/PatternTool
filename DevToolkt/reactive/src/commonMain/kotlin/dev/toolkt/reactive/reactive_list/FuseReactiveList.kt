@@ -7,7 +7,7 @@ import dev.toolkt.core.range.single
 import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.UnconditionalListener
 import dev.toolkt.reactive.cell.Cell
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 import dev.toolkt.reactive.event_stream.EventStream
 import dev.toolkt.reactive.event_stream.VertexEventStream
 import dev.toolkt.reactive.event_stream.vertex.PassiveEventStreamVertex

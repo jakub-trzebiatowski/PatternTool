@@ -1,6 +1,6 @@
 package dev.toolkt.reactive
 
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 
 abstract class UnconditionalListener<in EventT> : Listener<EventT> {
     final override fun handle(

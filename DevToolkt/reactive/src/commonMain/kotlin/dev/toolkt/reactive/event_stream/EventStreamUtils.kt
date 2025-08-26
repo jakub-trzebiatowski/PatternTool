@@ -7,7 +7,7 @@ import dev.toolkt.reactive.Listener.Conclusion
 import dev.toolkt.reactive.ListenerFn
 import dev.toolkt.reactive.Subscription
 import dev.toolkt.reactive.UnconditionalListener
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 import dev.toolkt.reactive.event_stream.vertex.EventStreamVertex
 import dev.toolkt.reactive.event_stream.vertex.subscribeNow
 

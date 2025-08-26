@@ -1,6 +1,6 @@
 package dev.toolkt.reactive.cell.vertex
 
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 import dev.toolkt.reactive.event_stream.EventStream
 import dev.toolkt.reactive.event_stream.UnconditionalTargetingListener
 import dev.toolkt.reactive.event_stream.VertexEventStream

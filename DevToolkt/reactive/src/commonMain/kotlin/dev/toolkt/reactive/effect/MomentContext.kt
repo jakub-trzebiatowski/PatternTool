@@ -1,5 +1,7 @@
 package dev.toolkt.reactive.effect
 
+import dev.toolkt.reactive.Transaction
+
 interface MomentContext {
     val transaction: Transaction
 }

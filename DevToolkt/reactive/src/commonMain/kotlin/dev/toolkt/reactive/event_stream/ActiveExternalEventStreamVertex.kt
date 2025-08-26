@@ -1,7 +1,7 @@
 package dev.toolkt.reactive.event_stream
 
 import dev.toolkt.reactive.Subscription
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 import dev.toolkt.reactive.event_stream.vertex.ActiveEventStreamVertex
 
 internal class ActiveExternalEventStreamVertex<EventT> private constructor() : ActiveEventStreamVertex<EventT>() {

@@ -7,7 +7,7 @@ import dev.toolkt.reactive.future.Future
 import dev.toolkt.reactive.future.Future.Pending
 import dev.toolkt.reactive.future.PlainFuture
 import dev.toolkt.reactive.effect.MomentContext
-import dev.toolkt.reactive.effect.Transaction
+import dev.toolkt.reactive.Transaction
 
 abstract class ProperEventStream<EventT> : EventStream<EventT> {
     companion object {
