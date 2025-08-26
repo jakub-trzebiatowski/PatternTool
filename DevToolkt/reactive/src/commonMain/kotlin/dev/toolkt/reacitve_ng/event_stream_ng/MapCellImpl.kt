@@ -27,10 +27,10 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
     }
 
     class ActiveMode<ValueT>(
-        val sourceCellObservationLink: ObservationLink<ValueT>,
+        val sourceCellObservation: Observation<ValueT>,
     ) : Mode<ValueT> {
         override val currentSourceCell: CellImpl<ValueT>
-            get() = sourceCellObservationLink.currentSource
+            get() = sourceCellObservation.linkedOrigin
     }
 
     override val newValues: EventStreamImpl<TransformedValueT>
@@ -50,7 +50,7 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
     override fun enterInertMode(
         previousMode: ActiveMode<ValueT>,
     ): InertMode<ValueT> {
-        val sourceCell = previousMode.sourceCellObservationLink.unobserve()
+        val sourceCell = previousMode.sourceCellObservation.unobserve()
 
         return InertMode(
             sourceCell = sourceCell,
@@ -61,7 +61,7 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
         previousMode: InertMode<ValueT>,
     ): ActiveMode<ValueT> {
         val sourceHandle = previousMode.sourceCell.observe(
-            observer = object : LinkedObserver<ValueT>() {
+            observer = object : Observer<ValueT>() {
                 override fun handleUpdate(
                     newValue: ValueT,
                 ) {
@@ -73,7 +73,7 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
         )
 
         return ActiveMode(
-            sourceCellObservationLink = sourceHandle,
+            sourceCellObservation = sourceHandle,
         )
     }
 }

@@ -30,14 +30,11 @@ internal abstract class StatelessEventStreamImpl<
 ) : EventStreamImpl<EventT>() {
     private var currentMode: ModeT = initialMode
 
-    final override fun subscribe(
-        listener: LinkedListener<EventT>,
-    ): SubscriptionLink<EventT> {
-        TODO("Not yet implemented")
-    }
+
+
 
     @Suppress("UNCHECKED_CAST")
-    final override fun onResumed() {
+    final override fun onFirstSubscriberAdded() {
         val currentMuteState =
             currentMode as? IdleModeT ?: throw AssertionError("Alternating stream is not in the idle state")
 
@@ -49,7 +46,7 @@ internal abstract class StatelessEventStreamImpl<
     }
 
     @Suppress("UNCHECKED_CAST")
-    final override fun onPaused() {
+    final override fun onLastSubscriberRemoved() {
         val currentLoudState =
             currentMode as? LiveModeT ?: throw AssertionError("Alternating stream is not in the active state")
 

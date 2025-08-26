@@ -1,26 +1,19 @@
 package dev.toolkt.reacitve_ng.event_stream_ng
 
-class StatefulCellImpl<ValueT>(
+internal class StatefulCellImpl<ValueT>(
     initialValue: ValueT,
-    private val takenValuesSubscriptionLink: SubscriptionLink<ValueT>,
+    private val takenValuesSubscription: SubscriptionNg<ValueT>,
 ) : CellImpl<ValueT>() {
     class NewValuesEventStreamImpl<ValueT>(
         private val statefulCell: StatefulCellImpl<ValueT>,
     ) : EventStreamImpl<ValueT>() {
-        override fun subscribe(
-            listener: LinkedListener<ValueT>,
-        ): SubscriptionLink<ValueT> {
+        override fun onFirstSubscriberAdded() {
             TODO("Not yet implemented")
         }
 
-        override fun onResumed() {
+        override fun onLastSubscriberRemoved() {
             TODO("Not yet implemented")
         }
-
-        override fun onPaused() {
-            TODO("Not yet implemented")
-        }
-
     }
 
     companion object {
@@ -28,38 +21,40 @@ class StatefulCellImpl<ValueT>(
             initialValue: ValueT,
             takenValues: EventStreamImpl<ValueT>,
         ): StatefulCellImpl<ValueT> {
+            StatefulCellImpl(
+                initialValue,
+            ).apply {
+
+            }
+
+            takenValues.subscribe(
+                subscriber = object : Subscriber<ValueT>() {
+                    override fun handleEvent(
+                        event: ValueT,
+                    ) {
+
+
+                    }
+                },
+            )
+
             TODO()
         }
     }
 
+    private var _currentValue: ValueT = initialValue
+
     private val takenValues: EventStreamImpl<ValueT>
-        get() = takenValuesSubscriptionLink.currentSource
-
-    override fun observe(
-        observer: LinkedObserver<ValueT>,
-    ): ObservationLink<ValueT> {
-        val subscriptionLink = takenValues.subscribe(
-            listener = object : LinkedListener<ValueT>() {
-                override fun handle(event: ValueT) {
-                    observer.handleUpdate(newValue = event)
-                }
-            },
-        )
-
-        return object : ObservationLink<ValueT> {
-            override val currentSource: CellImpl<ValueT>
-                get() = this@StatefulCellImpl
-
-            override fun unobserve(): CellImpl<ValueT> {
-                subscriptionLink.unsubscribe()
-
-                return this@StatefulCellImpl
-            }
-        }
-    }
+        get() = takenValuesSubscription.linkedOrigin
 
     override fun pin(): Nothing? = null
 
     override val newValues: EventStreamImpl<ValueT>
         get() = takenValues
+
+    override fun onFirstObserverAdded() {
+    }
+
+    override fun onLastObserverRemoved() {
+    }
 }

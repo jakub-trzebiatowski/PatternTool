@@ -1,7 +1,5 @@
 package dev.toolkt.reacitve_ng.event_stream_ng
 
-import dev.toolkt.reacitve_ng.event_stream_ng.CellImpl.UpdatedValuesEventStreamImpl
-
 internal class DivertEventStreamImpl<EventT> private constructor(
     source: CellImpl<EventStreamNg<EventT>>,
 ) : StatelessEventStreamImpl<
@@ -21,7 +19,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
     ) : Mode<EventT>
 
     class LiveMode<EventT>(
-        val sourceObservationLink: ObservationLink<EventStreamNg<EventT>>,
+        val sourceObservation: Observation<EventStreamNg<EventT>>,
     ) : Mode<EventT>
 
     override fun asIdleMode(
@@ -35,7 +33,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
     override fun enterIdleMode(
         previousState: LiveMode<EventT>,
     ): IdleMode<EventT> {
-        val sourceCell = previousState.sourceObservationLink.unobserve()
+        val sourceCell = previousState.sourceObservation.unobserve()
 
         return IdleMode(
             source = sourceCell,
@@ -46,7 +44,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
         previousState: IdleMode<EventT>,
     ): LiveMode<EventT> {
         val sourceHandle = previousState.source.observe(
-            observer = object : LinkedObserver<EventStreamNg<EventT>>() {
+            observer = object : Observer<EventStreamNg<EventT>>() {
                 override fun handleUpdate(newValue: EventStreamNg<EventT>) {
                     TODO("Not yet implemented")
                 }
@@ -54,7 +52,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
         )
 
         return LiveMode(
-            sourceObservationLink = sourceHandle,
+            sourceObservation = sourceHandle,
         )
     }
 }

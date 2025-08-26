@@ -25,7 +25,7 @@ internal class MapEventStreamImpl<
     ) : Mode<EventT>
 
     data class LiveMode<EventT>(
-        val sourceEventStreamSubscription: SubscriptionLink<EventT>,
+        val sourceEventStreamSubscription: SubscriptionNg<EventT>,
     ) : Mode<EventT>
 
     override fun asIdleMode(
@@ -47,11 +47,11 @@ internal class MapEventStreamImpl<
         previousState: IdleMode<EventT>,
     ): LiveMode<EventT> = LiveMode(
         sourceEventStreamSubscription = previousState.sourceEventStream.subscribe(
-            listener = object : LinkedListener<EventT>() {
-                override fun handle(
+            subscriber = object : Subscriber<EventT>() {
+                override fun handleEvent(
                     event: EventT,
                 ) {
-                    publishEvent(
+                    notifySubscribers(
                         event = TODO(),
                     )
                 }

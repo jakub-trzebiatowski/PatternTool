@@ -1,8 +1,5 @@
 package dev.toolkt.reacitve_ng.event_stream_ng
 
-import dev.toolkt.core.platform.PlatformNativeSet
-import dev.toolkt.core.platform.platformNativeSetOf
-
 internal abstract class StatelessCellImpl<
         /**
          * The type of values stored in the cell.
@@ -41,35 +38,6 @@ internal abstract class StatelessCellImpl<
         >(
     initialMode: InertModeT,
 ) : CellImpl<ValueT>() {
-    // TODO: Merge "stateless" and "stateful" observations
-    // Rename to "observation" ?
-    class StatelessObservationLink<ValueT>(
-        private val observer: LinkedObserver<ValueT>,
-        initialSource: StatelessCellImpl<ValueT, *, *, *>,
-    ) : ObservationLink<ValueT> {
-        private var _currentSource: StatelessCellImpl<ValueT, *, *, *> = initialSource
-
-        override val currentSource: StatelessCellImpl<ValueT, *, *, *>
-            get() = _currentSource
-
-        fun relink(
-            newSource: StatelessCellImpl<ValueT, *, *, *>,
-        ) {
-            _currentSource = newSource
-        }
-
-        override fun unobserve(): CellImpl<ValueT> {
-            val currentSource = this.currentSource
-
-            currentSource.observers.remove(observer)
-
-            currentSource.enterIdleModeIfUnreferenced()
-
-            return currentSource
-        }
-    }
-
-
     private var _currentMode: ModeT = initialMode
 
     protected val currentMode: ModeT
@@ -88,19 +56,6 @@ internal abstract class StatelessCellImpl<
     private var pinCount = 0
 
     /**
-     * Observers are delegates from the dependents that are interested in being
-     * notified when the value of this cell changes.
-     */
-    // FIXME: Store observations, so they can be relinked
-    // TODO: Move to `CellImpl` and add `onFirstObserverAdded` / `onLastObserverRemoved` hooks
-    private val observers: PlatformNativeSet<LinkedObserver<ValueT>> by lazy {
-        platformNativeSetOf()
-    }
-
-    private val observerCount: Int
-        get() = observers.size
-
-    /**
      * The reference count is the sum of the pin count and the number of observers.
      *
      * When the reference count is zero, the cell can be considered inactive,
@@ -112,44 +67,20 @@ internal abstract class StatelessCellImpl<
     private val refCount: Int
         get() = observerCount + pinCount
 
-    override fun observe(
-        observer: LinkedObserver<ValueT>,
-    ): ObservationLink<ValueT> {
-        observers.add(observer)
-
+    final override fun onFirstObserverAdded() {
         enterActiveModeIfInert()
-
-        return StatelessObservationLink(
-            observer = observer,
-            initialSource = this,
-        )
     }
 
-    private fun enterActiveModeIfInert() {
-        val currentMode = asInertMode(this._currentMode) ?: return
-
-        this._currentMode = enterActiveMode(
-            previousMode = currentMode,
-        )
+    final override fun onLastObserverRemoved() {
+        enterIdleModeIfUnreferenced()
     }
 
-    private fun enterIdleModeIfUnreferenced() {
-        val currentMode =
-            asActiveMode(_currentMode) ?: throw IllegalStateException("The cell is not in the active mode")
-
-        if (refCount == 0) {
-            this._currentMode = enterInertMode(
-                previousMode = currentMode,
-            )
-        }
-    }
-
-    override fun pin(): PinLink {
+    final override fun pin(): Pin {
         ++pinCount
 
         enterActiveModeIfInert()
 
-        return object : PinLink {
+        return object : Pin {
             private var wasUnpinned = false
 
             override fun unpin() {
@@ -166,6 +97,28 @@ internal abstract class StatelessCellImpl<
         }
     }
 
+    private fun enterActiveModeIfInert() {
+        val currentMode: InertModeT = asInertMode(
+            mode = this._currentMode,
+        ) ?: return
+
+        this._currentMode = enterActiveMode(
+            previousMode = currentMode,
+        )
+    }
+
+    private fun enterIdleModeIfUnreferenced() {
+        val currentMode: ActiveModeT = asActiveMode(
+            mode = _currentMode,
+        ) ?: throw IllegalStateException("The cell is not in the active mode")
+
+        if (refCount == 0) {
+            this._currentMode = enterInertMode(
+                previousMode = currentMode,
+            )
+        }
+    }
+
     override val newValues: EventStreamImpl<ValueT>
         get() = TODO()
 
@@ -174,11 +127,9 @@ internal abstract class StatelessCellImpl<
     ) {
         // TODO: If the value is cached, update it
 
-        observers.forEach {
-            it.handleUpdate(
-                newValue = newValue,
-            )
-        }
+        notifyObservers(
+            newValue = newValue,
+        )
     }
 
     abstract fun asInertMode(

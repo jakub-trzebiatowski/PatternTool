@@ -1,6 +1,53 @@
 package dev.toolkt.reacitve_ng.event_stream_ng
 
+import dev.toolkt.core.platform.PlatformNativeSet
+import dev.toolkt.core.platform.platformNativeSetOf
+
 abstract class CellImpl<ValueT> {
+    internal class ManagedObservation<ValueT> private constructor(
+        initialOrigin: CellImpl<ValueT>,
+        override val observer: Observer<ValueT>,
+    ) : Observation<ValueT> {
+        companion object {
+            fun <ValueT> setup(
+                initialOrigin: CellImpl<ValueT>,
+                observer: Observer<ValueT>,
+            ): ManagedObservation<ValueT> {
+                val managedObservation = ManagedObservation(
+                    initialOrigin = initialOrigin,
+                    observer = observer,
+                )
+
+                initialOrigin.addObservation(
+                    observation = managedObservation,
+                )
+
+                return managedObservation
+            }
+        }
+
+        private var _linkedOrigin = initialOrigin
+
+        fun relink(
+            newOrigin: CellImpl<ValueT>,
+        ) {
+            _linkedOrigin = newOrigin
+        }
+
+        override val linkedOrigin: CellImpl<ValueT>
+            get() = _linkedOrigin
+
+        override fun unobserve(): CellImpl<ValueT> {
+            val finalOrigin = linkedOrigin
+
+            finalOrigin.removeObservation(
+                observation = this,
+            )
+
+            return finalOrigin
+        }
+    }
+
     /**
      * A straightforward event stream implementation that emits the updated (new)
      * values of this cell whenever it updates.
@@ -29,7 +76,7 @@ abstract class CellImpl<ValueT> {
         ) : Mode<ValueT>
 
         data class LiveMode<ValueT>(
-            val sourceObservation: ObservationLink<ValueT>,
+            val sourceObservation: Observation<ValueT>,
         ) : Mode<ValueT>
 
         override fun asIdleMode(
@@ -50,9 +97,9 @@ abstract class CellImpl<ValueT> {
             previousState: IdleMode<ValueT>,
         ): LiveMode<ValueT> = LiveMode(
             sourceObservation = previousState.source.observe(
-                observer = object : LinkedObserver<ValueT>() {
+                observer = object : Observer<ValueT>() {
                     override fun handleUpdate(newValue: ValueT) {
-                        publishEvent(
+                        notifySubscribers(
                             event = newValue,
                         )
                     }
@@ -61,12 +108,38 @@ abstract class CellImpl<ValueT> {
         )
     }
 
-    // TODO: Split to `observe` and `observeDirectly`, make `observeDirectly` protected, add `successor` abstract property (?)
-    internal abstract fun observe(
-        observer: LinkedObserver<ValueT>,
-    ): ObservationLink<ValueT>
+    /**
+     * Observers are delegates from the dependents that are interested in being
+     * notified when the value of this cell changes.
+     */
+    // FIXME: Store observations, so they can be relinked
+    // TODO: Move to `CellImpl` and add `onFirstObserverAdded` / `onLastObserverRemoved` hooks
+    private val observations: PlatformNativeSet<ManagedObservation<ValueT>> by lazy {
+        platformNativeSetOf()
+    }
 
-    internal abstract fun pin(): PinLink?
+    protected val observerCount: Int
+        get() = observations.size
+
+    // TODO: Split to `observe` and `observeDirectly`, make `observeDirectly` protected, add `successor` abstract property (?)
+    internal fun observe(
+        observer: Observer<ValueT>,
+    ): Observation<ValueT> = ManagedObservation.setup(
+        initialOrigin = this,
+        observer = observer,
+    )
+
+    protected fun notifyObservers(
+        newValue: ValueT,
+    ) {
+        observations.forEach { observation ->
+            observation.observer.handleUpdate(
+                newValue = newValue,
+            )
+        }
+    }
+
+    internal abstract fun pin(): Pin?
 
     /**
      * An event stream that emits the updated (new) values of this cell whenever
@@ -103,4 +176,36 @@ abstract class CellImpl<ValueT> {
      */
     open val newValues: EventStreamImpl<ValueT>
         get() = updatedValues
+
+    private fun addObservation(
+        observation: ManagedObservation<ValueT>,
+    ) {
+        val wasAdded = observations.add(observation)
+
+        if (!wasAdded) {
+            throw IllegalStateException("Observation is already added")
+        }
+
+        if (observations.size == 1) {
+            onFirstObserverAdded()
+        }
+    }
+
+    private fun removeObservation(
+        observation: ManagedObservation<ValueT>,
+    ) {
+        val wasRemoved = observations.remove(observation)
+
+        if (!wasRemoved) {
+            throw IllegalStateException("Unrecognized observation")
+        }
+
+        if (observations.size == 0) {
+            onLastObserverRemoved()
+        }
+    }
+
+    abstract fun onFirstObserverAdded()
+
+    abstract fun onLastObserverRemoved()
 }

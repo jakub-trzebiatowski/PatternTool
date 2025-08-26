@@ -19,7 +19,7 @@ internal class SwitchCellImpl<ValueT> private constructor(
     ) : Mode<ValueT>
 
     class ActiveMode<ValueT>(
-        val outerCellObservationLink: ObservationLink<CellNg<ValueT>>,
+        val outerCellObservation: Observation<CellNg<ValueT>>,
     ) : Mode<ValueT>
 
     override fun asInertMode(
@@ -33,7 +33,7 @@ internal class SwitchCellImpl<ValueT> private constructor(
     override fun enterInertMode(
         previousMode: ActiveMode<ValueT>,
     ): InertMode<ValueT> {
-        val sourceCell = previousMode.outerCellObservationLink.unobserve()
+        val sourceCell = previousMode.outerCellObservation.unobserve()
 
         return InertMode(
             outerCell = sourceCell,
@@ -44,7 +44,7 @@ internal class SwitchCellImpl<ValueT> private constructor(
         previousMode: InertMode<ValueT>,
     ): ActiveMode<ValueT> {
         val sourceHandle = previousMode.outerCell.observe(
-            observer = object : LinkedObserver<CellNg<ValueT>>() {
+            observer = object : Observer<CellNg<ValueT>>() {
                 override fun handleUpdate(newValue: CellNg<ValueT>) {
                     TODO("Not yet implemented")
                 }
@@ -52,7 +52,7 @@ internal class SwitchCellImpl<ValueT> private constructor(
         )
 
         return ActiveMode(
-            outerCellObservationLink = sourceHandle,
+            outerCellObservation = sourceHandle,
         )
     }
 }
