@@ -11,20 +11,18 @@ internal class SwitchCellImpl<ValueT> private constructor(
         source = source,
     ),
 ) {
-    data class SwitchInertMode<EventT>(
-        val source: CellImpl<CellNg<EventT>>,
+    data class SwitchInertMode<ValueT>(
+        val source: CellImpl<CellNg<ValueT>>,
     ) : InertMode
 
-    class SwitchActiveMode<EventT>(
-        val sourceObservationHandle: ObservationLink<CellNg<EventT>>,
-    ) : ActiveMode {
-
-    }
+    class SwitchActiveMode<ValueT>(
+        val sourceObservationLink: ObservationLink<CellNg<ValueT>>,
+    ) : ActiveMode
 
     override fun enterInertMode(
         previousState: SwitchActiveMode<ValueT>,
     ): SwitchInertMode<ValueT> {
-        val sourceCell = previousState.sourceObservationHandle.unobserve()
+        val sourceCell = previousState.sourceObservationLink.unobserve()
 
         return SwitchInertMode(
             source = sourceCell,
@@ -43,7 +41,7 @@ internal class SwitchCellImpl<ValueT> private constructor(
         )
 
         return SwitchActiveMode(
-            sourceObservationHandle = sourceHandle,
+            sourceObservationLink = sourceHandle,
         )
     }
 }

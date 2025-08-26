@@ -72,7 +72,10 @@ internal abstract class StatelessCellImpl<
     }
 
 
-    private var currentMode: Mode = initialMode
+    private var _currentMode: Mode = initialMode
+
+    protected val currentMode: Mode
+        get() = _currentMode
 
     /**
      * The pin count measures how many dependents request to keep the value of
@@ -126,23 +129,23 @@ internal abstract class StatelessCellImpl<
 
     @Suppress("UNCHECKED_CAST")
     private fun enterActiveStateIfIdle() {
-        val currentState = this.currentMode
+        val currentState = this._currentMode
 
         if (currentState is InertMode) {
-            this.currentMode = enterActiveMode(
+            this._currentMode = enterActiveMode(
                 currentState as InertModeT,
             )
         }
     }
 
     private fun enterIdleStateIfUnreferenced() {
-        if (currentMode !is ActiveMode) {
+        if (_currentMode !is ActiveMode) {
             throw IllegalStateException("Alternating stream is not in the active state")
         }
 
         if (refCount == 0) {
-            this.currentMode = enterInertMode(
-                @Suppress("UNCHECKED_CAST") (currentMode as ActiveModeT),
+            this._currentMode = enterInertMode(
+                @Suppress("UNCHECKED_CAST") (_currentMode as ActiveModeT),
             )
         }
     }

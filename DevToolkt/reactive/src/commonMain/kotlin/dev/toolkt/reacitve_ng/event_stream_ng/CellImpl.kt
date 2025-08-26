@@ -1,12 +1,21 @@
 package dev.toolkt.reacitve_ng.event_stream_ng
 
 abstract class CellImpl<ValueT> {
-    internal class NewValuesEventStreamImpl<ValueT>(
+    /**
+     * A straightforward event stream implementation that emits the updated (new)
+     * values of this cell whenever it updates.
+     *
+     * While this implementation should always be correct and have a slight
+     * performance benefit (it reuses the new value computed by the cell),
+     * it always keeps a strong reference to the original cell, which might
+     * keep it (and its dependencies) non-collectible.
+     */
+    internal class UpdatedValuesEventStreamImpl<ValueT>(
         source: CellImpl<ValueT>,
     ) : StatelessEventStreamImpl<
             ValueT,
-            NewValuesEventStreamImpl.NewValuesIdleMode<ValueT>,
-            NewValuesEventStreamImpl.NewValuesLiveMode<ValueT>,
+            UpdatedValuesEventStreamImpl.NewValuesIdleMode<ValueT>,
+            UpdatedValuesEventStreamImpl.NewValuesLiveMode<ValueT>,
             >(
         initialMode = NewValuesIdleMode(
             source = source,
@@ -14,11 +23,11 @@ abstract class CellImpl<ValueT> {
     ) {
         data class NewValuesIdleMode<ValueT>(
             val source: CellImpl<ValueT>,
-        ) : StatelessEventStreamImpl.IdleMode
+        ) : IdleMode
 
         data class NewValuesLiveMode<EventT>(
             val sourceObservation: ObservationLink<EventT>,
-        ) : StatelessEventStreamImpl.LiveMode
+        ) : LiveMode
 
         override fun enterIdleMode(
             previousState: NewValuesLiveMode<ValueT>,
@@ -48,7 +57,41 @@ abstract class CellImpl<ValueT> {
 
     internal abstract fun pin(): PinLink?
 
-    abstract val newValues: EventStreamImpl<ValueT>
+    /**
+     * An event stream that emits the updated (new) values of this cell whenever
+     * it updates.
+     *
+     * The returned stream is certain circumstances has slightly better
+     * performance than [newValues] (as it always uses the updated value computed
+     * by the cell itself), but might result in  a slightly higher memory usage
+     * (as it keeps the original cell and its dependencies alive).
+     */
+    val updatedValues: EventStreamImpl<ValueT>
+        get() = UpdatedValuesEventStreamImpl(
+            source = this,
+        )
+
+    /**
+     * An event stream that emits the new (updated) values of this cell whenever
+     * it updates.
+     *
+     * The returned stream is certain circumstances has slightly worse
+     * performance than [updatedValues] (as it might need to compute the new value
+     * on its own), but might result in a slightly lower memory usage
+     * (as it doesn't keep the original cell and its cell dependencies alive).
+     *
+     * When the particular cell implementation doesn't have a possibility not
+     * to keep its dependencies alive (as it relies on its cell dependencies
+     * values to compute its new value), this stream might be equivalent to the
+     * one returned by [updatedValues].
+     *
+     * When the particular cell implementation is forced to keep its cell
+     * dependencies alive (as it relies on its cell dependencies values to
+     * compute its new value), this stream might be equivalent to the one
+     * returned by [updatedValues].
+     */
+    open val newValues: EventStreamImpl<ValueT>
+        get() = updatedValues
 
 //    protected fun takeNewValue(
 //        newValue: ValueT,

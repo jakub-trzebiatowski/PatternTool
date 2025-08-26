@@ -16,7 +16,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
     ) : IdleMode
 
     class DivertLiveMode<EventT>(
-        val sourceObservationHandle: ObservationLink<EventStreamNg<EventT>>,
+        val sourceObservationLink: ObservationLink<EventStreamNg<EventT>>,
     ) : LiveMode {
 
     }
@@ -24,7 +24,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
     override fun enterIdleMode(
         previousState: DivertLiveMode<EventT>,
     ): DivertIdleMode<EventT> {
-        val sourceCell = previousState.sourceObservationHandle.unobserve()
+        val sourceCell = previousState.sourceObservationLink.unobserve()
 
         return DivertIdleMode(
             source = sourceCell,
@@ -43,7 +43,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
         )
 
         return DivertLiveMode(
-            sourceObservationHandle = sourceHandle,
+            sourceObservationLink = sourceHandle,
         )
     }
 }
