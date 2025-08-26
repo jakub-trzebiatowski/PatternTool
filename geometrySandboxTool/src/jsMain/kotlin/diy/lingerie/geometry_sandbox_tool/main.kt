@@ -27,6 +27,8 @@ import kotlinx.browser.document
 import org.w3c.dom.HTMLDivElement
 
 fun main() {
+    val eventStreamNg = Ev
+
     val rootElement = Actions.external {
         createRootElement().buildLeaf().start()
     }.result
