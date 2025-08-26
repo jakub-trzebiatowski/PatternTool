@@ -1,4 +1,4 @@
-package dev.toolkt.reacitve_ng.event_stream_ng
+package dev.toolkt.reacitve_ng.cell_ng
 
 internal class SwitchCellImpl<ValueT> private constructor(
     source: CellImpl<CellNg<ValueT>>,

@@ -1,4 +1,6 @@
-package dev.toolkt.reacitve_ng.event_stream_ng
+package dev.toolkt.reacitve_ng.cell_ng
+
+import dev.toolkt.reacitve_ng.event_stream_ng.EventStreamImpl
 
 internal abstract class StatelessCellImpl<
         /**

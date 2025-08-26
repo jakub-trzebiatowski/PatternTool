@@ -1,7 +1,9 @@
-package dev.toolkt.reacitve_ng.event_stream_ng
+package dev.toolkt.reacitve_ng.cell_ng
 
 import dev.toolkt.core.platform.PlatformNativeSet
 import dev.toolkt.core.platform.platformNativeSetOf
+import dev.toolkt.reacitve_ng.event_stream_ng.EventStreamImpl
+import dev.toolkt.reacitve_ng.event_stream_ng.StatelessEventStreamImpl
 
 abstract class CellImpl<ValueT> {
     internal class ManagedObservation<ValueT> private constructor(

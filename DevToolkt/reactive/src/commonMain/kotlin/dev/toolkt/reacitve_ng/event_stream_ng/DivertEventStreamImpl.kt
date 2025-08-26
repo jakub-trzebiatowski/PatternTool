@@ -1,5 +1,9 @@
 package dev.toolkt.reacitve_ng.event_stream_ng
 
+import dev.toolkt.reacitve_ng.cell_ng.CellImpl
+import dev.toolkt.reacitve_ng.cell_ng.Observation
+import dev.toolkt.reacitve_ng.cell_ng.Observer
+
 internal class DivertEventStreamImpl<EventT> private constructor(
     source: CellImpl<EventStreamNg<EventT>>,
 ) : StatelessEventStreamImpl<

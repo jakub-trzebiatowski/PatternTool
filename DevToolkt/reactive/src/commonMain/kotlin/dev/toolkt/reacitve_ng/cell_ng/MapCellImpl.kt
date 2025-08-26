@@ -1,5 +1,7 @@
-package dev.toolkt.reacitve_ng.event_stream_ng
+package dev.toolkt.reacitve_ng.cell_ng
 
+import dev.toolkt.reacitve_ng.event_stream_ng.EventStreamImpl
+import dev.toolkt.reacitve_ng.event_stream_ng.MapEventStreamImpl
 import dev.toolkt.reactive.effect.MomentContext
 
 internal class MapCellImpl<ValueT, TransformedValueT>(

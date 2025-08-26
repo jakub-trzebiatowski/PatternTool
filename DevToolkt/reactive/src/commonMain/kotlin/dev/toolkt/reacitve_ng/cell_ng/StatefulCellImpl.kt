@@ -1,4 +1,8 @@
-package dev.toolkt.reacitve_ng.event_stream_ng
+package dev.toolkt.reacitve_ng.cell_ng
+
+import dev.toolkt.reacitve_ng.event_stream_ng.EventStreamImpl
+import dev.toolkt.reacitve_ng.event_stream_ng.Subscriber
+import dev.toolkt.reacitve_ng.event_stream_ng.SubscriptionNg
 
 internal class StatefulCellImpl<ValueT>(
     initialValue: ValueT,
@@ -22,7 +26,8 @@ internal class StatefulCellImpl<ValueT>(
             takenValues: EventStreamImpl<ValueT>,
         ): StatefulCellImpl<ValueT> {
             StatefulCellImpl(
-                initialValue,
+                initialValue = initialValue,
+                takenValuesSubscription = TODO(),
             ).apply {
 
             }
