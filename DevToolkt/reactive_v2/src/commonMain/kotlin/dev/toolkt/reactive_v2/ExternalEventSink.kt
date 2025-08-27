@@ -6,6 +6,7 @@ package dev.toolkt.reactive_v2
  */
 interface ExternalEventSink<EventT> {
     interface ExternalFlow {
+        @ExternalOperation
         fun stop()
     }
 
@@ -13,6 +14,7 @@ interface ExternalEventSink<EventT> {
      * Consume the event, potentially causing the external system to change its
      * behavior in an observable way.
      */
+    @ExternalOperation
     fun consumeEvent(
         event: EventT,
     )

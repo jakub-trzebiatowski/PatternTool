@@ -19,6 +19,7 @@ interface ExternalEventSource<EventT> {
          *
          * This method is called during the mutation phase.
          */
+        @ExternalOperation
         fun register()
 
         /**
@@ -27,6 +28,7 @@ interface ExternalEventSource<EventT> {
          *
          * This method is called during the mutation phase.
          */
+        @ExternalOperation
         fun unregister()
     }
 
@@ -38,6 +40,7 @@ interface ExternalEventSource<EventT> {
          * Handle an event emitted by the external event source, propagating
          * it appropriately within the reactive system.
          */
+        @ExternalOperation
         fun handleExternalEvent(
             event: EventT,
         )
@@ -50,6 +53,7 @@ interface ExternalEventSource<EventT> {
      * observable way. Binding shouldn't allocate any resources that need explicit
      * disposal.
      */
+    @ExternalOperation
     fun bind(
         handler: EventHandler<EventT>,
     ): ExternalRegistrar
@@ -58,6 +62,7 @@ interface ExternalEventSource<EventT> {
 /**
  * Wrap this external event source into an event stream.
  */
+@PureOperation
 fun <EventT> ExternalEventSource<EventT>.wrap(): EventStream<EventT> = EventStream(
     impl = ExternalEventStreamImpl.bind(externalSource = this),
 )
