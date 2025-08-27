@@ -1,6 +1,8 @@
 package dev.toolkt.reactive_v2.cell
 
+import dev.toolkt.reactive_v2.MomentContext
 import dev.toolkt.reactive_v2.cell.impl.CellImpl
+import dev.toolkt.reactive_v2.cell.impl.MapCellImpl
 import dev.toolkt.reactive_v2.event_stream.EventStream
 import kotlin.jvm.JvmInline
 
@@ -9,9 +11,18 @@ value class Cell<ValueT> internal constructor(
     internal val impl: CellImpl<ValueT>,
 ) {
     val newValues: EventStream<ValueT>
-        get() = TODO()
+        get() = EventStream(
+            impl = impl.newValues,
+        )
+
+    context(momentContext: MomentContext) fun sample(): ValueT = impl.sampleOldValue()
 
     fun <TransformedValueT> map(
         transform: (ValueT) -> TransformedValueT,
-    ): Cell<TransformedValueT> = TODO()
+    ): Cell<TransformedValueT> = Cell(
+        impl = MapCellImpl(
+            source = impl,
+            transform = transform,
+        ),
+    )
 }

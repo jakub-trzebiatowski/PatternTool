@@ -4,6 +4,7 @@ import dev.toolkt.reactive_v2.event_stream.test_utils.EventStreamVerifier
 import dev.toolkt.reactive_v2.event_stream.test_utils.MutableCell
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CellMapTests {
@@ -15,13 +16,9 @@ class CellMapTests {
 
         val mappedCell = mutableCell.asCell.map { "$it" }
 
-        /* TODO: Change the semantics of the `map` operator to be pure map
-
-         assertFalse(
-             actual = mutableCell.hasListeners,
-         )
-
-          */
+        assertFalse(
+            actual = mutableCell.hasListeners,
+        )
 
         assertEquals(
             expected = "0",
@@ -69,14 +66,9 @@ class CellMapTests {
 
         val mappedCell = mutableCell.asCell.map { "$it" }
 
-
-        /* TODO: Change the semantics of the `map` operator to be pure map
-
         assertFalse(
             actual = mutableCell.hasListeners,
         )
-
-         */
 
         assertEquals(
             expected = "0",

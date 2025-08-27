@@ -5,7 +5,7 @@ import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImpl
 
 internal class MapCellImpl<ValueT, TransformedValueT>(
-    source: ManagedCellImpl<ValueT>,
+    source: CellImpl<ValueT>,
     private val transform: (ValueT) -> TransformedValueT,
 ) : StatelessCellImpl<
         /* ValueT = */ TransformedValueT,
@@ -79,7 +79,7 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
                 ) {
                     updateValue(
                         propagationContext = propagationContext,
-                        newValue = null as TransformedValueT,
+                        newValue = transform(newValue),
                     )
                 }
             },

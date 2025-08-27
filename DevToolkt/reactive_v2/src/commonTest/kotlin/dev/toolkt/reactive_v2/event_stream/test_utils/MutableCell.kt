@@ -18,7 +18,7 @@ class MutableCell<ValueT> private constructor(
     }
 
     val hasListeners: Boolean
-        get() = TODO()
+        get() = mutableCellImpl.observerCount > 0
 
     fun setExternally(
         newValue: ValueT,

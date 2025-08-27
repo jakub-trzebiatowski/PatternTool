@@ -27,7 +27,7 @@ class Transaction private constructor() {
         )
     }
 
-    internal interface MutationContext
+    internal data object MutationContext
 
     companion object {
         fun <ResultT> execute(
@@ -58,7 +58,7 @@ class Transaction private constructor() {
             override fun enqueueRewiring(
                 block: (RewiringContext) -> Unit,
             ) {
-                enqueueMutation {
+                this@Transaction.enqueueMutation {
                     block(rewiringContext)
                 }
             }
@@ -66,16 +66,21 @@ class Transaction private constructor() {
             override fun enqueueMutation(
                 block: (MutationContext) -> Unit,
             ) {
-                TODO("Not yet implemented")
+                this@Transaction.enqueueMutation {
+                    block(MutationContext)
+                }
             }
         }
 
     private val rewiringContext: RewiringContext
         get() = object : RewiringContext {
-            override fun enqueueMutation(block: (MutationContext) -> Unit) {
-                TODO("Not yet implemented")
+            override fun enqueueMutation(
+                block: (MutationContext) -> Unit,
+            ) {
+                this@Transaction.enqueueMutation {
+                    block(MutationContext)
+                }
             }
-
         }
 
     private var state = State.Propagating

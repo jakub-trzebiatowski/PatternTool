@@ -135,7 +135,7 @@ internal abstract class ManagedCellImpl<ValueT> : CellImpl<ValueT>() {
         platformNativeSetOf()
     }
 
-    protected val observerCount: Int
+    internal val observerCount: Int
         get() = observations.size
 
     // TODO: Split to `observe` and `observeDirectly`, make `observeDirectly` protected, add `successor` abstract property (?)

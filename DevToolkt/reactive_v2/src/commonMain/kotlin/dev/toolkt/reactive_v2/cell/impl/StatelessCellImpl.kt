@@ -48,7 +48,7 @@ internal abstract class StatelessCellImpl<
     final override fun activate(
         context: Transaction.RewiringContext,
     ) {
-        enterActiveModeIfInert(
+        enterActiveMode(
             context = context,
         )
     }
@@ -56,12 +56,12 @@ internal abstract class StatelessCellImpl<
     final override fun deactivate(
         context: Transaction.RewiringContext,
     ) {
-        enterInterModeNow(
+        enterInertMode(
             context = context,
         )
     }
 
-    private fun enterActiveModeIfInert(
+    private fun enterActiveMode(
         context: Transaction.RewiringContext,
     ) {
         val currentMode: InertModeT = asInertMode(
@@ -74,7 +74,7 @@ internal abstract class StatelessCellImpl<
         )
     }
 
-    private fun enterInterModeNow(
+    private fun enterInertMode(
         context: Transaction.RewiringContext,
     ) {
         val currentMode: ActiveModeT = asActiveMode(
