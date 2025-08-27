@@ -5,7 +5,7 @@ import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.Subscriber
 import dev.toolkt.reactive_v2.event_stream.impl.Subscription
 
-internal class StatefulCellImpl<ValueT>(
+internal class StatefulCellImpl<ValueT> private constructor(
     initialValue: ValueT,
     private val takenValuesSubscription: Subscription<ValueT>,
 ) : CellImpl<ValueT>() {
@@ -23,30 +23,31 @@ internal class StatefulCellImpl<ValueT>(
 
     companion object {
         fun <ValueT> construct(
-            context: Transaction.RewiringContext,
+            context: Transaction.PropagationContext,
             initialValue: ValueT,
             takenValues: EventStreamImpl<ValueT>,
         ): StatefulCellImpl<ValueT> {
-            StatefulCellImpl(
+            context.enqueueRewiring { rewiringContext ->
+                takenValues.subscribe(
+                    context = rewiringContext,
+                    subscriber = object : Subscriber<ValueT>() {
+                        override fun handleEvent(
+                            propagationContext: Transaction.PropagationContext,
+                            event: ValueT,
+                        ) {
+
+
+                        }
+                    },
+                )
+            }
+
+            return StatefulCellImpl(
                 initialValue = initialValue,
                 takenValuesSubscription = TODO(),
             ).apply {
 
             }
-
-            takenValues.subscribe(
-                context = context,
-                subscriber = object : Subscriber<ValueT>() {
-                    override fun handleEvent(
-                        event: ValueT,
-                    ) {
-
-
-                    }
-                },
-            )
-
-            TODO()
         }
     }
 

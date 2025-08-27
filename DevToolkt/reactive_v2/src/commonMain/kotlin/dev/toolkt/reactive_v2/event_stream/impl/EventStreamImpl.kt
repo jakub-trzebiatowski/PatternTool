@@ -102,10 +102,12 @@ internal abstract class EventStreamImpl<EventT> {
     }
 
     protected fun notifySubscribers(
+        propagationContext: Transaction.PropagationContext,
         event: EventT,
     ) {
         subscriptions.forEach { subscription ->
             subscription.subscriber.handleEvent(
+                propagationContext = propagationContext,
                 event = event,
             )
         }

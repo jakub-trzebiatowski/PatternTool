@@ -54,9 +54,11 @@ internal class MapEventStreamImpl<
             context = context,
             subscriber = object : Subscriber<EventT>() {
                 override fun handleEvent(
+                    propagationContext: Transaction.PropagationContext,
                     event: EventT,
                 ) {
                     notifySubscribers(
+                        propagationContext = propagationContext,
                         event = transform(event),
                     )
                 }

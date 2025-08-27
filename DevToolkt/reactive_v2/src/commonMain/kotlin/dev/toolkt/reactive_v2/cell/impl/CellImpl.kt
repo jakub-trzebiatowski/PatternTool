@@ -112,8 +112,12 @@ internal abstract class CellImpl<ValueT> {
             sourceObservation = previousState.source.observe(
                 context = context,
                 observer = object : Observer<ValueT>() {
-                    override fun handleUpdate(newValue: ValueT) {
+                    override fun handleUpdate(
+                        propagationContext: Transaction.PropagationContext,
+                        newValue: ValueT,
+                    ) {
                         notifySubscribers(
+                            propagationContext = propagationContext,
                             event = newValue,
                         )
                     }
@@ -146,10 +150,12 @@ internal abstract class CellImpl<ValueT> {
     )
 
     protected fun notifyObservers(
+        propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
     ) {
         observations.forEach { observation ->
             observation.observer.handleUpdate(
+                propagationContext = propagationContext,
                 newValue = newValue,
             )
         }

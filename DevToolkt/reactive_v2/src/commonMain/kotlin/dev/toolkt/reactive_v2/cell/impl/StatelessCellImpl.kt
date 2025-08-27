@@ -149,11 +149,13 @@ internal abstract class StatelessCellImpl<
         get() = TODO()
 
     protected fun updateValue(
+        propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
     ) {
         // TODO: If the value is cached, update it
 
         notifyObservers(
+            propagationContext = propagationContext,
             newValue = newValue,
         )
     }

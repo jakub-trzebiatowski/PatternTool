@@ -19,9 +19,12 @@ internal class ExternalEventStreamImpl<EventT> private constructor(
             override fun handleExternalEvent(
                 event: EventT,
             ) {
-                notifySubscribers(
-                    event = event,
-                )
+                Transaction.propagate { propagationContext ->
+                    notifySubscribers(
+                        propagationContext = propagationContext,
+                        event = event,
+                    )
+                }
             }
         },
     )

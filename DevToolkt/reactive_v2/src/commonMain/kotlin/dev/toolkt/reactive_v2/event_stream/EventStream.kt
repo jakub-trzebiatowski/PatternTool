@@ -2,8 +2,11 @@ package dev.toolkt.reactive_v2.event_stream
 
 import dev.toolkt.reactive_v2.ExternalEventSink
 import dev.toolkt.reactive_v2.ExternalOperation
+import dev.toolkt.reactive_v2.MomentContext
 import dev.toolkt.reactive_v2.PureOperation
 import dev.toolkt.reactive_v2.Transaction
+import dev.toolkt.reactive_v2.cell.Cell
+import dev.toolkt.reactive_v2.cell.impl.StatefulCellImpl
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.Subscriber
@@ -23,6 +26,16 @@ value class EventStream<EventT> internal constructor(
         ),
     )
 
+    context(momentContext: MomentContext) fun hold(
+        initialValue: EventT,
+    ): Cell<EventT> = Cell(
+        impl = StatefulCellImpl.construct(
+            context = momentContext.propagationContext,
+            initialValue = initialValue,
+            takenValues = impl,
+        ),
+    )
+
     @ExternalOperation
     fun pour(
         externalSink: ExternalEventSink<EventT>,
@@ -30,7 +43,7 @@ value class EventStream<EventT> internal constructor(
         val subscription = impl.subscribe(
             context = Transaction.RewiringContext.External,
             subscriber = object : Subscriber<EventT>() {
-                override fun handleEvent(event: EventT) {
+                override fun handleEvent(propagationContext: Transaction.PropagationContext, event: EventT) {
                     externalSink.consumeEvent(
                         event = event,
                     )

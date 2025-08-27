@@ -56,7 +56,10 @@ internal class DivertEventStreamImpl<EventT> private constructor(
         val sourceHandle = previousState.source.observe(
             context = context,
             observer = object : Observer<EventStream<EventT>>() {
-                override fun handleUpdate(newValue: EventStream<EventT>) {
+                override fun handleUpdate(
+                    propagationContext: Transaction.PropagationContext,
+                    newValue: EventStream<EventT>,
+                ) {
                     TODO("Not yet implemented")
                 }
             },

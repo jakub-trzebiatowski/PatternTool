@@ -70,9 +70,11 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
             context = context,
             observer = object : Observer<ValueT>() {
                 override fun handleUpdate(
+                    propagationContext: Transaction.PropagationContext,
                     newValue: ValueT,
                 ) {
                     updateValue(
+                        propagationContext = propagationContext,
                         newValue = null as TransformedValueT,
                     )
                 }

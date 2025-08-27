@@ -5,6 +5,12 @@ class Transaction private constructor() {
         Propagating, Mutating, Closed,
     }
 
+    internal interface PropagationContext {
+        fun enqueueRewiring(
+            block: (context: RewiringContext) -> Unit,
+        )
+    }
+
     internal interface RewiringContext {
         data object External : RewiringContext
     }
@@ -12,8 +18,20 @@ class Transaction private constructor() {
     companion object {
         fun <ResultT> execute(
             block: context (MomentContext) () -> ResultT,
+        ): ResultT = propagate { propagationContext ->
+            with(
+                MomentContext(
+                    propagationContext = propagationContext,
+                ),
+            ) {
+                block()
+            }
+        }
+
+        internal fun <ResultT> propagate(
+            block: (PropagationContext) -> ResultT,
         ): ResultT = Transaction().let { self ->
-            val result = block(self.momentContext)
+            val result = block(self.propagationContext)
 
             self.finish()
 
@@ -21,14 +39,27 @@ class Transaction private constructor() {
         }
     }
 
-    internal val momentContext: MomentContext
-        get() = MomentContext(transaction = this)
+    private val propagationContext: PropagationContext
+        get() = object : PropagationContext {
+            override fun enqueueRewiring(
+                block: (RewiringContext) -> Unit,
+            ) {
+                enqueueMutation {
+                    block(rewiringContext)
+                }
+            }
+        }
+
+    private val rewiringContext: RewiringContext
+        get() = object : RewiringContext {
+
+        }
 
     private var state = State.Propagating
 
     private val enqueuedMutations = mutableListOf<() -> Unit>()
 
-    internal fun enqueueMutation(
+    private fun enqueueMutation(
         mutate: () -> Unit,
     ) {
         if (state == State.Closed) {

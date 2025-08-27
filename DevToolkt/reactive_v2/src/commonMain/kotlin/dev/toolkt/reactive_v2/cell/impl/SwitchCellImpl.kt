@@ -53,7 +53,10 @@ internal class SwitchCellImpl<ValueT> private constructor(
         val sourceHandle = previousMode.outerCell.observe(
             context = context,
             observer = object : Observer<Cell<ValueT>>() {
-                override fun handleUpdate(newValue: Cell<ValueT>) {
+                override fun handleUpdate(
+                    propagationContext: Transaction.PropagationContext,
+                    newValue: Cell<ValueT>,
+                ) {
                     TODO("Not yet implemented")
                 }
             },
