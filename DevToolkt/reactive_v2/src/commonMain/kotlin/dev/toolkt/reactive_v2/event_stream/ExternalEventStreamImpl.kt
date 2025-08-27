@@ -1,6 +1,7 @@
 package dev.toolkt.reactive_v2.event_stream
 
 import dev.toolkt.reactive_v2.ExternalEventSource
+import dev.toolkt.reactive_v2.Transaction
 
 internal class ExternalEventStreamImpl<EventT> private constructor(
     externalSource: ExternalEventSource<EventT>,
@@ -25,11 +26,11 @@ internal class ExternalEventStreamImpl<EventT> private constructor(
         },
     )
 
-    override fun onFirstSubscriberAdded() {
+    override fun onFirstSubscriberAdded(context: Transaction.RewiringContext) {
         registrar.register()
     }
 
-    override fun onLastSubscriberRemoved() {
+    override fun onLastSubscriberRemoved(context: Transaction.RewiringContext) {
         registrar.unregister()
     }
 }

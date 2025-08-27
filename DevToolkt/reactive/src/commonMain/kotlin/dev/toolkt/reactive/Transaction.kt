@@ -6,8 +6,7 @@ class Transaction private constructor(
     private val followupQueue: FollowupQueue,
 ) : ActionContext {
     private enum class State {
-        Ongoing,
-        Finished,
+        Ongoing, Finished,
     }
 
     private class FollowupQueue {

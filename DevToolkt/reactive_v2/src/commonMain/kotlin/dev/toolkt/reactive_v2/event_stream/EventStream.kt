@@ -3,6 +3,7 @@ package dev.toolkt.reactive_v2.event_stream
 import dev.toolkt.reactive_v2.ExternalEventSink
 import dev.toolkt.reactive_v2.ExternalOperation
 import dev.toolkt.reactive_v2.PureOperation
+import dev.toolkt.reactive_v2.Transaction
 import kotlin.jvm.JvmInline
 
 @JvmInline
@@ -24,7 +25,8 @@ value class EventStream<EventT> internal constructor(
         externalSink: ExternalEventSink<EventT>,
     ): ExternalEventSink.ExternalFlow {
         val subscription = impl.subscribe(
-            object : Subscriber<EventT>() {
+            context = Transaction.RewiringContext.External,
+            subscriber = object : Subscriber<EventT>() {
                 override fun handleEvent(event: EventT) {
                     externalSink.consumeEvent(
                         event = event,
@@ -35,8 +37,9 @@ value class EventStream<EventT> internal constructor(
 
         return object : ExternalEventSink.ExternalFlow {
             override fun stop() {
-                // Start a rewiring process from an external operation
-                subscription.unsubscribe()
+                subscription.unsubscribe(
+                    context = Transaction.RewiringContext.External,
+                )
             }
         }
     }

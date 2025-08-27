@@ -1,5 +1,7 @@
 package dev.toolkt.reactive_v2.event_stream
 
+import dev.toolkt.reactive_v2.Transaction
+
 internal class MapEventStreamImpl<
         EventT,
         TransformedEventT,
@@ -36,15 +38,20 @@ internal class MapEventStreamImpl<
 
 
     override fun enterIdleMode(
+        context: Transaction.RewiringContext,
         previousState: LiveMode<EventT>,
     ): IdleMode<EventT> = IdleMode(
-        sourceEventStream = previousState.sourceEventStreamSubscription.unsubscribe(),
+        sourceEventStream = previousState.sourceEventStreamSubscription.unsubscribe(
+            context = context,
+        ),
     )
 
     override fun enterLiveMode(
+        context: Transaction.RewiringContext,
         previousState: IdleMode<EventT>,
     ): LiveMode<EventT> = LiveMode(
         sourceEventStreamSubscription = previousState.sourceEventStream.subscribe(
+            context = context,
             subscriber = object : Subscriber<EventT>() {
                 override fun handleEvent(
                     event: EventT,

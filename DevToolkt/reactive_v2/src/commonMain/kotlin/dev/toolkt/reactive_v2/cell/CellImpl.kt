@@ -2,6 +2,7 @@ package dev.toolkt.reactive_v2.cell
 
 import dev.toolkt.core.platform.PlatformNativeSet
 import dev.toolkt.core.platform.platformNativeSetOf
+import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.StatelessEventStreamImpl
 
@@ -12,6 +13,7 @@ internal abstract class CellImpl<ValueT> {
     ) : Observation<ValueT> {
         companion object {
             fun <ValueT> setup(
+                context: Transaction.RewiringContext,
                 initialOrigin: CellImpl<ValueT>,
                 observer: Observer<ValueT>,
             ): ManagedObservation<ValueT> {
@@ -21,6 +23,7 @@ internal abstract class CellImpl<ValueT> {
                 )
 
                 initialOrigin.addObservation(
+                    context = context,
                     observation = managedObservation,
                 )
 
@@ -39,10 +42,13 @@ internal abstract class CellImpl<ValueT> {
         override val linkedOrigin: CellImpl<ValueT>
             get() = _linkedOrigin
 
-        override fun unobserve(): CellImpl<ValueT> {
+        override fun unobserve(
+            context: Transaction.RewiringContext,
+        ): CellImpl<ValueT> {
             val finalOrigin = linkedOrigin
 
             finalOrigin.removeObservation(
+                context = context,
                 observation = this,
             )
 
@@ -90,15 +96,20 @@ internal abstract class CellImpl<ValueT> {
         ): LiveMode<ValueT>? = mode as? LiveMode<ValueT>
 
         override fun enterIdleMode(
+            context: Transaction.RewiringContext,
             previousState: LiveMode<ValueT>,
         ): IdleMode<ValueT> = IdleMode(
-            source = previousState.sourceObservation.unobserve(),
+            source = previousState.sourceObservation.unobserve(
+                context = context,
+            ),
         )
 
         override fun enterLiveMode(
+            context: Transaction.RewiringContext,
             previousState: IdleMode<ValueT>,
         ): LiveMode<ValueT> = LiveMode(
             sourceObservation = previousState.source.observe(
+                context = context,
                 observer = object : Observer<ValueT>() {
                     override fun handleUpdate(newValue: ValueT) {
                         notifySubscribers(
@@ -125,8 +136,10 @@ internal abstract class CellImpl<ValueT> {
 
     // TODO: Split to `observe` and `observeDirectly`, make `observeDirectly` protected, add `successor` abstract property (?)
     internal fun observe(
+        context: Transaction.RewiringContext,
         observer: Observer<ValueT>,
     ): Observation<ValueT> = ManagedObservation.setup(
+        context = context,
         initialOrigin = this,
         observer = observer,
     )
@@ -141,7 +154,9 @@ internal abstract class CellImpl<ValueT> {
         }
     }
 
-    internal abstract fun pin(): Pin?
+    internal abstract fun pin(
+        context: Transaction.RewiringContext,
+    ): Pin?
 
     /**
      * An event stream that emits the updated (new) values of this cell whenever
@@ -180,6 +195,7 @@ internal abstract class CellImpl<ValueT> {
         get() = updatedValues
 
     private fun addObservation(
+        context: Transaction.RewiringContext,
         observation: ManagedObservation<ValueT>,
     ) {
         val wasAdded = observations.add(observation)
@@ -189,11 +205,14 @@ internal abstract class CellImpl<ValueT> {
         }
 
         if (observations.size == 1) {
-            onFirstObserverAdded()
+            onFirstObserverAdded(
+                context = context,
+            )
         }
     }
 
     private fun removeObservation(
+        context: Transaction.RewiringContext,
         observation: ManagedObservation<ValueT>,
     ) {
         val wasRemoved = observations.remove(observation)
@@ -203,11 +222,18 @@ internal abstract class CellImpl<ValueT> {
         }
 
         if (observations.size == 0) {
-            onLastObserverRemoved()
+            onLastObserverRemoved(
+                context = context,
+            )
         }
     }
 
-    abstract fun onFirstObserverAdded()
+    abstract fun onFirstObserverAdded(
+        context: Transaction.RewiringContext,
+    )
 
-    abstract fun onLastObserverRemoved()
+    abstract fun onLastObserverRemoved(
+
+        context: Transaction.RewiringContext,
+    )
 }

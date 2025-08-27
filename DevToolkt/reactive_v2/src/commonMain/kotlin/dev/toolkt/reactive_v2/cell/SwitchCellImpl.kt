@@ -1,5 +1,7 @@
 package dev.toolkt.reactive_v2.cell
 
+import dev.toolkt.reactive_v2.Transaction
+
 internal class SwitchCellImpl<ValueT> private constructor(
     source: CellImpl<Cell<ValueT>>,
 ) : StatelessCellImpl<
@@ -31,9 +33,12 @@ internal class SwitchCellImpl<ValueT> private constructor(
     ): ActiveMode<ValueT>? = mode as? ActiveMode<ValueT>
 
     override fun enterInertMode(
+        context: Transaction.RewiringContext,
         previousMode: ActiveMode<ValueT>,
     ): InertMode<ValueT> {
-        val sourceCell = previousMode.outerCellObservation.unobserve()
+        val sourceCell = previousMode.outerCellObservation.unobserve(
+            context = context,
+        )
 
         return InertMode(
             outerCell = sourceCell,
@@ -41,9 +46,11 @@ internal class SwitchCellImpl<ValueT> private constructor(
     }
 
     override fun enterActiveMode(
+        context: Transaction.RewiringContext,
         previousMode: InertMode<ValueT>,
     ): ActiveMode<ValueT> {
         val sourceHandle = previousMode.outerCell.observe(
+            context = context,
             observer = object : Observer<Cell<ValueT>>() {
                 override fun handleUpdate(newValue: Cell<ValueT>) {
                     TODO("Not yet implemented")

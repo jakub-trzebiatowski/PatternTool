@@ -5,6 +5,10 @@ class Transaction private constructor() {
         Propagating, Mutating, Closed,
     }
 
+    internal interface RewiringContext {
+        data object External : RewiringContext
+    }
+
     companion object {
         fun <ResultT> execute(
             block: context (MomentContext) () -> ResultT,

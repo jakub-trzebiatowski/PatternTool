@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v2.cell
 
+import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.Subscriber
 import dev.toolkt.reactive_v2.event_stream.Subscription
@@ -11,17 +12,18 @@ internal class StatefulCellImpl<ValueT>(
     class NewValuesEventStreamImpl<ValueT>(
         private val statefulCell: StatefulCellImpl<ValueT>,
     ) : EventStreamImpl<ValueT>() {
-        override fun onFirstSubscriberAdded() {
+        override fun onFirstSubscriberAdded(context: Transaction.RewiringContext) {
             TODO("Not yet implemented")
         }
 
-        override fun onLastSubscriberRemoved() {
+        override fun onLastSubscriberRemoved(context: Transaction.RewiringContext) {
             TODO("Not yet implemented")
         }
     }
 
     companion object {
         fun <ValueT> construct(
+            context: Transaction.RewiringContext,
             initialValue: ValueT,
             takenValues: EventStreamImpl<ValueT>,
         ): StatefulCellImpl<ValueT> {
@@ -33,6 +35,7 @@ internal class StatefulCellImpl<ValueT>(
             }
 
             takenValues.subscribe(
+                context = context,
                 subscriber = object : Subscriber<ValueT>() {
                     override fun handleEvent(
                         event: ValueT,
@@ -52,14 +55,18 @@ internal class StatefulCellImpl<ValueT>(
     private val takenValues: EventStreamImpl<ValueT>
         get() = takenValuesSubscription.linkedOrigin
 
-    override fun pin(): Nothing? = null
+    override fun pin(context: Transaction.RewiringContext): Nothing? = null
 
     override val newValues: EventStreamImpl<ValueT>
         get() = takenValues
 
-    override fun onFirstObserverAdded() {
+    override fun onFirstObserverAdded(
+        context: Transaction.RewiringContext,
+    ) {
     }
 
-    override fun onLastObserverRemoved() {
+    override fun onLastObserverRemoved(
+        context: Transaction.RewiringContext,
+    ) {
     }
 }

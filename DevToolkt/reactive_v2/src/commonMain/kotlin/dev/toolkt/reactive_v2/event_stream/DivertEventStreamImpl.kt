@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v2.event_stream
 
+import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.CellImpl
 import dev.toolkt.reactive_v2.cell.Observation
 import dev.toolkt.reactive_v2.cell.Observer
@@ -35,9 +36,12 @@ internal class DivertEventStreamImpl<EventT> private constructor(
     ): LiveMode<EventT>? = mode as? LiveMode<EventT>
 
     override fun enterIdleMode(
+        context: Transaction.RewiringContext,
         previousState: LiveMode<EventT>,
     ): IdleMode<EventT> {
-        val sourceCell = previousState.sourceObservation.unobserve()
+        val sourceCell = previousState.sourceObservation.unobserve(
+            context = context,
+        )
 
         return IdleMode(
             source = sourceCell,
@@ -45,9 +49,11 @@ internal class DivertEventStreamImpl<EventT> private constructor(
     }
 
     override fun enterLiveMode(
+        context: Transaction.RewiringContext,
         previousState: IdleMode<EventT>,
     ): LiveMode<EventT> {
         val sourceHandle = previousState.source.observe(
+            context = context,
             observer = object : Observer<EventStream<EventT>>() {
                 override fun handleUpdate(newValue: EventStream<EventT>) {
                     TODO("Not yet implemented")

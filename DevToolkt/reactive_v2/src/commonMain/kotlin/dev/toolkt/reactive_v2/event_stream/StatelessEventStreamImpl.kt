@@ -1,5 +1,7 @@
 package dev.toolkt.reactive_v2.event_stream
 
+import dev.toolkt.reactive_v2.Transaction
+
 internal abstract class StatelessEventStreamImpl<
         EventT,
         /**
@@ -31,11 +33,12 @@ internal abstract class StatelessEventStreamImpl<
     private var currentMode: ModeT = initialMode
 
     @Suppress("UNCHECKED_CAST")
-    final override fun onFirstSubscriberAdded() {
+    final override fun onFirstSubscriberAdded(context: Transaction.RewiringContext) {
         val currentMuteState =
             currentMode as? IdleModeT ?: throw AssertionError("Alternating stream is not in the idle state")
 
         val newActiveState = enterLiveMode(
+            context = context,
             previousState = currentMuteState as IdleModeT,
         )
 
@@ -43,11 +46,12 @@ internal abstract class StatelessEventStreamImpl<
     }
 
     @Suppress("UNCHECKED_CAST")
-    final override fun onLastSubscriberRemoved() {
+    final override fun onLastSubscriberRemoved(context: Transaction.RewiringContext) {
         val currentLoudState =
             currentMode as? LiveModeT ?: throw AssertionError("Alternating stream is not in the active state")
 
         val newIdleState = enterIdleMode(
+            context = context,
             previousState = currentLoudState as LiveModeT,
         )
 
@@ -63,10 +67,12 @@ internal abstract class StatelessEventStreamImpl<
     ): LiveModeT?
 
     abstract fun enterIdleMode(
+        context: Transaction.RewiringContext,
         previousState: LiveModeT,
     ): IdleModeT
 
     abstract fun enterLiveMode(
+        context: Transaction.RewiringContext,
         previousState: IdleModeT,
     ): LiveModeT
 }

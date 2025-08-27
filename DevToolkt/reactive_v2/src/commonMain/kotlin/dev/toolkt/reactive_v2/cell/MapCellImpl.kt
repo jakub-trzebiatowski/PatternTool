@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v2.cell
 
+import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.MapEventStreamImpl
 
@@ -49,9 +50,12 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
     ): ActiveMode<ValueT>? = mode as? ActiveMode<ValueT>
 
     override fun enterInertMode(
+        context: Transaction.RewiringContext,
         previousMode: ActiveMode<ValueT>,
     ): InertMode<ValueT> {
-        val sourceCell = previousMode.sourceCellObservation.unobserve()
+        val sourceCell = previousMode.sourceCellObservation.unobserve(
+            context = context,
+        )
 
         return InertMode(
             sourceCell = sourceCell,
@@ -59,9 +63,11 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
     }
 
     override fun enterActiveMode(
+        context: Transaction.RewiringContext,
         previousMode: InertMode<ValueT>,
     ): ActiveMode<ValueT> {
         val sourceHandle = previousMode.sourceCell.observe(
+            context = context,
             observer = object : Observer<ValueT>() {
                 override fun handleUpdate(
                     newValue: ValueT,
