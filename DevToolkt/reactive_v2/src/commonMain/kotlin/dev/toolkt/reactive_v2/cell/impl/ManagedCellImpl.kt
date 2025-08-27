@@ -148,7 +148,22 @@ internal abstract class ManagedCellImpl<ValueT> : CellImpl<ValueT>() {
         observer = observer,
     )
 
-    protected fun notifyObservers(
+    protected fun updateValue(
+        propagationContext: Transaction.PropagationContext,
+        newValue: ValueT,
+    ) {
+        storeNewValue(
+            propagationContext = propagationContext,
+            newValue = newValue,
+        )
+
+        notifyObservers(
+            propagationContext = propagationContext,
+            newValue = newValue,
+        )
+    }
+
+    private fun notifyObservers(
         propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
     ) {
@@ -207,6 +222,11 @@ internal abstract class ManagedCellImpl<ValueT> : CellImpl<ValueT>() {
             )
         }
     }
+
+    abstract fun storeNewValue(
+        propagationContext: Transaction.PropagationContext,
+        newValue: ValueT,
+    )
 
     abstract fun onFirstObserverAdded(
         context: Transaction.RewiringContext,

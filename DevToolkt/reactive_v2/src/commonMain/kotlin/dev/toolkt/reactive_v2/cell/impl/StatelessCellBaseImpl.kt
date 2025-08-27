@@ -42,9 +42,10 @@ internal abstract class StatelessCellBaseImpl<
     private val refCount: Int
         get() = observerCount + pinCount
 
-    // ?
-    final override val newValues: EventStreamImpl<ValueT>
-        get() = TODO()
+    final override fun sampleOldValue(): ValueT = when (val currentCachedValue = this.currentCachedValue) {
+        null -> computeValue()
+        else -> currentCachedValue.value
+    }
 
     final override fun onFirstObserverAdded(
         context: Transaction.RewiringContext,
@@ -122,7 +123,7 @@ internal abstract class StatelessCellBaseImpl<
         )
     }
 
-    protected fun updateValue(
+    override fun storeNewValue(
         propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
     ) {
@@ -134,11 +135,6 @@ internal abstract class StatelessCellBaseImpl<
                 )
             }
         }
-
-        notifyObservers(
-            propagationContext = propagationContext,
-            newValue = newValue,
-        )
     }
 
     protected abstract fun computeValue(): ValueT

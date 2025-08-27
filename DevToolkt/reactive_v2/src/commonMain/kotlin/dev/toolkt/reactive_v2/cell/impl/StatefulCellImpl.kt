@@ -65,6 +65,13 @@ internal class StatefulCellImpl<ValueT> private constructor(
     override val newValues: EventStreamImpl<ValueT>
         get() = takenValues
 
+    override fun storeNewValue(
+        propagationContext: Transaction.PropagationContext,
+        newValue: ValueT,
+    ) {
+        TODO("Not yet implemented")
+    }
+
     override fun onFirstObserverAdded(
         context: Transaction.RewiringContext,
     ) {

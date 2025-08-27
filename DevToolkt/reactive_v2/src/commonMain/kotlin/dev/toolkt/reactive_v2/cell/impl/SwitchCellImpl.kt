@@ -15,15 +15,23 @@ internal class SwitchCellImpl<ValueT> private constructor(
         outerCell = source,
     ),
 ) {
-    sealed interface Mode<ValueT>
+    sealed interface Mode<ValueT> {
+        val currentOuterCell: CellImpl<Cell<ValueT>>
+    }
 
     data class InertMode<ValueT>(
         val outerCell: CellImpl<Cell<ValueT>>,
-    ) : Mode<ValueT>
+    ) : Mode<ValueT> {
+        override val currentOuterCell: CellImpl<Cell<ValueT>>
+            get() = outerCell
+    }
 
     class ActiveMode<ValueT>(
         val outerCellObservation: Observation<Cell<ValueT>>,
-    ) : Mode<ValueT>
+    ) : Mode<ValueT> {
+        override val currentOuterCell: CellImpl<Cell<ValueT>>
+            get() = outerCellObservation.linkedOrigin
+    }
 
     override fun asInertMode(
         mode: Mode<ValueT>,
@@ -33,7 +41,7 @@ internal class SwitchCellImpl<ValueT> private constructor(
         mode: Mode<ValueT>,
     ): ActiveMode<ValueT>? = mode as? ActiveMode<ValueT>
 
-    override fun enterInertMode(
+    override fun buildInertMode(
         context: Transaction.RewiringContext,
         previousMode: ActiveMode<ValueT>,
     ): InertMode<ValueT> {
@@ -46,7 +54,7 @@ internal class SwitchCellImpl<ValueT> private constructor(
         )
     }
 
-    override fun enterActiveMode(
+    override fun buildActiveMode(
         context: Transaction.RewiringContext,
         previousMode: InertMode<ValueT>,
     ): ActiveMode<ValueT> {
@@ -67,7 +75,8 @@ internal class SwitchCellImpl<ValueT> private constructor(
         )
     }
 
-    override fun sampleOldValue(): ValueT {
-        TODO("Not yet implemented")
+    override fun computeValue(): ValueT {
+        val currentInnerCell = currentMode.currentOuterCell.sampleOldValue()
+        return currentInnerCell.impl.sampleOldValue()
     }
 }

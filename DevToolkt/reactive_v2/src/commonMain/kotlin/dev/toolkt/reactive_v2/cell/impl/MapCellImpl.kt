@@ -17,10 +17,6 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
         sourceCell = source,
     ),
 ) {
-    override fun sampleOldValue(): TransformedValueT {
-        TODO("Not yet implemented")
-    }
-
     sealed interface Mode<ValueT> {
         val currentSourceCell: CellImpl<ValueT>
     }
@@ -45,6 +41,10 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
             transform = transform,
         )
 
+    override fun computeValue(): TransformedValueT = transform(
+        currentMode.currentSourceCell.sampleOldValue(),
+    )
+
     override fun asInertMode(
         mode: Mode<ValueT>,
     ): InertMode<ValueT>? = mode as? InertMode<ValueT>
@@ -53,7 +53,7 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
         mode: Mode<ValueT>,
     ): ActiveMode<ValueT>? = mode as? ActiveMode<ValueT>
 
-    override fun enterInertMode(
+    override fun buildInertMode(
         context: Transaction.RewiringContext,
         previousMode: ActiveMode<ValueT>,
     ): InertMode<ValueT> {
@@ -66,7 +66,7 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
         )
     }
 
-    override fun enterActiveMode(
+    override fun buildActiveMode(
         context: Transaction.RewiringContext,
         previousMode: InertMode<ValueT>,
     ): ActiveMode<ValueT> {
@@ -88,5 +88,12 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
         return ActiveMode(
             sourceCellObservation = sourceObservation,
         )
+    }
+
+    override fun storeNewValue(
+        propagationContext: Transaction.PropagationContext,
+        newValue: TransformedValueT,
+    ) {
+        TODO("Not yet implemented")
     }
 }

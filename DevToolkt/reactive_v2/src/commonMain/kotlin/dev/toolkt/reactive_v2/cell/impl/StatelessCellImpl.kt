@@ -1,8 +1,6 @@
 package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
-import dev.toolkt.reactive_v2.cell.Pin
-import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 
 internal abstract class StatelessCellImpl<
         /**
@@ -41,37 +39,13 @@ internal abstract class StatelessCellImpl<
         ActiveModeT : ModeT,
         >(
     initialMode: InertModeT,
-) : ManagedCellImpl<ValueT>() {
+) : StatelessCellBaseImpl<ValueT>() {
     private var _currentMode: ModeT = initialMode
 
     protected val currentMode: ModeT
         get() = _currentMode
 
-    /**
-     * The pin count measures how many dependents request to keep the value of
-     * this cell quickly accessible.
-     *
-     * When the pin count is zero, the value doesn't need to be kept in memory,
-     * and can be recomputed on demand.
-     *
-     * When the pin count is greater than zero, the value must be kept in memory
-     * and kept up to date.
-     */
-    private var pinCount = 0
-
-    /**
-     * The reference count is the sum of the pin count and the number of observers.
-     *
-     * When the reference count is zero, the cell can be considered inactive,
-     * and doesn't need to be subscribed to its dependencies.
-     *
-     * When the reference count is greater than zero, the cell is considered active,
-     * and needs to be subscribed to its dependencies.
-     */
-    private val refCount: Int
-        get() = observerCount + pinCount
-
-    final override fun onFirstObserverAdded(
+    final override fun activate(
         context: Transaction.RewiringContext,
     ) {
         enterActiveModeIfInert(
@@ -79,42 +53,12 @@ internal abstract class StatelessCellImpl<
         )
     }
 
-    final override fun onLastObserverRemoved(
+    final override fun deactivate(
         context: Transaction.RewiringContext,
     ) {
-        enterIdleModeIfUnreferenced(
+        enterInterModeNow(
             context = context,
         )
-    }
-
-    final override fun pin(
-        context: Transaction.RewiringContext,
-    ): Pin {
-        ++pinCount
-
-        enterActiveModeIfInert(
-            context = context,
-        )
-
-        return object : Pin {
-            private var wasUnpinned = false
-
-            override fun unpin(
-                context: Transaction.RewiringContext,
-            ) {
-                if (wasUnpinned) {
-                    throw IllegalStateException("The pin has already been unpinned")
-                }
-
-                --pinCount
-
-                enterIdleModeIfUnreferenced(
-                    context = context,
-                )
-
-                wasUnpinned = true
-            }
-        }
     }
 
     private fun enterActiveModeIfInert(
@@ -122,41 +66,24 @@ internal abstract class StatelessCellImpl<
     ) {
         val currentMode: InertModeT = asInertMode(
             mode = this._currentMode,
-        ) ?: return
+        ) ?: throw IllegalStateException("The cell is not in the inert mode")
 
-        this._currentMode = enterActiveMode(
+        this._currentMode = buildActiveMode(
             context = context,
             previousMode = currentMode,
         )
     }
 
-    private fun enterIdleModeIfUnreferenced(
+    private fun enterInterModeNow(
         context: Transaction.RewiringContext,
     ) {
         val currentMode: ActiveModeT = asActiveMode(
             mode = _currentMode,
         ) ?: throw IllegalStateException("The cell is not in the active mode")
 
-        if (refCount == 0) {
-            this._currentMode = enterInertMode(
-                context = context,
-                previousMode = currentMode,
-            )
-        }
-    }
-
-    override val newValues: EventStreamImpl<ValueT>
-        get() = TODO()
-
-    protected fun updateValue(
-        propagationContext: Transaction.PropagationContext,
-        newValue: ValueT,
-    ) {
-        // TODO: If the value is cached, update it
-
-        notifyObservers(
-            propagationContext = propagationContext,
-            newValue = newValue,
+        this._currentMode = buildInertMode(
+            context = context,
+            previousMode = currentMode,
         )
     }
 
@@ -168,12 +95,12 @@ internal abstract class StatelessCellImpl<
         mode: ModeT,
     ): ActiveModeT?
 
-    abstract fun enterInertMode(
+    abstract fun buildInertMode(
         context: Transaction.RewiringContext,
         previousMode: ActiveModeT,
     ): InertModeT
 
-    abstract fun enterActiveMode(
+    abstract fun buildActiveMode(
         context: Transaction.RewiringContext,
         previousMode: InertModeT,
     ): ActiveModeT

@@ -1,29 +1,20 @@
 package dev.toolkt.reactive_v2.event_stream.test_utils
 
-import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Cell
+import dev.toolkt.reactive_v2.cell.impl.MutableCellImpl
 
 // TODO: Rename this eventually to free the name "MutableCell" for an action-enabled variant
 class MutableCell<ValueT> private constructor(
-    private val eventEmitter: EventEmitter<ValueT>,
-    private val cell: Cell<ValueT>,
+    private val mutableCellImpl: MutableCellImpl<ValueT>,
 ) {
     companion object {
         fun <ValueT> createExternally(
             initialValue: ValueT,
-        ): MutableCell<ValueT> {
-            val eventEmitter = EventEmitter.createExternally<ValueT>()
-
-
-            val cell = Transaction.execute {
-                eventEmitter.asStream.hold(initialValue = initialValue)
-            }
-
-            return MutableCell(
-                eventEmitter = eventEmitter,
-                cell = cell,
-            )
-        }
+        ): MutableCell<ValueT> = MutableCell(
+            mutableCellImpl = MutableCellImpl(
+                initialValue = initialValue,
+            ),
+        )
     }
 
     val hasListeners: Boolean
@@ -32,15 +23,15 @@ class MutableCell<ValueT> private constructor(
     fun setExternally(
         newValue: ValueT,
     ) {
-        eventEmitter.emitExternally(
-            event = newValue,
+        mutableCellImpl.setExternally(
+            newValue = newValue,
         )
     }
 
-    fun sampleExternally(): ValueT {
-        TODO()
-    }
+    fun sampleExternally(): ValueT = mutableCellImpl.sampleOldValue()
 
     val asCell: Cell<ValueT>
-        get() = cell
+        get() = Cell(
+            impl = mutableCellImpl,
+        )
 }
