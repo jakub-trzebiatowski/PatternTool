@@ -30,9 +30,6 @@ internal abstract class StatelessEventStreamImpl<
 ) : EventStreamImpl<EventT>() {
     private var currentMode: ModeT = initialMode
 
-
-
-
     @Suppress("UNCHECKED_CAST")
     final override fun onFirstSubscriberAdded() {
         val currentMuteState =

@@ -152,7 +152,7 @@ abstract class CellImpl<ValueT> {
      * by the cell itself), but might result in  a slightly higher memory usage
      * (as it keeps the original cell and its dependencies alive).
      */
-    val updatedValues: EventStreamImpl<ValueT>
+    internal val updatedValues: EventStreamImpl<ValueT>
         get() = UpdatedValuesEventStreamImpl(
             source = this,
         )
@@ -176,7 +176,7 @@ abstract class CellImpl<ValueT> {
      * compute its new value), this stream might be equivalent to the one
      * returned by [updatedValues].
      */
-    open val newValues: EventStreamImpl<ValueT>
+    internal open val newValues: EventStreamImpl<ValueT>
         get() = updatedValues
 
     private fun addObservation(

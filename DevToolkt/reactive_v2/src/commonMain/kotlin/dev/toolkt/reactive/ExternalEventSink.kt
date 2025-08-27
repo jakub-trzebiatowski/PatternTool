@@ -1,0 +1,19 @@
+package dev.toolkt.reactive
+
+/**
+ * An external event sink that can be integrated with the reactive system.
+ * External event sinks are the sink nodes in the propagation DAG.
+ */
+interface ExternalEventSink<EventT> {
+    interface ExternalFlow {
+        fun stop()
+    }
+
+    /**
+     * Consume the event, potentially causing the external system to change its
+     * behavior in an observable way.
+     */
+    fun consumeEvent(
+        event: EventT,
+    )
+}

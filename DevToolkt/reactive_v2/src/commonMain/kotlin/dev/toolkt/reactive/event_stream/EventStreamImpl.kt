@@ -3,7 +3,7 @@ package dev.toolkt.reactive.event_stream
 import dev.toolkt.core.platform.PlatformNativeSet
 import dev.toolkt.core.platform.platformNativeSetOf
 
-abstract class EventStreamImpl<EventT> {
+internal abstract class EventStreamImpl<EventT> {
     internal class ManagedSubscription<ValueT> private constructor(
         initialOrigin: EventStreamImpl<ValueT>,
         override val subscriber: Subscriber<ValueT>,

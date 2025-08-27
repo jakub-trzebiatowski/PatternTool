@@ -1,6 +1,6 @@
 package dev.toolkt.reactive.event_stream
 
-class EventEmitterImpl<EventT> private constructor() : EventStreamImpl<EventT>() {
+internal class EventEmitterImpl<EventT> private constructor() : EventStreamImpl<EventT>() {
     override fun onFirstSubscriberAdded() {
         TODO("Not yet implemented")
     }
