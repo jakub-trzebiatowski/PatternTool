@@ -3,14 +3,13 @@ package dev.toolkt.reactive_v2.cell.impl
 import dev.toolkt.core.platform.PlatformNativeSet
 import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v2.Transaction
-import dev.toolkt.reactive_v2.cell.Pin
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessEventStreamImpl
 
-internal abstract class CellImpl<ValueT> {
+internal abstract class CellImpl<ValueT> : CellBaseImpl<ValueT>() {
     internal class ManagedObservation<ValueT> private constructor(
         initialOrigin: CellImpl<ValueT>,
-        override val observer: Observer<ValueT>,
+        val observer: Observer<ValueT>,
     ) : Observation<ValueT> {
         companion object {
             fun <ValueT> setup(
@@ -81,7 +80,7 @@ internal abstract class CellImpl<ValueT> {
         sealed interface Mode<ValueT>
 
         data class IdleMode<ValueT>(
-            val source: CellImpl<ValueT>,
+            val source: CellBaseImpl<ValueT>,
         ) : Mode<ValueT>
 
         data class LiveMode<ValueT>(
@@ -140,7 +139,7 @@ internal abstract class CellImpl<ValueT> {
         get() = observations.size
 
     // TODO: Split to `observe` and `observeDirectly`, make `observeDirectly` protected, add `successor` abstract property (?)
-    internal fun observe(
+    final override fun observe(
         context: Transaction.RewiringContext,
         observer: Observer<ValueT>,
     ): Observation<ValueT> = ManagedObservation.setup(
@@ -161,10 +160,6 @@ internal abstract class CellImpl<ValueT> {
         }
     }
 
-    internal abstract fun pin(
-        context: Transaction.RewiringContext,
-    ): Pin?
-
     /**
      * An event stream that emits the updated (new) values of this cell whenever
      * it updates.
@@ -174,32 +169,10 @@ internal abstract class CellImpl<ValueT> {
      * by the cell itself), but might result in  a slightly higher memory usage
      * (as it keeps the original cell and its dependencies alive).
      */
-    internal val updatedValues: EventStreamImpl<ValueT>
+    final override val updatedValues: EventStreamImpl<ValueT>
         get() = UpdatedValuesEventStreamImpl(
             source = this,
         )
-
-    /**
-     * An event stream that emits the new (updated) values of this cell whenever
-     * it updates.
-     *
-     * The returned stream is certain circumstances has slightly worse
-     * performance than [updatedValues] (as it might need to compute the new value
-     * on its own), but might result in a slightly lower memory usage
-     * (as it doesn't keep the original cell and its cell dependencies alive).
-     *
-     * When the particular cell implementation doesn't have a possibility not
-     * to keep its dependencies alive (as it relies on its cell dependencies
-     * values to compute its new value), this stream might be equivalent to the
-     * one returned by [updatedValues].
-     *
-     * When the particular cell implementation is forced to keep its cell
-     * dependencies alive (as it relies on its cell dependencies values to
-     * compute its new value), this stream might be equivalent to the one
-     * returned by [updatedValues].
-     */
-    internal open val newValues: EventStreamImpl<ValueT>
-        get() = updatedValues
 
     private fun addObservation(
         context: Transaction.RewiringContext,

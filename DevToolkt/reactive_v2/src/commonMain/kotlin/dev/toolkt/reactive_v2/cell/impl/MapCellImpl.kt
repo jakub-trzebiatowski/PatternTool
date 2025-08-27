@@ -17,21 +17,25 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
         sourceCell = source,
     ),
 ) {
+    override fun sampleOldValue(): TransformedValueT {
+        TODO("Not yet implemented")
+    }
+
     sealed interface Mode<ValueT> {
-        val currentSourceCell: CellImpl<ValueT>
+        val currentSourceCell: CellBaseImpl<ValueT>
     }
 
     data class InertMode<ValueT>(
-        val sourceCell: CellImpl<ValueT>,
+        val sourceCell: CellBaseImpl<ValueT>,
     ) : Mode<ValueT> {
-        override val currentSourceCell: CellImpl<ValueT>
+        override val currentSourceCell: CellBaseImpl<ValueT>
             get() = sourceCell
     }
 
     class ActiveMode<ValueT>(
         val sourceCellObservation: Observation<ValueT>,
     ) : Mode<ValueT> {
-        override val currentSourceCell: CellImpl<ValueT>
+        override val currentSourceCell: CellBaseImpl<ValueT>
             get() = sourceCellObservation.linkedOrigin
     }
 
@@ -66,7 +70,7 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
         context: Transaction.RewiringContext,
         previousMode: InertMode<ValueT>,
     ): ActiveMode<ValueT> {
-        val sourceHandle = previousMode.sourceCell.observe(
+        val sourceObservation = previousMode.sourceCell.observe(
             context = context,
             observer = object : Observer<ValueT>() {
                 override fun handleUpdate(
@@ -82,7 +86,7 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
         )
 
         return ActiveMode(
-            sourceCellObservation = sourceHandle,
+            sourceCellObservation = sourceObservation,
         )
     }
 }

@@ -10,11 +10,11 @@ internal class ExternalEventStreamImpl<EventT> private constructor(
         fun <EventT> bind(
             externalSource: ExternalEventSource<EventT>,
         ): ExternalEventStreamImpl<EventT> = ExternalEventStreamImpl(
-            externalSource,
+            externalSource = externalSource,
         )
     }
 
-    private val registrar = externalSource.bind(
+    private val eventHandleRegistrar = externalSource.bind(
         handler = object : ExternalEventSource.EventHandler<EventT> {
             override fun handleExternalEvent(
                 event: EventT,
@@ -29,11 +29,15 @@ internal class ExternalEventStreamImpl<EventT> private constructor(
         },
     )
 
-    override fun onFirstSubscriberAdded(context: Transaction.RewiringContext) {
-        registrar.register()
+    override fun onFirstSubscriberAdded(
+        context: Transaction.RewiringContext,
+    ) {
+        eventHandleRegistrar.register()
     }
 
-    override fun onLastSubscriberRemoved(context: Transaction.RewiringContext) {
-        registrar.unregister()
+    override fun onLastSubscriberRemoved(
+        context: Transaction.RewiringContext,
+    ) {
+        eventHandleRegistrar.unregister()
     }
 }

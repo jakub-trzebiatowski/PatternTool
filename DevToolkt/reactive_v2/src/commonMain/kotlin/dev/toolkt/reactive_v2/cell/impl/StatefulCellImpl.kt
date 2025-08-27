@@ -56,6 +56,10 @@ internal class StatefulCellImpl<ValueT> private constructor(
     private val takenValues: EventStreamImpl<ValueT>
         get() = takenValuesSubscription.linkedOrigin
 
+    override fun sampleOldValue(): ValueT {
+        TODO("Not yet implemented")
+    }
+
     override fun pin(context: Transaction.RewiringContext): Nothing? = null
 
     override val newValues: EventStreamImpl<ValueT>

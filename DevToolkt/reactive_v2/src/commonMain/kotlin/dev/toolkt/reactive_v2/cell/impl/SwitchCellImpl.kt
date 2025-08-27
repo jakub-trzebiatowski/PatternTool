@@ -18,7 +18,7 @@ internal class SwitchCellImpl<ValueT> private constructor(
     sealed interface Mode<ValueT>
 
     data class InertMode<ValueT>(
-        val outerCell: CellImpl<Cell<ValueT>>,
+        val outerCell: CellBaseImpl<Cell<ValueT>>,
     ) : Mode<ValueT>
 
     class ActiveMode<ValueT>(
@@ -65,5 +65,9 @@ internal class SwitchCellImpl<ValueT> private constructor(
         return ActiveMode(
             outerCellObservation = sourceHandle,
         )
+    }
+
+    override fun sampleOldValue(): ValueT {
+        TODO("Not yet implemented")
     }
 }
