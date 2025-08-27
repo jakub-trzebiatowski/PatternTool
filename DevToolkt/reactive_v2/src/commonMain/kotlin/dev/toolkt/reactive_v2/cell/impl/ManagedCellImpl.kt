@@ -6,15 +6,15 @@ import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessEventStreamImpl
 
-internal abstract class CellImpl<ValueT> : CellBaseImpl<ValueT>() {
+internal abstract class ManagedCellImpl<ValueT> : CellBaseImpl<ValueT>() {
     internal class ManagedObservation<ValueT> private constructor(
-        initialOrigin: CellImpl<ValueT>,
+        initialOrigin: ManagedCellImpl<ValueT>,
         val observer: Observer<ValueT>,
     ) : Observation<ValueT> {
         companion object {
             fun <ValueT> setup(
                 context: Transaction.RewiringContext,
-                initialOrigin: CellImpl<ValueT>,
+                initialOrigin: ManagedCellImpl<ValueT>,
                 observer: Observer<ValueT>,
             ): ManagedObservation<ValueT> {
                 val managedObservation = ManagedObservation(
@@ -34,17 +34,17 @@ internal abstract class CellImpl<ValueT> : CellBaseImpl<ValueT>() {
         private var _linkedOrigin = initialOrigin
 
         fun relink(
-            newOrigin: CellImpl<ValueT>,
+            newOrigin: ManagedCellImpl<ValueT>,
         ) {
             _linkedOrigin = newOrigin
         }
 
-        override val linkedOrigin: CellImpl<ValueT>
+        override val linkedOrigin: ManagedCellImpl<ValueT>
             get() = _linkedOrigin
 
         override fun unobserve(
             context: Transaction.RewiringContext,
-        ): CellImpl<ValueT> {
+        ): ManagedCellImpl<ValueT> {
             val finalOrigin = linkedOrigin
 
             finalOrigin.removeObservation(
@@ -66,7 +66,7 @@ internal abstract class CellImpl<ValueT> : CellBaseImpl<ValueT>() {
      * keep it (and its dependencies) non-collectible.
      */
     internal class UpdatedValuesEventStreamImpl<ValueT>(
-        source: CellImpl<ValueT>,
+        source: ManagedCellImpl<ValueT>,
     ) : StatelessEventStreamImpl<
             /* EventT = */ ValueT,
             /* ModeT = */ UpdatedValuesEventStreamImpl.Mode<ValueT>,
@@ -130,7 +130,7 @@ internal abstract class CellImpl<ValueT> : CellBaseImpl<ValueT>() {
      * notified when the value of this cell changes.
      */
     // FIXME: Store observations, so they can be relinked
-    // TODO: Move to `CellImpl` and add `onFirstObserverAdded` / `onLastObserverRemoved` hooks
+    // TODO: Move to `ManagedCellImpl` and add `onFirstObserverAdded` / `onLastObserverRemoved` hooks
     private val observations: PlatformNativeSet<ManagedObservation<ValueT>> by lazy {
         platformNativeSetOf()
     }

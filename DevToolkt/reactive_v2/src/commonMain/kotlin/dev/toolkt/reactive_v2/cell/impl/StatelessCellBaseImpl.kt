@@ -10,7 +10,7 @@ internal abstract class StatelessCellBaseImpl<
          * The type of values stored in the cell.
          */
         ValueT,
-        >() : CellImpl<ValueT>() {
+        >() : ManagedCellImpl<ValueT>() {
     @JvmInline
     value class CachedValue<ValueT>(
         val value: ValueT,

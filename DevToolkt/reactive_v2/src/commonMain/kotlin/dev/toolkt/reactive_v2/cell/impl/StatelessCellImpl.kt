@@ -41,7 +41,7 @@ internal abstract class StatelessCellImpl<
         ActiveModeT : ModeT,
         >(
     initialMode: InertModeT,
-) : CellImpl<ValueT>() {
+) : ManagedCellImpl<ValueT>() {
     private var _currentMode: ModeT = initialMode
 
     protected val currentMode: ModeT

@@ -8,7 +8,7 @@ import dev.toolkt.reactive_v2.event_stream.impl.Subscription
 internal class StatefulCellImpl<ValueT> private constructor(
     initialValue: ValueT,
     private val takenValuesSubscription: Subscription<ValueT>,
-) : CellImpl<ValueT>() {
+) : ManagedCellImpl<ValueT>() {
     class NewValuesEventStreamImpl<ValueT>(
         private val statefulCell: StatefulCellImpl<ValueT>,
     ) : EventStreamImpl<ValueT>() {
