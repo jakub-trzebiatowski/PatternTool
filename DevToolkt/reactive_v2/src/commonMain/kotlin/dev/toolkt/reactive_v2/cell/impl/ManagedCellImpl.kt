@@ -213,7 +213,6 @@ internal abstract class ManagedCellImpl<ValueT> : CellImpl<ValueT>() {
     )
 
     abstract fun onLastObserverRemoved(
-
         context: Transaction.RewiringContext,
     )
 }

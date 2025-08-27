@@ -43,7 +43,10 @@ value class EventStream<EventT> internal constructor(
         val subscription = impl.subscribe(
             context = Transaction.RewiringContext.External,
             subscriber = object : Subscriber<EventT>() {
-                override fun handleEvent(propagationContext: Transaction.PropagationContext, event: EventT) {
+                override fun handleEvent(
+                    propagationContext: Transaction.PropagationContext,
+                    event: EventT,
+                ) {
                     externalSink.consumeEvent(
                         event = event,
                     )
