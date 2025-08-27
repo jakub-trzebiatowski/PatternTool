@@ -1,36 +1,33 @@
 package dev.toolkt.reactive_v2.event_stream
 
-import dev.toolkt.reactive_v2.event_stream.test_utils.EventCollector
-import dev.toolkt.reactive_v2.event_stream.test_utils.EventDistributor
-import dev.toolkt.reactive_v2.wrap
+import dev.toolkt.reactive_v2.event_stream.test_utils.EventEmitter
+import dev.toolkt.reactive_v2.event_stream.test_utils.EventStreamVerifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class EventStreamMapTests {
     @Test
     fun testMap() {
-        val eventDistributor = EventDistributor<Int>()
+        val eventEmitter = EventEmitter.createExternally<Int>()
 
-        val mappedStream = eventDistributor.wrap().map { "$it" }
+        val mappedStream = eventEmitter.asStream.map { "$it" }
 
-        val eventCollector = EventCollector<String>()
-
-        mappedStream.pour(
-            externalSink = eventCollector,
+        val streamVerifier = EventStreamVerifier.listenForever(
+            eventStream = mappedStream,
         )
 
-        eventDistributor.distribute(1)
+        eventEmitter.emitExternally(1)
 
         assertEquals(
             expected = listOf("1"),
-            actual = eventCollector.removeCollectedEvents(),
+            actual = streamVerifier.removeReceivedEvents(),
         )
 
-        eventDistributor.distribute(2)
+        eventEmitter.emitExternally(2)
 
         assertEquals(
             expected = listOf("2"),
-            actual = eventCollector.removeCollectedEvents(),
+            actual = streamVerifier.removeReceivedEvents(),
         )
     }
 }

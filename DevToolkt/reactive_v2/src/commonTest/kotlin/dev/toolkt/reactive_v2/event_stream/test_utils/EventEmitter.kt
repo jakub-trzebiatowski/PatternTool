@@ -1,8 +1,30 @@
 package dev.toolkt.reactive_v2.event_stream.test_utils
 
 import dev.toolkt.reactive_v2.ExternalEventSource
+import dev.toolkt.reactive_v2.wrap
 
-class EventDistributor<EventT> : ExternalEventSource<EventT> {
+// TODO: Rename this eventually to free the name "EventEmitter" for an action-enabled variant
+class EventEmitter<EventT> private constructor(
+    private val eventDistributor: EventDistributor<EventT>,
+) {
+    companion object {
+        fun <EventT> createExternally(): EventEmitter<EventT> = EventEmitter(
+            eventDistributor = EventDistributor()
+        )
+    }
+
+    fun emitExternally(
+        event: EventT,
+    ) {
+        eventDistributor.distribute(
+            event = event,
+        )
+    }
+
+    val asStream = eventDistributor.wrap()
+}
+
+private class EventDistributor<EventT> : ExternalEventSource<EventT> {
     private val handlers = mutableSetOf<ExternalEventSource.EventHandler<EventT>>()
 
     override fun bind(
