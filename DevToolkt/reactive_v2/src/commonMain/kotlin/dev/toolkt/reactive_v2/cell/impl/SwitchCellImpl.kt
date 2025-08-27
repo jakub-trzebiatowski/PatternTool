@@ -18,7 +18,7 @@ internal class SwitchCellImpl<ValueT> private constructor(
     sealed interface Mode<ValueT>
 
     data class InertMode<ValueT>(
-        val outerCell: CellBaseImpl<Cell<ValueT>>,
+        val outerCell: CellImpl<Cell<ValueT>>,
     ) : Mode<ValueT>
 
     class ActiveMode<ValueT>(

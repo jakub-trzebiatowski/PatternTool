@@ -4,7 +4,7 @@ import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Pin
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 
-internal abstract class CellBaseImpl<ValueT> {
+internal abstract class CellImpl<ValueT> {
     abstract fun sampleOldValue(): ValueT
 
     abstract fun observe(

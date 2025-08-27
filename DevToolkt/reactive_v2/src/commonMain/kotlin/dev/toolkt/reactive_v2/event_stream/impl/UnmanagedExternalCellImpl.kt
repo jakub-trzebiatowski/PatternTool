@@ -3,13 +3,13 @@ package dev.toolkt.reactive_v2.event_stream.impl
 import dev.toolkt.reactive_v2.ExternalEventSource
 import dev.toolkt.reactive_v2.ExternalObservableValue
 import dev.toolkt.reactive_v2.Transaction
-import dev.toolkt.reactive_v2.cell.impl.CellBaseImpl
+import dev.toolkt.reactive_v2.cell.impl.CellImpl
 import dev.toolkt.reactive_v2.cell.impl.Observation
 import dev.toolkt.reactive_v2.cell.impl.Observer
 
 internal class UnmanagedExternalCellImpl<ValueT> private constructor(
     externalSource: ExternalObservableValue<ValueT>,
-) : CellBaseImpl<ValueT>() {
+) : CellImpl<ValueT>() {
     class ExternalObservation<ValueT>(
         override val linkedOrigin: UnmanagedExternalCellImpl<ValueT>,
         private val newValuesHandlerRegistrar: ExternalEventSource.ExternalRegistrar,

@@ -22,20 +22,20 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
     }
 
     sealed interface Mode<ValueT> {
-        val currentSourceCell: CellBaseImpl<ValueT>
+        val currentSourceCell: CellImpl<ValueT>
     }
 
     data class InertMode<ValueT>(
-        val sourceCell: CellBaseImpl<ValueT>,
+        val sourceCell: CellImpl<ValueT>,
     ) : Mode<ValueT> {
-        override val currentSourceCell: CellBaseImpl<ValueT>
+        override val currentSourceCell: CellImpl<ValueT>
             get() = sourceCell
     }
 
     class ActiveMode<ValueT>(
         val sourceCellObservation: Observation<ValueT>,
     ) : Mode<ValueT> {
-        override val currentSourceCell: CellBaseImpl<ValueT>
+        override val currentSourceCell: CellImpl<ValueT>
             get() = sourceCellObservation.linkedOrigin
     }
 

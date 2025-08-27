@@ -1,7 +1,7 @@
 package dev.toolkt.reactive_v2.event_stream.impl
 
 import dev.toolkt.reactive_v2.Transaction
-import dev.toolkt.reactive_v2.cell.impl.CellBaseImpl
+import dev.toolkt.reactive_v2.cell.impl.CellImpl
 import dev.toolkt.reactive_v2.cell.impl.ManagedCellImpl
 import dev.toolkt.reactive_v2.cell.impl.Observation
 import dev.toolkt.reactive_v2.cell.impl.Observer
@@ -22,7 +22,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
     sealed interface Mode<EventT>
 
     data class IdleMode<EventT>(
-        val source: CellBaseImpl<EventStream<EventT>>,
+        val source: CellImpl<EventStream<EventT>>,
     ) : Mode<EventT>
 
     class LiveMode<EventT>(

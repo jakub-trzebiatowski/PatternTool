@@ -6,7 +6,7 @@ import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessEventStreamImpl
 
-internal abstract class ManagedCellImpl<ValueT> : CellBaseImpl<ValueT>() {
+internal abstract class ManagedCellImpl<ValueT> : CellImpl<ValueT>() {
     internal class ManagedObservation<ValueT> private constructor(
         initialOrigin: ManagedCellImpl<ValueT>,
         val observer: Observer<ValueT>,
@@ -80,7 +80,7 @@ internal abstract class ManagedCellImpl<ValueT> : CellBaseImpl<ValueT>() {
         sealed interface Mode<ValueT>
 
         data class IdleMode<ValueT>(
-            val source: CellBaseImpl<ValueT>,
+            val source: CellImpl<ValueT>,
         ) : Mode<ValueT>
 
         data class LiveMode<ValueT>(
