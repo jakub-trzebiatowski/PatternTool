@@ -1,6 +1,8 @@
 package dev.toolkt.reactive_v2.cell
 
-// TODO: Make a value class?
-interface Cell<ValueT> {
-    val impl: CellImpl<ValueT>
-}
+import kotlin.jvm.JvmInline
+
+@JvmInline
+value class Cell<ValueT> internal constructor(
+    internal val impl: CellImpl<ValueT>,
+)

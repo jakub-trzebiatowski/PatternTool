@@ -5,7 +5,7 @@ import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v2.event_stream.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.StatelessEventStreamImpl
 
-abstract class CellImpl<ValueT> {
+internal abstract class CellImpl<ValueT> {
     internal class ManagedObservation<ValueT> private constructor(
         initialOrigin: CellImpl<ValueT>,
         override val observer: Observer<ValueT>,
