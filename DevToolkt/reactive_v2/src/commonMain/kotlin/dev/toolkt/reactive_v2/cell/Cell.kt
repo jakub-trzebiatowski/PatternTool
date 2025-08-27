@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v2.cell
 
+import dev.toolkt.reactive_v2.cell.impl.CellImpl
 import kotlin.jvm.JvmInline
 
 @JvmInline

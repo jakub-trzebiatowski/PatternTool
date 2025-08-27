@@ -4,6 +4,9 @@ import dev.toolkt.reactive_v2.ExternalEventSink
 import dev.toolkt.reactive_v2.ExternalOperation
 import dev.toolkt.reactive_v2.PureOperation
 import dev.toolkt.reactive_v2.Transaction
+import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
+import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImpl
+import dev.toolkt.reactive_v2.event_stream.impl.Subscriber
 import kotlin.jvm.JvmInline
 
 @JvmInline

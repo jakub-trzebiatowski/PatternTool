@@ -1,4 +1,4 @@
-package dev.toolkt.reactive_v2.event_stream
+package dev.toolkt.reactive_v2.event_stream.impl
 
 import dev.toolkt.reactive_v2.ExternalEventSource
 import dev.toolkt.reactive_v2.Transaction

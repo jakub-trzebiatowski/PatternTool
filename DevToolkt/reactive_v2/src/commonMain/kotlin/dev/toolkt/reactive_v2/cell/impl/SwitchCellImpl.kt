@@ -1,6 +1,7 @@
-package dev.toolkt.reactive_v2.cell
+package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
+import dev.toolkt.reactive_v2.cell.Cell
 
 internal class SwitchCellImpl<ValueT> private constructor(
     source: CellImpl<Cell<ValueT>>,

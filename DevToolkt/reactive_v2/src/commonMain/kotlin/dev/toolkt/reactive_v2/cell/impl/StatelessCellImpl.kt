@@ -1,7 +1,8 @@
-package dev.toolkt.reactive_v2.cell
+package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
-import dev.toolkt.reactive_v2.event_stream.EventStreamImpl
+import dev.toolkt.reactive_v2.cell.Pin
+import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 
 internal abstract class StatelessCellImpl<
         /**

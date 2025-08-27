@@ -1,10 +1,11 @@
-package dev.toolkt.reactive_v2.cell
+package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.core.platform.PlatformNativeSet
 import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v2.Transaction
-import dev.toolkt.reactive_v2.event_stream.EventStreamImpl
-import dev.toolkt.reactive_v2.event_stream.StatelessEventStreamImpl
+import dev.toolkt.reactive_v2.cell.Pin
+import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
+import dev.toolkt.reactive_v2.event_stream.impl.StatelessEventStreamImpl
 
 internal abstract class CellImpl<ValueT> {
     internal class ManagedObservation<ValueT> private constructor(

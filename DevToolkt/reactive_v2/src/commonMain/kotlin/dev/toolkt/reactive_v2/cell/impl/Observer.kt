@@ -1,4 +1,4 @@
-package dev.toolkt.reactive_v2.cell
+package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.PropagationOperation
 
