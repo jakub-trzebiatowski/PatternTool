@@ -23,6 +23,21 @@ value class EventStream<EventT> internal constructor(
     fun pour(
         externalSink: ExternalEventSink<EventT>,
     ): ExternalEventSink.ExternalFlow {
-        TODO()
+        val subscription = impl.subscribe(
+            object : Subscriber<EventT>() {
+                override fun handleEvent(event: EventT) {
+                    externalSink.consumeEvent(
+                        event = event,
+                    )
+                }
+            },
+        )
+
+        return object : ExternalEventSink.ExternalFlow {
+            override fun stop() {
+                // Start a rewiring process from an external operation
+                subscription.unsubscribe()
+            }
+        }
     }
 }

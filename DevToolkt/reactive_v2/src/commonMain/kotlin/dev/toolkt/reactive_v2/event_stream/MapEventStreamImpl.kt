@@ -50,7 +50,7 @@ internal class MapEventStreamImpl<
                     event: EventT,
                 ) {
                     notifySubscribers(
-                        event = TODO(),
+                        event = transform(event),
                     )
                 }
             },
