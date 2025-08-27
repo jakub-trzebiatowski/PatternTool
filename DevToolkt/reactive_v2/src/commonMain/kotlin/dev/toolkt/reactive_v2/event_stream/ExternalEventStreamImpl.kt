@@ -1,6 +1,6 @@
-package dev.toolkt.reactive.event_stream
+package dev.toolkt.reactive_v2.event_stream
 
-import dev.toolkt.reactive.ExternalEventSource
+import dev.toolkt.reactive_v2.ExternalEventSource
 
 internal class ExternalEventStreamImpl<EventT> private constructor(
     externalSource: ExternalEventSource<EventT>,

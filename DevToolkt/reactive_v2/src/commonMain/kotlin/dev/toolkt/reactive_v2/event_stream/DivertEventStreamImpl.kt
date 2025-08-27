@@ -1,8 +1,8 @@
-package dev.toolkt.reactive.event_stream
+package dev.toolkt.reactive_v2.event_stream
 
-import dev.toolkt.reactive.cell.CellImpl
-import dev.toolkt.reactive.cell.Observation
-import dev.toolkt.reactive.cell.Observer
+import dev.toolkt.reactive_v2.cell.CellImpl
+import dev.toolkt.reactive_v2.cell.Observation
+import dev.toolkt.reactive_v2.cell.Observer
 
 internal class DivertEventStreamImpl<EventT> private constructor(
     source: CellImpl<EventStream<EventT>>,

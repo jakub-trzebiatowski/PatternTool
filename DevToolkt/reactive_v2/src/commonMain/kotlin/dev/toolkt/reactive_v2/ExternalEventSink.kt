@@ -1,4 +1,4 @@
-package dev.toolkt.reactive
+package dev.toolkt.reactive_v2
 
 /**
  * An external event sink that can be integrated with the reactive system.

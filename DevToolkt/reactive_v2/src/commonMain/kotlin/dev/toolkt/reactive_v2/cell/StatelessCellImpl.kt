@@ -1,6 +1,6 @@
-package dev.toolkt.reactive.cell
+package dev.toolkt.reactive_v2.cell
 
-import dev.toolkt.reactive.event_stream.EventStreamImpl
+import dev.toolkt.reactive_v2.event_stream.EventStreamImpl
 
 internal abstract class StatelessCellImpl<
         /**

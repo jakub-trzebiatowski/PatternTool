@@ -1,4 +1,4 @@
-package dev.toolkt.reactive.cell
+package dev.toolkt.reactive_v2.cell
 
 internal interface Observation<ValueT> {
     val linkedOrigin: CellImpl<ValueT>

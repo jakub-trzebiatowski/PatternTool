@@ -1,6 +1,6 @@
-package dev.toolkt.reactive.event_stream.test_utils
+package dev.toolkt.reactive_v2.event_stream.test_utils
 
-import dev.toolkt.reactive.ExternalEventSource
+import dev.toolkt.reactive_v2.ExternalEventSource
 
 class EventDistributor<EventT> : ExternalEventSource<EventT> {
     private val handlers = mutableSetOf<ExternalEventSource.EventHandler<EventT>>()

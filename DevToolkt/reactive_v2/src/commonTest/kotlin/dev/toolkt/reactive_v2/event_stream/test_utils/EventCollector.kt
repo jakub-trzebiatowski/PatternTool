@@ -1,6 +1,6 @@
-package dev.toolkt.reactive.event_stream.test_utils
+package dev.toolkt.reactive_v2.event_stream.test_utils
 
-import dev.toolkt.reactive.ExternalEventSink
+import dev.toolkt.reactive_v2.ExternalEventSink
 
 class EventCollector<EventT> : ExternalEventSink<EventT> {
     private val collectedEvents = mutableListOf<EventT>()

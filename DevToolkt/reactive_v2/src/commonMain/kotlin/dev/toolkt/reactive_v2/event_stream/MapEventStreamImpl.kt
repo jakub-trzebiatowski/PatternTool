@@ -1,4 +1,4 @@
-package dev.toolkt.reactive.event_stream
+package dev.toolkt.reactive_v2.event_stream
 
 internal class MapEventStreamImpl<
         EventT,

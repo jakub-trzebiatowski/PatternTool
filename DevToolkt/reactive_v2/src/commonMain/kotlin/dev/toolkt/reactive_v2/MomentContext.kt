@@ -1,4 +1,4 @@
-package dev.toolkt.reactive
+package dev.toolkt.reactive_v2
 
 import kotlin.jvm.JvmInline
 

@@ -1,7 +1,7 @@
-package dev.toolkt.reactive
+package dev.toolkt.reactive_v2
 
-import dev.toolkt.reactive.event_stream.EventStream
-import dev.toolkt.reactive.event_stream.ExternalEventStreamImpl
+import dev.toolkt.reactive_v2.event_stream.EventStream
+import dev.toolkt.reactive_v2.event_stream.ExternalEventStreamImpl
 
 /**
  * An external event source that can be integrated with the reactive system.

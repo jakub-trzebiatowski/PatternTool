@@ -1,8 +1,8 @@
-package dev.toolkt.reactive.cell
+package dev.toolkt.reactive_v2.cell
 
-import dev.toolkt.reactive.event_stream.EventStreamImpl
-import dev.toolkt.reactive.event_stream.Subscriber
-import dev.toolkt.reactive.event_stream.Subscription
+import dev.toolkt.reactive_v2.event_stream.EventStreamImpl
+import dev.toolkt.reactive_v2.event_stream.Subscriber
+import dev.toolkt.reactive_v2.event_stream.Subscription
 
 internal class StatefulCellImpl<ValueT>(
     initialValue: ValueT,

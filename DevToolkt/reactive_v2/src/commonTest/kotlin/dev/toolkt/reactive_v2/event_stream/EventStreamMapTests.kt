@@ -1,8 +1,8 @@
-package dev.toolkt.reactive.event_stream
+package dev.toolkt.reactive_v2.event_stream
 
-import dev.toolkt.reactive.event_stream.test_utils.EventCollector
-import dev.toolkt.reactive.event_stream.test_utils.EventDistributor
-import dev.toolkt.reactive.wrap
+import dev.toolkt.reactive_v2.event_stream.test_utils.EventCollector
+import dev.toolkt.reactive_v2.event_stream.test_utils.EventDistributor
+import dev.toolkt.reactive_v2.wrap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

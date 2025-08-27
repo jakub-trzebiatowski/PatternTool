@@ -1,9 +1,9 @@
-package dev.toolkt.reactive.cell
+package dev.toolkt.reactive_v2.cell
 
 import dev.toolkt.core.platform.PlatformNativeSet
 import dev.toolkt.core.platform.platformNativeSetOf
-import dev.toolkt.reactive.event_stream.EventStreamImpl
-import dev.toolkt.reactive.event_stream.StatelessEventStreamImpl
+import dev.toolkt.reactive_v2.event_stream.EventStreamImpl
+import dev.toolkt.reactive_v2.event_stream.StatelessEventStreamImpl
 
 abstract class CellImpl<ValueT> {
     internal class ManagedObservation<ValueT> private constructor(
