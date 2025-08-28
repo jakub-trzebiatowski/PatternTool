@@ -29,9 +29,9 @@ internal abstract class CellImpl<ValueT> {
             }
         }
 
-        private var _linkedOrigin = initialOrigin
+        private var _linkedOrigin: ManagedCellImpl<ValueT> = initialOrigin
 
-        fun relink(
+        override fun relink(
             newOrigin: ManagedCellImpl<ValueT>,
         ) {
             _linkedOrigin = newOrigin

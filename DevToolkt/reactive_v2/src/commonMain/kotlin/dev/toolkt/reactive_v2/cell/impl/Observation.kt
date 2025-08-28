@@ -5,6 +5,10 @@ import dev.toolkt.reactive_v2.Transaction
 internal interface Observation<ValueT> {
     val linkedOrigin: CellImpl<ValueT>
 
+    fun relink(
+        newOrigin: ManagedCellImpl<ValueT>,
+    )
+
     fun observe(
         rewiringContext: Transaction.RewiringContext,
     )
