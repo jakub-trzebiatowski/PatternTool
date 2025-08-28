@@ -51,7 +51,7 @@ internal abstract class StatelessCellBaseImpl<ValueT>() : ManagedCellImpl<ValueT
             // If the cell is not currently pinned, we have to activate if we got the first
             // observer
             activate(
-                context = context,
+                rewiringContext = context,
             )
         }
     }
@@ -63,25 +63,25 @@ internal abstract class StatelessCellBaseImpl<ValueT>() : ManagedCellImpl<ValueT
             // If the cell is not currently pinned, we have to deactivate if we
             // lost the last observer
             deactivate(
-                context = context,
+                rewiringContext = context,
             )
         }
     }
 
     final override fun pin(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ): Pin {
         ++pinCount
 
         if (pinCount == 1) {
             initCache(
-                context = context,
+                context = rewiringContext,
             )
         }
 
         if (observerCount == 0) {
             activate(
-                context = context,
+                rewiringContext = rewiringContext,
             )
         }
 
@@ -99,7 +99,7 @@ internal abstract class StatelessCellBaseImpl<ValueT>() : ManagedCellImpl<ValueT
 
                 if (observerCount == 0) {
                     deactivate(
-                        context = context,
+                        rewiringContext = context,
                     )
                 }
 
@@ -154,7 +154,7 @@ internal abstract class StatelessCellBaseImpl<ValueT>() : ManagedCellImpl<ValueT
      * call [updateValue] whenever the cell's value semantically changes.
      */
     protected abstract fun activate(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     )
 
     /**
@@ -164,6 +164,6 @@ internal abstract class StatelessCellBaseImpl<ValueT>() : ManagedCellImpl<ValueT
      * or call [updateValue] in order to limit resource usage.
      */
     protected abstract fun deactivate(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     )
 }

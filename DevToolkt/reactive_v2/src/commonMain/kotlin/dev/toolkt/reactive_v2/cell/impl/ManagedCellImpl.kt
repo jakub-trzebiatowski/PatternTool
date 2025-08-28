@@ -7,54 +7,6 @@ import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessEventStreamImpl
 
 internal abstract class ManagedCellImpl<ValueT> : CellImpl<ValueT>() {
-    internal class ManagedObservation<ValueT> private constructor(
-        initialOrigin: ManagedCellImpl<ValueT>,
-        val observer: Observer<ValueT>,
-    ) : Observation<ValueT> {
-        companion object {
-            fun <ValueT> setup(
-                context: Transaction.RewiringContext,
-                initialOrigin: ManagedCellImpl<ValueT>,
-                observer: Observer<ValueT>,
-            ): ManagedObservation<ValueT> {
-                val managedObservation = ManagedObservation(
-                    initialOrigin = initialOrigin,
-                    observer = observer,
-                )
-
-                initialOrigin.addObservation(
-                    context = context,
-                    observation = managedObservation,
-                )
-
-                return managedObservation
-            }
-        }
-
-        private var _linkedOrigin = initialOrigin
-
-        fun relink(
-            newOrigin: ManagedCellImpl<ValueT>,
-        ) {
-            _linkedOrigin = newOrigin
-        }
-
-        override val linkedOrigin: ManagedCellImpl<ValueT>
-            get() = _linkedOrigin
-
-        override fun unobserve(
-            context: Transaction.RewiringContext,
-        ): ManagedCellImpl<ValueT> {
-            val finalOrigin = linkedOrigin
-
-            finalOrigin.removeObservation(
-                context = context,
-                observation = this,
-            )
-
-            return finalOrigin
-        }
-    }
 
     /**
      * A straightforward event stream implementation that emits the updated (new)
@@ -100,7 +52,7 @@ internal abstract class ManagedCellImpl<ValueT> : CellImpl<ValueT>() {
             previousState: LiveMode<ValueT>,
         ): IdleMode<ValueT> = IdleMode(
             source = previousState.sourceObservation.unobserve(
-                context = context,
+                rewiringContext = context,
             ),
         )
 
@@ -189,7 +141,8 @@ internal abstract class ManagedCellImpl<ValueT> : CellImpl<ValueT>() {
             source = this,
         )
 
-    private fun addObservation(
+    // TODO: Make private
+    internal fun addObservation(
         context: Transaction.RewiringContext,
         observation: ManagedObservation<ValueT>,
     ) {
@@ -206,7 +159,8 @@ internal abstract class ManagedCellImpl<ValueT> : CellImpl<ValueT>() {
         }
     }
 
-    private fun removeObservation(
+    // TODO: Make private
+    internal fun removeObservation(
         context: Transaction.RewiringContext,
         observation: ManagedObservation<ValueT>,
     ) {

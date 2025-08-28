@@ -46,18 +46,18 @@ internal abstract class StatelessCellImpl<
         get() = _currentMode
 
     final override fun activate(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
         enterActiveMode(
-            context = context,
+            context = rewiringContext,
         )
     }
 
     final override fun deactivate(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
         enterInertMode(
-            context = context,
+            context = rewiringContext,
         )
     }
 

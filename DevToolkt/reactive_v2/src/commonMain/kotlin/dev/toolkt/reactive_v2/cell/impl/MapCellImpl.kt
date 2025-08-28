@@ -7,86 +7,44 @@ import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImpl
 internal class MapCellImpl<ValueT, TransformedValueT>(
     source: CellImpl<ValueT>,
     private val transform: (ValueT) -> TransformedValueT,
-) : StatelessCellImpl<
-        /* ValueT = */ TransformedValueT,
-        /* ModeT = */ MapCellImpl.Mode<ValueT>,
-        /* InertModeT = */ MapCellImpl.InertMode<ValueT>,
-        /* ActiveModeT = */ MapCellImpl.ActiveMode<ValueT>,
-        >(
-    initialMode = InertMode(
-        sourceCell = source,
-    ),
-) {
-    sealed interface Mode<ValueT> {
-        val currentSourceCell: CellImpl<ValueT>
-    }
-
-    data class InertMode<ValueT>(
-        val sourceCell: CellImpl<ValueT>,
-    ) : Mode<ValueT> {
-        override val currentSourceCell: CellImpl<ValueT>
-            get() = sourceCell
-    }
-
-    class ActiveMode<ValueT>(
-        val sourceCellObservation: Observation<ValueT>,
-    ) : Mode<ValueT> {
-        override val currentSourceCell: CellImpl<ValueT>
-            get() = sourceCellObservation.linkedOrigin
-    }
+) : StatelessCellBaseImpl<TransformedValueT>() {
+    private val sourceObservation = source.bindObserver(
+        observer = object : Observer<ValueT>() {
+            override fun handleUpdate(
+                propagationContext: Transaction.PropagationContext,
+                newValue: ValueT,
+            ) {
+                updateValue(
+                    propagationContext = propagationContext,
+                    newValue = transform(newValue),
+                )
+            }
+        },
+    )
 
     override val newValues: EventStreamImpl<TransformedValueT>
         get() = MapEventStreamImpl(
-            sourceEventStream = currentMode.currentSourceCell.newValues,
+            sourceEventStream = sourceObservation.linkedOrigin.newValues,
             transform = transform,
         )
 
     override fun computeValue(): TransformedValueT = transform(
-        currentMode.currentSourceCell.sampleOldValue(),
+        sourceObservation.linkedOrigin.sampleOldValue(),
     )
 
-    override fun asInertMode(
-        mode: Mode<ValueT>,
-    ): InertMode<ValueT>? = mode as? InertMode<ValueT>
-
-    override fun asActiveMode(
-        mode: Mode<ValueT>,
-    ): ActiveMode<ValueT>? = mode as? ActiveMode<ValueT>
-
-    override fun buildInertMode(
-        context: Transaction.RewiringContext,
-        previousMode: ActiveMode<ValueT>,
-    ): InertMode<ValueT> {
-        val sourceCell = previousMode.sourceCellObservation.unobserve(
-            context = context,
-        )
-
-        return InertMode(
-            sourceCell = sourceCell,
+    override fun activate(
+        rewiringContext: Transaction.RewiringContext,
+    ) {
+        sourceObservation.observe(
+            rewiringContext = rewiringContext,
         )
     }
 
-    override fun buildActiveMode(
-        context: Transaction.RewiringContext,
-        previousMode: InertMode<ValueT>,
-    ): ActiveMode<ValueT> {
-        val sourceObservation = previousMode.sourceCell.observe(
-            context = context,
-            observer = object : Observer<ValueT>() {
-                override fun handleUpdate(
-                    propagationContext: Transaction.PropagationContext,
-                    newValue: ValueT,
-                ) {
-                    updateValue(
-                        propagationContext = propagationContext,
-                        newValue = transform(newValue),
-                    )
-                }
-            },
-        )
-
-        return ActiveMode(
-            sourceCellObservation = sourceObservation,
+    override fun deactivate(
+        rewiringContext: Transaction.RewiringContext,
+    ) {
+        sourceObservation.unobserve(
+            rewiringContext = rewiringContext,
         )
     }
 }

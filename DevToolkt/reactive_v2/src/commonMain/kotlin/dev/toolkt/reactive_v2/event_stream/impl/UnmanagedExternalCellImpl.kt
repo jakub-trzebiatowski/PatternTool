@@ -14,8 +14,14 @@ internal class UnmanagedExternalCellImpl<ValueT> private constructor(
         override val linkedOrigin: UnmanagedExternalCellImpl<ValueT>,
         private val newValuesHandlerRegistrar: ExternalEventSource.ExternalRegistrar,
     ) : Observation<ValueT> {
+        override fun observe(
+            rewiringContext: Transaction.RewiringContext,
+        ) {
+            newValuesHandlerRegistrar.register()
+        }
+
         override fun unobserve(
-            context: Transaction.RewiringContext,
+            rewiringContext: Transaction.RewiringContext,
         ): UnmanagedExternalCellImpl<ValueT> {
             newValuesHandlerRegistrar.unregister()
 
@@ -97,7 +103,7 @@ internal class UnmanagedExternalCellImpl<ValueT> private constructor(
     }
 
     override fun pin(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ): Nothing? = null
 
     override val updatedValues: EventStreamImpl<ValueT>

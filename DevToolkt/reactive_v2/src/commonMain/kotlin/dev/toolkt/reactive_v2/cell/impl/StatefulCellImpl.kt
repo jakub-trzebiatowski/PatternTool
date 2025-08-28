@@ -49,7 +49,7 @@ internal class StatefulCellImpl<ValueT> private constructor(
     override fun sampleOldValue(): ValueT = _currentValue
 
     override fun pin(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ): Nothing? = null
 
     override val newValues: EventStreamImpl<ValueT>

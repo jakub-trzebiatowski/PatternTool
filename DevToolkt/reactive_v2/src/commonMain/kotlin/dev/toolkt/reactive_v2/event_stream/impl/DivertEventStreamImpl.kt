@@ -42,7 +42,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
         previousState: LiveMode<EventT>,
     ): IdleMode<EventT> {
         val sourceCell = previousState.sourceObservation.unobserve(
-            context = context,
+            rewiringContext = context,
         )
 
         return IdleMode(

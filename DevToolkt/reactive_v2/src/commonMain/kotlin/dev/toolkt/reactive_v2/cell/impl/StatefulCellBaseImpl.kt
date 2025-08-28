@@ -21,7 +21,7 @@ internal abstract class StatefulCellBaseImpl<ValueT>(
     }
 
     override fun pin(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ): Nothing? = null
 
     final override fun onFirstObserverAdded(

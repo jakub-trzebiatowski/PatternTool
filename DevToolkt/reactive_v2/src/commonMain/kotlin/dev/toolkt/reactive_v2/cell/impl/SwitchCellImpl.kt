@@ -46,7 +46,7 @@ internal class SwitchCellImpl<ValueT> private constructor(
         previousMode: ActiveMode<ValueT>,
     ): InertMode<ValueT> {
         val sourceCell = previousMode.outerCellObservation.unobserve(
-            context = context,
+            rewiringContext = context,
         )
 
         return InertMode(
