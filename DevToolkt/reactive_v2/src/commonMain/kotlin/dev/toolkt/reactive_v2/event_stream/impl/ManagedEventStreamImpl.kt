@@ -4,27 +4,27 @@ import dev.toolkt.reactive_v2.Transaction
 
 internal abstract class ManagedEventStreamImpl<EventT>() : EventStreamImpl<EventT>() {
     final override fun onFirstSubscriberAdded(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
         resume(
-            context = context,
+            rewiringContext = rewiringContext,
         )
     }
 
     @Suppress("UNCHECKED_CAST")
     final override fun onLastSubscriberRemoved(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
         pause(
-            context = context,
+            rewiringContext = rewiringContext,
         )
     }
 
     abstract fun resume(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     )
 
     abstract fun pause(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     )
 }

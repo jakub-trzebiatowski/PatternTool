@@ -75,10 +75,10 @@ internal abstract class EventStreamImpl<EventT> {
     )
 
     internal fun subscribe(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
         subscriber: Subscriber<EventT>,
     ): Subscription<EventT> = ManagedSubscription.setup(
-        context = context,
+        context = rewiringContext,
         initialOrigin = this,
         subscriber = subscriber,
     )
@@ -95,7 +95,7 @@ internal abstract class EventStreamImpl<EventT> {
 
         if (subscriptions.size == 1) {
             onFirstSubscriberAdded(
-                context = context,
+                rewiringContext = context,
             )
         }
     }
@@ -112,7 +112,7 @@ internal abstract class EventStreamImpl<EventT> {
 
         if (subscriptions.size == 0) {
             onLastSubscriberRemoved(
-                context = context,
+                rewiringContext = context,
             )
         }
     }
@@ -130,10 +130,10 @@ internal abstract class EventStreamImpl<EventT> {
     }
 
     abstract fun onFirstSubscriberAdded(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     )
 
     abstract fun onLastSubscriberRemoved(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     )
 }

@@ -30,13 +30,13 @@ internal class ExternalEventStreamImpl<EventT> private constructor(
     )
 
     override fun onFirstSubscriberAdded(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
         eventHandleRegistrar.register()
     }
 
     override fun onLastSubscriberRemoved(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
         eventHandleRegistrar.unregister()
     }

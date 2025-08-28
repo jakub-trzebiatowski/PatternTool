@@ -4,6 +4,7 @@ import dev.toolkt.reactive_v2.ExternalEventSource
 import dev.toolkt.reactive_v2.ExternalObservableValue
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.impl.CellImpl
+import dev.toolkt.reactive_v2.cell.impl.ManagedCellImpl
 import dev.toolkt.reactive_v2.cell.impl.Observation
 import dev.toolkt.reactive_v2.cell.impl.Observer
 
@@ -14,6 +15,12 @@ internal class UnmanagedExternalCellImpl<ValueT> private constructor(
         override val linkedOrigin: UnmanagedExternalCellImpl<ValueT>,
         private val newValuesHandlerRegistrar: ExternalEventSource.ExternalRegistrar,
     ) : Observation<ValueT> {
+        override fun relink(
+            newOrigin: ManagedCellImpl<ValueT>,
+        ) {
+            TODO("Not yet implemented")
+        }
+
         override fun observe(
             rewiringContext: Transaction.RewiringContext,
         ) {

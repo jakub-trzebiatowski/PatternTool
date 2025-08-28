@@ -34,13 +34,13 @@ internal abstract class StatelessEventStreamImpl<
 
     @Suppress("UNCHECKED_CAST")
     final override fun resume(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
         val currentMuteState =
             currentMode as? IdleModeT ?: throw AssertionError("Alternating stream is not in the idle state")
 
         val newActiveState = enterLiveMode(
-            context = context,
+            context = rewiringContext,
             previousState = currentMuteState as IdleModeT,
         )
 
