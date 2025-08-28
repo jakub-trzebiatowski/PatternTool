@@ -12,9 +12,9 @@ internal class MutableCellImpl<ValueT>(
     fun setExternally(
         newValue: ValueT,
     ) {
-        Transaction.propagate {
+        Transaction.propagate { propagationContext ->
             updateValue(
-                propagationContext = it,
+                propagationContext = propagationContext,
                 newValue = newValue,
             )
         }

@@ -2,15 +2,9 @@ package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Pin
-import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import kotlin.jvm.JvmInline
 
-internal abstract class StatelessCellBaseImpl<
-        /**
-         * The type of values stored in the cell.
-         */
-        ValueT,
-        >() : ManagedCellImpl<ValueT>() {
+internal abstract class StatelessCellBaseImpl<ValueT>() : ManagedCellImpl<ValueT>() {
     @JvmInline
     value class CachedValue<ValueT>(
         val value: ValueT,
@@ -22,22 +16,25 @@ internal abstract class StatelessCellBaseImpl<
      * The pin count measures how many dependents request to keep the value of
      * this cell quickly accessible.
      *
-     * When the pin count is zero, the value doesn't need to be kept in memory,
-     * and can be recomputed on demand.
+     * When the pin count is zero, the value is not cached, and is recomputed on
+     * demand whenever [sampleOldValue] is called. The cell might still be active
+     * (if it has observers).
      *
-     * When the pin count is greater than zero, the value must be kept in memory
-     * and kept up to date.
+     * When the pin count is greater than zero, the value is cached and kept up
+     * to date. Positive pin count implies that the cell is active.
      */
     private var pinCount = 0
 
     /**
      * The reference count is the sum of the pin count and the number of observers.
      *
-     * When the reference count is zero, the cell can be considered inactive,
-     * and doesn't need to be subscribed to its dependencies.
+     * When the reference count is zero, the cell is considered inactive, and should
+     * not be subscribed to its dependencies or call [updateValue] in order to
+     * limit resource usage.
      *
      * When the reference count is greater than zero, the cell is considered active,
-     * and needs to be subscribed to its dependencies.
+     * and must be subscribed to its dependencies and call [updateValue] whenever
+     * the cell's value semantically changes.
      */
     private val refCount: Int
         get() = observerCount + pinCount
@@ -50,8 +47,10 @@ internal abstract class StatelessCellBaseImpl<
     final override fun onFirstObserverAdded(
         context: Transaction.RewiringContext,
     ) {
-        if (refCount == 1) {
-            activateAndInitCache(
+        if (pinCount == 0) {
+            // If the cell is not currently pinned, we have to activate if we got the first
+            // observer
+            activate(
                 context = context,
             )
         }
@@ -60,8 +59,10 @@ internal abstract class StatelessCellBaseImpl<
     final override fun onLastObserverRemoved(
         context: Transaction.RewiringContext,
     ) {
-        if (refCount == 0) {
-            dropCacheAndDeactivate(
+        if (pinCount == 0) {
+            // If the cell is not currently pinned, we have to deactivate if we
+            // lost the last observer
+            deactivate(
                 context = context,
             )
         }
@@ -72,8 +73,14 @@ internal abstract class StatelessCellBaseImpl<
     ): Pin {
         ++pinCount
 
-        if (refCount == 1) {
-            activateAndInitCache(
+        if (pinCount == 1) {
+            initCache(
+                context = context,
+            )
+        }
+
+        if (observerCount == 0) {
+            activate(
                 context = context,
             )
         }
@@ -90,8 +97,14 @@ internal abstract class StatelessCellBaseImpl<
 
                 --pinCount
 
-                if (refCount == 0) {
-                    dropCacheAndDeactivate(
+                if (observerCount == 0) {
+                    deactivate(
+                        context = context,
+                    )
+                }
+
+                if (pinCount == 0) {
+                    dropCache(
                         context = context,
                     )
                 }
@@ -101,29 +114,21 @@ internal abstract class StatelessCellBaseImpl<
         }
     }
 
-    private fun activateAndInitCache(
+    private fun initCache(
         context: Transaction.RewiringContext,
     ) {
-        activate(
-            context = context,
-        )
-
         currentCachedValue = CachedValue(
             value = computeValue(),
         )
     }
 
-    private fun dropCacheAndDeactivate(
+    private fun dropCache(
         context: Transaction.RewiringContext,
     ) {
         currentCachedValue = null
-
-        deactivate(
-            context = context,
-        )
     }
 
-    override fun storeNewValue(
+    final override fun storeNewValue(
         propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
     ) {
@@ -137,12 +142,27 @@ internal abstract class StatelessCellBaseImpl<
         }
     }
 
+    /**
+     * Compute the cell's current (old) value.
+     */
     protected abstract fun computeValue(): ValueT
 
+    /**
+     * Activate the cell.
+     *
+     * When the cell is active, it must be subscribed to its dependencies and
+     * call [updateValue] whenever the cell's value semantically changes.
+     */
     protected abstract fun activate(
         context: Transaction.RewiringContext,
     )
 
+    /**
+     * Deactivate the cell.
+     *
+     * When the cell is inactive, it should not be subscribed to its dependencies
+     * or call [updateValue] in order to limit resource usage.
+     */
     protected abstract fun deactivate(
         context: Transaction.RewiringContext,
     )

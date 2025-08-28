@@ -10,6 +10,11 @@ import kotlin.jvm.JvmInline
 value class Cell<ValueT> internal constructor(
     internal val impl: CellImpl<ValueT>,
 ) {
+    val updatedValues: EventStream<ValueT>
+        get() = EventStream(
+            impl = impl.updatedValues,
+        )
+
     val newValues: EventStream<ValueT>
         get() = EventStream(
             impl = impl.newValues,

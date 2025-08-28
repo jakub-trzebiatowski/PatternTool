@@ -30,7 +30,7 @@ value class EventStream<EventT> internal constructor(
         initialValue: EventT,
     ): Cell<EventT> = Cell(
         impl = StatefulCellImpl.construct(
-            context = momentContext.propagationContext,
+            propagationContext = momentContext.propagationContext,
             initialValue = initialValue,
             takenValues = impl,
         ),

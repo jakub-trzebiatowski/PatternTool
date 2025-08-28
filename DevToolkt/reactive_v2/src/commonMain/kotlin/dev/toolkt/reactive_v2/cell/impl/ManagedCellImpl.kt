@@ -223,16 +223,28 @@ internal abstract class ManagedCellImpl<ValueT> : CellImpl<ValueT>() {
         }
     }
 
+    /**
+     * Store the cell's new value. If the cell is not (currently) actively
+     * maintaining value storage, this method might do nothing.
+     */
     abstract fun storeNewValue(
         propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
     )
 
-    abstract fun onFirstObserverAdded(
+    /**
+     * Called after the first observer is added to this cell.
+     */
+    open fun onFirstObserverAdded(
         context: Transaction.RewiringContext,
-    )
+    ) {
+    }
 
-    abstract fun onLastObserverRemoved(
+    /**
+     * Called after the last observer is removed from this cell.
+     */
+    open fun onLastObserverRemoved(
         context: Transaction.RewiringContext,
-    )
+    ) {
+    }
 }

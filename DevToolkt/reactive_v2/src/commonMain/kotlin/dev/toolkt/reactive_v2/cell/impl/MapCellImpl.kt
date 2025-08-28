@@ -89,11 +89,4 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
             sourceCellObservation = sourceObservation,
         )
     }
-
-    override fun storeNewValue(
-        propagationContext: Transaction.PropagationContext,
-        newValue: TransformedValueT,
-    ) {
-        TODO("Not yet implemented")
-    }
 }

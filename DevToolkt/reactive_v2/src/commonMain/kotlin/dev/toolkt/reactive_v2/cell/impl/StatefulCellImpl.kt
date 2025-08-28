@@ -2,83 +2,73 @@ package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
-import dev.toolkt.reactive_v2.event_stream.impl.Subscriber
-import dev.toolkt.reactive_v2.event_stream.impl.Subscription
+import dev.toolkt.reactive_v2.event_stream.impl.WeakSubscriber
 
 internal class StatefulCellImpl<ValueT> private constructor(
     initialValue: ValueT,
-    private val takenValuesSubscription: Subscription<ValueT>,
+    takenValues: EventStreamImpl<ValueT>,
 ) : ManagedCellImpl<ValueT>() {
-    class NewValuesEventStreamImpl<ValueT>(
-        private val statefulCell: StatefulCellImpl<ValueT>,
-    ) : EventStreamImpl<ValueT>() {
-        override fun onFirstSubscriberAdded(context: Transaction.RewiringContext) {
-            TODO("Not yet implemented")
-        }
-
-        override fun onLastSubscriberRemoved(context: Transaction.RewiringContext) {
-            TODO("Not yet implemented")
-        }
-    }
-
     companion object {
         fun <ValueT> construct(
-            context: Transaction.PropagationContext,
+            propagationContext: Transaction.PropagationContext,
             initialValue: ValueT,
             takenValues: EventStreamImpl<ValueT>,
-        ): StatefulCellImpl<ValueT> {
-            context.enqueueRewiring { rewiringContext ->
-                takenValues.subscribe(
-                    context = rewiringContext,
-                    subscriber = object : Subscriber<ValueT>() {
-                        override fun handleEvent(
-                            propagationContext: Transaction.PropagationContext,
-                            event: ValueT,
-                        ) {
-
-
-                        }
-                    },
+        ): StatefulCellImpl<ValueT> = StatefulCellImpl(
+            initialValue = initialValue,
+            takenValues = takenValues,
+        ).apply {
+            propagationContext.enqueueRewiring { rewiringContext ->
+                initialize(
+                    rewiringContext = rewiringContext,
                 )
-            }
-
-            return StatefulCellImpl(
-                initialValue = initialValue,
-                takenValuesSubscription = TODO(),
-            ).apply {
-
             }
         }
     }
 
     private var _currentValue: ValueT = initialValue
 
-    private val takenValues: EventStreamImpl<ValueT>
-        get() = takenValuesSubscription.linkedOrigin
+    private val takenValuesSubscription = takenValues.bindSubscriber(
+        subscriber = object : WeakSubscriber<StatefulCellImpl<ValueT>, ValueT>(
+            target = this,
+        ) {
+            override fun handleEvent(
+                propagationContext: Transaction.PropagationContext,
+                target: StatefulCellImpl<ValueT>,
+                event: ValueT,
+            ) {
+                val self = target
 
-    override fun sampleOldValue(): ValueT {
-        TODO("Not yet implemented")
-    }
+                self.updateValue(
+                    propagationContext = propagationContext,
+                    newValue = event,
+                )
+            }
+        },
+    )
 
-    override fun pin(context: Transaction.RewiringContext): Nothing? = null
+    override fun sampleOldValue(): ValueT = _currentValue
+
+    override fun pin(
+        context: Transaction.RewiringContext,
+    ): Nothing? = null
 
     override val newValues: EventStreamImpl<ValueT>
-        get() = takenValues
+        get() = takenValuesSubscription.linkedOrigin
 
     override fun storeNewValue(
         propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
     ) {
-        TODO("Not yet implemented")
+        _currentValue = newValue
     }
 
-    override fun onFirstObserverAdded(
-        context: Transaction.RewiringContext,
+    private fun initialize(
+        rewiringContext: Transaction.RewiringContext,
     ) {
-    }
+        takenValuesSubscription.subscribe(
+            context = rewiringContext,
+        )
 
-    override fun onLastObserverRemoved(
-        context: Transaction.RewiringContext,
-    ) {
+        // TODO: Unsubscribe when this cell is collected
     }
 }

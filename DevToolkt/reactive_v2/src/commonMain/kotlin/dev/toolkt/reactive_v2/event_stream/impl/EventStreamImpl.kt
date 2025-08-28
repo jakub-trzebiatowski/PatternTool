@@ -5,7 +5,7 @@ import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v2.Transaction
 
 internal abstract class EventStreamImpl<EventT> {
-    internal class ManagedSubscription<ValueT> private constructor(
+    internal class ManagedSubscription<ValueT>(
         initialOrigin: EventStreamImpl<ValueT>,
         override val subscriber: Subscriber<ValueT>,
     ) : Subscription<ValueT> {
@@ -40,6 +40,15 @@ internal abstract class EventStreamImpl<EventT> {
         override val linkedOrigin: EventStreamImpl<ValueT>
             get() = _linkedOrigin
 
+        override fun subscribe(
+            context: Transaction.RewiringContext,
+        ) {
+            linkedOrigin.addSubscription(
+                context = context,
+                subscription = this,
+            )
+        }
+
         override fun unsubscribe(
             context: Transaction.RewiringContext,
         ): EventStreamImpl<ValueT> {
@@ -57,6 +66,13 @@ internal abstract class EventStreamImpl<EventT> {
     private val subscriptions: PlatformNativeSet<ManagedSubscription<EventT>> by lazy {
         platformNativeSetOf()
     }
+
+    internal fun bindSubscriber(
+        subscriber: Subscriber<EventT>,
+    ): ManagedSubscription<EventT> = ManagedSubscription(
+        initialOrigin = this,
+        subscriber = subscriber,
+    )
 
     internal fun subscribe(
         context: Transaction.RewiringContext,

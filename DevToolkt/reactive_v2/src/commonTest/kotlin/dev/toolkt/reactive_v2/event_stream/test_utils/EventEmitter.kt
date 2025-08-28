@@ -22,6 +22,9 @@ class EventEmitter<EventT> private constructor(
     }
 
     val asStream = eventDistributor.wrap()
+
+    val hasSubscribers: Boolean
+        get() = eventDistributor.hasRegisteredHandlers
 }
 
 private class EventDistributor<EventT> : ExternalEventSource<EventT> {
@@ -54,4 +57,7 @@ private class EventDistributor<EventT> : ExternalEventSource<EventT> {
             it.handleExternalEvent(event = event)
         }
     }
+
+    val hasRegisteredHandlers: Boolean
+        get() = handlers.isNotEmpty()
 }

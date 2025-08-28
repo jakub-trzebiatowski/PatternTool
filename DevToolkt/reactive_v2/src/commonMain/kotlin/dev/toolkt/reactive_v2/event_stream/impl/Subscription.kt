@@ -1,6 +1,5 @@
 package dev.toolkt.reactive_v2.event_stream.impl
 
-import dev.toolkt.reactive_v2.RewiringOperation
 import dev.toolkt.reactive_v2.Transaction
 
 internal interface Subscription<EventT> {
@@ -8,7 +7,10 @@ internal interface Subscription<EventT> {
 
     val subscriber: Subscriber<EventT>
 
-    @RewiringOperation
+    fun subscribe(
+        context: Transaction.RewiringContext,
+    )
+
     fun unsubscribe(
         context: Transaction.RewiringContext,
     ): EventStreamImpl<EventT>
