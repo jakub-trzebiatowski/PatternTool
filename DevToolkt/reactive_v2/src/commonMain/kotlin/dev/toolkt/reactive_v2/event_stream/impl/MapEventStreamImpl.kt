@@ -8,28 +8,28 @@ internal class MapEventStreamImpl<EventT, TransformedEventT>(
     private val transform: (EventT) -> TransformedEventT,
 ) : AltStatelessEventStreamImpl<
         /* EventT = */ TransformedEventT,
-        /* ComboDependencyT = */ MapEventStreamImpl.MapDependency<EventT>,
-        /* ComboSubscriptionT = */ MapEventStreamImpl.MapSubscription<EventT>,
+        /* DependencyBundleT = */ MapEventStreamImpl.DependencyBundle<EventT>,
+        /* SubscriptionBundleT = */ MapEventStreamImpl.SubscriptionBundle<EventT>,
         >(
-    initialDependency = MapDependency(
+    initialDependency = DependencyBundle(
         sourceEventStream = sourceEventStream,
     ),
 ) {
     @JvmInline
-    value class MapDependency<EventT>(
+    value class DependencyBundle<EventT>(
         val sourceEventStream: EventStreamImpl<EventT>,
     )
 
     @JvmInline
-    value class MapSubscription<EventT>(
+    value class SubscriptionBundle<EventT>(
         val sourceEventStreamSubscription: Subscription<EventT>,
     )
 
-    override fun subscribeToDependency(
+    override fun subscribeToDependencies(
         rewiringContext: Transaction.RewiringContext,
-        comboDependency: MapDependency<EventT>,
-    ): MapSubscription<EventT> = MapSubscription(
-        sourceEventStreamSubscription = comboDependency.sourceEventStream.subscribe(
+        dependencyBundle: DependencyBundle<EventT>,
+    ): SubscriptionBundle<EventT> = SubscriptionBundle(
+        sourceEventStreamSubscription = dependencyBundle.sourceEventStream.subscribe(
             rewiringContext = rewiringContext,
             subscriber = object : Subscriber<EventT>() {
                 override fun handleEvent(
@@ -45,10 +45,10 @@ internal class MapEventStreamImpl<EventT, TransformedEventT>(
         )
     )
 
-    override fun extractLinkedDependency(
+    override fun captureDependencies(
         rewiringContext: Transaction.RewiringContext,
-        comboSubscription: MapSubscription<EventT>,
-    ): MapDependency<EventT> = MapDependency(
-        sourceEventStream = comboSubscription.sourceEventStreamSubscription.linkedOrigin,
+        subscriptionBundle: SubscriptionBundle<EventT>,
+    ): DependencyBundle<EventT> = DependencyBundle(
+        sourceEventStream = subscriptionBundle.sourceEventStreamSubscription.linkedOrigin,
     )
 }

@@ -3,32 +3,13 @@ package dev.toolkt.reactive_v2.event_stream.impl
 import dev.toolkt.core.platform.PlatformNativeSet
 import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v2.Transaction
+import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl.ManagedSubscription
 
 internal abstract class EventStreamImpl<EventT> {
     internal class ManagedSubscription<ValueT>(
         initialOrigin: EventStreamImpl<ValueT>,
         override val subscriber: Subscriber<ValueT>,
     ) : Subscription<ValueT> {
-        companion object {
-            fun <ValueT> setup(
-                context: Transaction.RewiringContext,
-                initialOrigin: EventStreamImpl<ValueT>,
-                subscriber: Subscriber<ValueT>,
-            ): ManagedSubscription<ValueT> {
-                val managedSubscription = ManagedSubscription(
-                    initialOrigin = initialOrigin,
-                    subscriber = subscriber,
-                )
-
-                initialOrigin.addSubscription(
-                    context = context,
-                    subscription = managedSubscription,
-                )
-
-                return managedSubscription
-            }
-        }
-
         private var _linkedOrigin = initialOrigin
 
         fun relink(
@@ -74,16 +55,7 @@ internal abstract class EventStreamImpl<EventT> {
         subscriber = subscriber,
     )
 
-    internal fun subscribe(
-        rewiringContext: Transaction.RewiringContext,
-        subscriber: Subscriber<EventT>,
-    ): Subscription<EventT> = ManagedSubscription.setup(
-        context = rewiringContext,
-        initialOrigin = this,
-        subscriber = subscriber,
-    )
-
-    private fun addSubscription(
+    internal fun addSubscription(
         context: Transaction.RewiringContext,
         subscription: ManagedSubscription<EventT>,
     ) {
@@ -100,7 +72,7 @@ internal abstract class EventStreamImpl<EventT> {
         }
     }
 
-    private fun removeSubscription(
+    internal fun removeSubscription(
         context: Transaction.RewiringContext,
         subscription: ManagedSubscription<EventT>,
     ) {
@@ -136,4 +108,21 @@ internal abstract class EventStreamImpl<EventT> {
     abstract fun onLastSubscriberRemoved(
         rewiringContext: Transaction.RewiringContext,
     )
+}
+
+internal fun <EventT> EventStreamImpl<EventT>.subscribe(
+    rewiringContext: Transaction.RewiringContext,
+    subscriber: Subscriber<EventT>,
+): Subscription<EventT> {
+    val managedSubscription = ManagedSubscription(
+        initialOrigin = this,
+        subscriber = subscriber,
+    )
+
+    this.addSubscription(
+        context = rewiringContext,
+        subscription = managedSubscription,
+    )
+
+    return managedSubscription
 }

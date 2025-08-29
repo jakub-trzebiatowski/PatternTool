@@ -10,6 +10,7 @@ import dev.toolkt.reactive_v2.cell.impl.StatefulCellImpl
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.Subscriber
+import dev.toolkt.reactive_v2.event_stream.impl.subscribe
 import kotlin.jvm.JvmInline
 
 @JvmInline

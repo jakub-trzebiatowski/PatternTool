@@ -5,12 +5,15 @@ import kotlin.jvm.JvmInline
 
 internal abstract class AltStatelessEventStreamImpl<
         EventT,
-        ComboDependencyT,
-        ComboSubscriptionT,
+        DependencyBundleT,
+        SubscriptionBundleT,
         >(
-    initialDependency: ComboDependencyT,
+    initialDependency: DependencyBundleT,
 ) : ManagedEventStreamImpl<EventT>() {
-    sealed interface Mode<out ComboDependencyT, out ComboSubscriptionT>
+    sealed interface Mode<
+            out DependencyBundleT,
+            out SubscriptionBundleT,
+            >
 
     @JvmInline
     value class IdleMode<DependencyT>(
@@ -22,20 +25,20 @@ internal abstract class AltStatelessEventStreamImpl<
         val subscription: SubscriptionT,
     ) : Mode<Nothing, SubscriptionT>
 
-    private var currentMode: Mode<ComboDependencyT, ComboSubscriptionT> = IdleMode(
+    private var currentMode: Mode<DependencyBundleT, SubscriptionBundleT> = IdleMode(
         dependency = initialDependency,
     )
 
     final override fun resume(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        val currentMode = this@AltStatelessEventStreamImpl.currentMode as? IdleMode<ComboDependencyT>
+        val currentMode = this@AltStatelessEventStreamImpl.currentMode as? IdleMode<DependencyBundleT>
             ?: throw AssertionError("The stream is not in the idle mode")
 
         this.currentMode = LiveMode(
-            subscription = subscribeToDependency(
+            subscription = subscribeToDependencies(
                 rewiringContext = rewiringContext,
-                comboDependency = currentMode.dependency,
+                dependencyBundle = currentMode.dependency,
             ),
         )
     }
@@ -43,24 +46,24 @@ internal abstract class AltStatelessEventStreamImpl<
     final override fun pause(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        val currentMode = this@AltStatelessEventStreamImpl.currentMode as? LiveMode<ComboSubscriptionT>
+        val currentMode = this@AltStatelessEventStreamImpl.currentMode as? LiveMode<SubscriptionBundleT>
             ?: throw AssertionError("The stream is not in the live mode")
 
         this.currentMode = IdleMode(
-            dependency = extractLinkedDependency(
+            dependency = captureDependencies(
                 rewiringContext = rewiringContext,
-                comboSubscription = currentMode.subscription,
+                subscriptionBundle = currentMode.subscription,
             ),
         )
     }
 
-    abstract fun subscribeToDependency(
+    abstract fun subscribeToDependencies(
         rewiringContext: Transaction.RewiringContext,
-        comboDependency: ComboDependencyT,
-    ): ComboSubscriptionT
+        dependencyBundle: DependencyBundleT,
+    ): SubscriptionBundleT
 
-    abstract fun extractLinkedDependency(
+    abstract fun captureDependencies(
         rewiringContext: Transaction.RewiringContext,
-        comboSubscription: ComboSubscriptionT,
-    ): ComboDependencyT
+        subscriptionBundle: SubscriptionBundleT,
+    ): DependencyBundleT
 }
