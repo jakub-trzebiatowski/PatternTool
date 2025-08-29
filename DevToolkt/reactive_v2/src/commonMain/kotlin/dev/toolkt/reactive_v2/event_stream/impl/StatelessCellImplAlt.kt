@@ -11,12 +11,14 @@ internal abstract class StatelessCellImplAlt<
         >(
     initialDependencyBundle: DependencyBundleT,
 ) : CellImpl<ValueT>() {
-    sealed interface Mode<DependencyBundleT>
+    sealed interface Mode<DependencyBundleT, ValueT>
 
-    interface UpdateProcess<DependencyBundleT> {
+    interface UpdateProcess<DependencyBundleT, ValueT> {
         fun stopUpdating(
             rewiringContext: Transaction.RewiringContext,
         ): DependencyBundleT
+
+        fun computeValueActively(): ValueT
     }
 
     @JvmInline
@@ -25,16 +27,16 @@ internal abstract class StatelessCellImplAlt<
     )
 
     @JvmInline
-    value class InactiveMode<DependencyBundleT>(
+    value class InactiveMode<DependencyBundleT, ValueT>(
         val dependencyBundle: DependencyBundleT,
-    ) : Mode<DependencyBundleT>
+    ) : Mode<DependencyBundleT, ValueT>
 
     @JvmInline
-    value class ActiveMode<DependencyBundleT>(
-        val updateProcess: UpdateProcess<DependencyBundleT>,
-    ) : Mode<DependencyBundleT>
+    value class ActiveMode<DependencyBundleT, ValueT>(
+        val updateProcess: UpdateProcess<DependencyBundleT, ValueT>,
+    ) : Mode<DependencyBundleT, ValueT>
 
-    private var currentMode: Mode<DependencyBundleT> = InactiveMode(
+    private var currentMode: Mode<DependencyBundleT, ValueT> = InactiveMode(
         dependencyBundle = initialDependencyBundle,
     )
 
@@ -89,7 +91,14 @@ internal abstract class StatelessCellImplAlt<
     }
 
     final override fun sampleOldValue(): ValueT = when (val currentCachedValue = this.currentCachedValue) {
-        null -> computeValue()
+        null -> when (val currentMode = currentMode) {
+            is ActiveMode<DependencyBundleT, ValueT> -> currentMode.updateProcess.computeValueActively()
+
+            is InactiveMode<DependencyBundleT, ValueT> -> computeValuePassively(
+                dependencyBundle = currentMode.dependencyBundle,
+            )
+        }
+
         else -> currentCachedValue.value
     }
 
@@ -149,10 +158,18 @@ internal abstract class StatelessCellImplAlt<
         currentCachedValue = null
     }
 
+    private fun computeValue(): ValueT = when (val currentMode = currentMode) {
+        is ActiveMode<DependencyBundleT, ValueT> -> currentMode.updateProcess.computeValueActively()
+
+        is InactiveMode<DependencyBundleT, ValueT> -> computeValuePassively(
+            dependencyBundle = currentMode.dependencyBundle,
+        )
+    }
+
     private fun activate(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        val currentMode = this@StatelessCellImplAlt.currentMode as? InactiveMode<DependencyBundleT>
+        val currentMode = this@StatelessCellImplAlt.currentMode as? InactiveMode<DependencyBundleT, ValueT>
             ?: throw AssertionError("The cell is not inactive")
 
         this.currentMode = ActiveMode(
@@ -166,7 +183,7 @@ internal abstract class StatelessCellImplAlt<
     private fun deactivate(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        val currentMode = this@StatelessCellImplAlt.currentMode as? ActiveMode<DependencyBundleT>
+        val currentMode = this@StatelessCellImplAlt.currentMode as? ActiveMode<DependencyBundleT, ValueT>
             ?: throw AssertionError("The cell is not active")
 
         this.currentMode = InactiveMode(
@@ -176,13 +193,12 @@ internal abstract class StatelessCellImplAlt<
         )
     }
 
-    /**
-     * Compute the cell's current (old) value.
-     */
-    protected abstract fun computeValue(): ValueT
+    protected abstract fun computeValuePassively(
+        dependencyBundle: DependencyBundleT,
+    ): ValueT
 
     abstract fun startUpdateProcess(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundleT,
-    ): UpdateProcess<DependencyBundleT>
+    ): UpdateProcess<DependencyBundleT, ValueT>
 }

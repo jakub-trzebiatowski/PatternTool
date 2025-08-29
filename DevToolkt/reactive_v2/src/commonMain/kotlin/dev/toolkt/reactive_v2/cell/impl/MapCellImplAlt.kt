@@ -24,39 +24,46 @@ internal class MapCellImplAlt<ValueT, TransformedValueT>(
     override val newValues: EventStreamImpl<TransformedValueT>
         get() = TODO()
 
-    override fun computeValue(): TransformedValueT = transform(
-        TODO()
+    override fun computeValuePassively(
+        dependencyBundle: DependencyBundle<ValueT>,
+    ): TransformedValueT = transform(
+        dependencyBundle.sourceCell.sampleOldValue(),
     )
 
     override fun startUpdateProcess(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundle<ValueT>,
-    ): UpdateProcess<DependencyBundle<ValueT>> = object : UpdateProcess<DependencyBundle<ValueT>> {
-        private val sourceCellObservation = dependencyBundle.sourceCell.observe(
-            rewiringContext = rewiringContext,
-            observer = object : Observer<ValueT>() {
-                override fun handleUpdate(
-                    propagationContext: Transaction.PropagationContext,
-                    newValue: ValueT,
-                ) {
-                    updateValue(
-                        propagationContext = propagationContext,
-                        newValue = transform(newValue),
-                    )
-                }
-            },
-        )
-
-        override fun stopUpdating(
-            rewiringContext: Transaction.RewiringContext,
-        ): DependencyBundle<ValueT> {
-            val sourceCell = sourceCellObservation.unobserve(
+    ): UpdateProcess<DependencyBundle<ValueT>, TransformedValueT> =
+        object : UpdateProcess<DependencyBundle<ValueT>, TransformedValueT> {
+            private val sourceCellObservation = dependencyBundle.sourceCell.observe(
                 rewiringContext = rewiringContext,
+                observer = object : Observer<ValueT>() {
+                    override fun handleUpdate(
+                        propagationContext: Transaction.PropagationContext,
+                        newValue: ValueT,
+                    ) {
+                        updateValue(
+                            propagationContext = propagationContext,
+                            newValue = transform(newValue),
+                        )
+                    }
+                },
             )
 
-            return DependencyBundle(
-                sourceCell = sourceCell,
+            override fun stopUpdating(
+                rewiringContext: Transaction.RewiringContext,
+            ): DependencyBundle<ValueT> {
+                val sourceCell = sourceCellObservation.unobserve(
+                    rewiringContext = rewiringContext,
+                )
+
+                return DependencyBundle(
+                    sourceCell = sourceCell,
+                )
+            }
+
+            override fun computeValueActively(): TransformedValueT = transform(
+                sourceCellObservation.linkedOrigin.sampleOldValue(),
             )
         }
-    }
 }
