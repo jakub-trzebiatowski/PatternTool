@@ -6,64 +6,56 @@ import kotlin.jvm.JvmInline
 internal abstract class StatelessEventStreamImplAlt<
         EventT,
         DependencyBundleT,
-        SubscriptionBundleT,
         >(
-    initialDependency: DependencyBundleT,
+    initialDependencyBundle: DependencyBundleT,
 ) : EventStreamImpl<EventT>() {
-    sealed interface Mode<
-            out DependencyBundleT,
-            out SubscriptionBundleT,
-            >
+    sealed interface Mode<DependencyBundleT>
+
+    interface NotificationProcess<DependencyBundleT> {
+        fun pause(): DependencyBundleT
+    }
 
     @JvmInline
-    value class IdleMode<DependencyT>(
-        val dependency: DependencyT,
-    ) : Mode<DependencyT, Nothing>
+    value class PausedMode<DependencyBundleT>(
+        val dependencyBundle: DependencyBundleT,
+    ) : Mode<DependencyBundleT>
 
     @JvmInline
-    value class LiveMode<SubscriptionT>(
-        val subscription: SubscriptionT,
-    ) : Mode<Nothing, SubscriptionT>
+    value class ResumedMode<DependencyBundleT>(
+        val notificationProcess: NotificationProcess<DependencyBundleT>,
+    ) : Mode<DependencyBundleT>
 
-    private var currentMode: Mode<DependencyBundleT, SubscriptionBundleT> = IdleMode(
-        dependency = initialDependency,
+    private var currentMode: Mode<DependencyBundleT> = PausedMode(
+        dependencyBundle = initialDependencyBundle,
     )
 
     final override fun onFirstSubscriberAdded(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        val currentMode = this@StatelessEventStreamImplAlt.currentMode as? IdleMode<DependencyBundleT>
-            ?: throw AssertionError("The stream is not in the idle mode")
+        val currentMode = this@StatelessEventStreamImplAlt.currentMode as? PausedMode<DependencyBundleT>
+            ?: throw AssertionError("The stream is not paused")
 
-        this.currentMode = LiveMode(
-            subscription = subscribeToDependencies(
+        this.currentMode = ResumedMode(
+            resume(
                 rewiringContext = rewiringContext,
-                dependencyBundle = currentMode.dependency,
-            ),
+                dependencyBundle = currentMode.dependencyBundle,
+            )
         )
     }
 
     final override fun onLastSubscriberRemoved(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        val currentMode = this@StatelessEventStreamImplAlt.currentMode as? LiveMode<SubscriptionBundleT>
-            ?: throw AssertionError("The stream is not in the live mode")
+        val currentMode = this@StatelessEventStreamImplAlt.currentMode as? ResumedMode<DependencyBundleT>
+            ?: throw AssertionError("The stream is not resumed")
 
-        this.currentMode = IdleMode(
-            dependency = captureDependencies(
-                rewiringContext = rewiringContext,
-                subscriptionBundle = currentMode.subscription,
-            ),
+        this.currentMode = PausedMode(
+            dependencyBundle = currentMode.notificationProcess.pause(),
         )
     }
 
-    abstract fun subscribeToDependencies(
+    abstract fun resume(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundleT,
-    ): SubscriptionBundleT
-
-    abstract fun captureDependencies(
-        rewiringContext: Transaction.RewiringContext,
-        subscriptionBundle: SubscriptionBundleT,
-    ): DependencyBundleT
+    ): NotificationProcess<DependencyBundleT>
 }

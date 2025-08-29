@@ -2,7 +2,6 @@ package dev.toolkt.reactive_v2.event_stream.impl
 
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.impl.CellImpl
-import dev.toolkt.reactive_v2.cell.impl.Observation
 import dev.toolkt.reactive_v2.cell.impl.Observer
 import dev.toolkt.reactive_v2.event_stream.EventStream
 import kotlin.jvm.JvmInline
@@ -12,7 +11,6 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
 ) : StatelessEventStreamImplAlt<
         /* EventT = */ EventT,
         /* DependencyBundleT = */ DivertEventStreamImplAlt.DependencyBundle<EventT>,
-        /* SubscriptionBundleT = */ DivertEventStreamImplAlt.SubscriptionBundle<EventT>,
         >(
     DependencyBundle(
         outerCell = outerCell,
@@ -23,18 +21,13 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
         val outerCell: CellImpl<EventStream<EventT>>,
     )
 
-    @JvmInline
-    value class SubscriptionBundle<EventT>(
-        val outerCellObservation: Observation<EventStream<EventT>>,
-    )
-
-    override fun subscribeToDependencies(
+    override fun resume(
         rewiringContext: Transaction.RewiringContext,
-        dependencyBundle: DivertEventStreamImplAlt.DependencyBundle<EventT>,
-    ): DivertEventStreamImplAlt.SubscriptionBundle<EventT> = DivertEventStreamImplAlt.SubscriptionBundle(
-        dependencyBundle.outerCell.observe(
+        dependencyBundle: DependencyBundle<EventT>,
+    ): NotificationProcess<DependencyBundle<EventT>> = object : NotificationProcess<DependencyBundle<EventT>> {
+        private val outerCellObservation = dependencyBundle.outerCell.observe(
             rewiringContext = rewiringContext,
-            object : Observer<EventStream<EventT>>() {
+            observer = object : Observer<EventStream<EventT>>() {
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
                     newValue: EventStream<EventT>,
@@ -43,12 +36,9 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
                 }
             },
         )
-    )
 
-    override fun captureDependencies(
-        rewiringContext: Transaction.RewiringContext,
-        subscriptionBundle: DivertEventStreamImplAlt.SubscriptionBundle<EventT>,
-    ): DivertEventStreamImplAlt.DependencyBundle<EventT> = DivertEventStreamImplAlt.DependencyBundle<EventT>(
-        outerCell = subscriptionBundle.outerCellObservation.linkedOrigin,
-    )
+        override fun pause(): DependencyBundle<EventT> = DependencyBundle(
+            outerCell = outerCellObservation.linkedOrigin,
+        )
+    }
 }

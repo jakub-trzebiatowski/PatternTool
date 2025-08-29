@@ -9,9 +9,8 @@ internal class MapEventStreamImplAlt<EventT, TransformedEventT>(
 ) : StatelessEventStreamImplAlt<
         /* EventT = */ TransformedEventT,
         /* DependencyBundleT = */ MapEventStreamImplAlt.DependencyBundle<EventT>,
-        /* SubscriptionBundleT = */ MapEventStreamImplAlt.SubscriptionBundle<EventT>,
         >(
-    initialDependency = DependencyBundle(
+    initialDependencyBundle = DependencyBundle(
         sourceEventStream = sourceEventStream,
     ),
 ) {
@@ -20,16 +19,11 @@ internal class MapEventStreamImplAlt<EventT, TransformedEventT>(
         val sourceEventStream: EventStreamImpl<EventT>,
     )
 
-    @JvmInline
-    value class SubscriptionBundle<EventT>(
-        val sourceEventStreamSubscription: Subscription<EventT>,
-    )
-
-    override fun subscribeToDependencies(
+    override fun resume(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundle<EventT>,
-    ): SubscriptionBundle<EventT> = SubscriptionBundle(
-        sourceEventStreamSubscription = dependencyBundle.sourceEventStream.subscribe(
+    ): NotificationProcess<DependencyBundle<EventT>> = object : NotificationProcess<DependencyBundle<EventT>> {
+        private val sourceEventStreamSubscription = dependencyBundle.sourceEventStream.subscribe(
             rewiringContext = rewiringContext,
             subscriber = object : Subscriber<EventT>() {
                 override fun handleEvent(
@@ -43,12 +37,9 @@ internal class MapEventStreamImplAlt<EventT, TransformedEventT>(
                 }
             },
         )
-    )
 
-    override fun captureDependencies(
-        rewiringContext: Transaction.RewiringContext,
-        subscriptionBundle: SubscriptionBundle<EventT>,
-    ): DependencyBundle<EventT> = DependencyBundle(
-        sourceEventStream = subscriptionBundle.sourceEventStreamSubscription.linkedOrigin,
-    )
+        override fun pause(): MapEventStreamImplAlt.DependencyBundle<EventT> = DependencyBundle(
+            sourceEventStream = sourceEventStreamSubscription.linkedOrigin,
+        )
+    }
 }
