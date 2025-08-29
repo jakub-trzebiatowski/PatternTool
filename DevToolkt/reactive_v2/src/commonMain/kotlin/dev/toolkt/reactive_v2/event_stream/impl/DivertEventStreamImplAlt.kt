@@ -21,7 +21,7 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
         val outerCell: CellImpl<EventStream<EventT>>,
     )
 
-    override fun startNotificationProcess(
+    override fun startNotifying(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundle<EventT>,
     ): NotificationProcess<DependencyBundle<EventT>> = object : NotificationProcess<DependencyBundle<EventT>> {

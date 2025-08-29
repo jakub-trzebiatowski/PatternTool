@@ -19,7 +19,7 @@ internal class MapEventStreamImplAlt<EventT, TransformedEventT>(
         val sourceEventStream: EventStreamImpl<EventT>,
     )
 
-    override fun startNotificationProcess(
+    override fun startNotifying(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundle<EventT>,
     ): NotificationProcess<DependencyBundle<EventT>> = object : NotificationProcess<DependencyBundle<EventT>> {

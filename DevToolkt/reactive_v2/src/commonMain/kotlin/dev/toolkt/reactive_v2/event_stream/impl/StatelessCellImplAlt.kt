@@ -173,7 +173,7 @@ internal abstract class StatelessCellImplAlt<
             ?: throw AssertionError("The cell is not inactive")
 
         this.currentMode = ActiveMode(
-            startUpdateProcess(
+            startUpdating(
                 rewiringContext = rewiringContext,
                 dependencyBundle = currentMode.dependencyBundle,
             )
@@ -197,7 +197,7 @@ internal abstract class StatelessCellImplAlt<
         dependencyBundle: DependencyBundleT,
     ): ValueT
 
-    abstract fun startUpdateProcess(
+    abstract fun startUpdating(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundleT,
     ): UpdateProcess<DependencyBundleT, ValueT>

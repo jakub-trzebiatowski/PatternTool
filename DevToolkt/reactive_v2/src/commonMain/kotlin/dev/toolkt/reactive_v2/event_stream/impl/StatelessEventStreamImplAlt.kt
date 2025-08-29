@@ -38,7 +38,7 @@ internal abstract class StatelessEventStreamImplAlt<
             ?: throw AssertionError("The stream is not paused")
 
         this.currentMode = ResumedMode(
-            startNotificationProcess(
+            startNotifying(
                 rewiringContext = rewiringContext,
                 dependencyBundle = currentMode.dependencyBundle,
             ),
@@ -58,7 +58,7 @@ internal abstract class StatelessEventStreamImplAlt<
         )
     }
 
-    abstract fun startNotificationProcess(
+    abstract fun startNotifying(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundleT,
     ): NotificationProcess<DependencyBundleT>

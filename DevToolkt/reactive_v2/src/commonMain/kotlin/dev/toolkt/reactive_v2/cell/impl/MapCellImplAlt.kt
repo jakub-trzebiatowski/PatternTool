@@ -30,7 +30,7 @@ internal class MapCellImplAlt<ValueT, TransformedValueT>(
         dependencyBundle.sourceCell.sampleOldValue(),
     )
 
-    override fun startUpdateProcess(
+    override fun startUpdating(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundle<ValueT>,
     ): UpdateProcess<DependencyBundle<ValueT>, TransformedValueT> =
