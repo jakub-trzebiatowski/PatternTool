@@ -14,13 +14,13 @@ internal abstract class StatelessCellImplAlt<
     sealed interface Mode<DependencyBundleT, ValueT>
 
     interface UpdateProcess<DependencyBundleT, ValueT> {
+        fun getFreshDependencyBundle(): DependencyBundleT
+
         fun stopUpdating(
             rewiringContext: Transaction.RewiringContext,
         ): DependencyBundleT
 
         fun computeValueActively(): ValueT
-
-        fun getNewValuesActively(): EventStreamImpl<ValueT>
     }
 
     @JvmInline
@@ -45,9 +45,6 @@ internal abstract class StatelessCellImplAlt<
     private var pinCount = 0
 
     private var currentCachedValue: CachedValue<ValueT>? = null
-
-    final override val newValues: EventStreamImpl<ValueT>
-        get() = super.newValues
 
     final override fun pin(
         rewiringContext: Transaction.RewiringContext,
@@ -96,13 +93,7 @@ internal abstract class StatelessCellImplAlt<
     }
 
     final override fun sampleOldValue(): ValueT = when (val currentCachedValue = this.currentCachedValue) {
-        null -> when (val currentMode = currentMode) {
-            is ActiveMode<DependencyBundleT, ValueT> -> currentMode.updateProcess.computeValueActively()
-
-            is InactiveMode<DependencyBundleT, ValueT> -> computeValuePassively(
-                dependencyBundle = currentMode.dependencyBundle,
-            )
-        }
+        null -> computeValue()
 
         else -> currentCachedValue.value
     }
@@ -163,7 +154,7 @@ internal abstract class StatelessCellImplAlt<
         currentCachedValue = null
     }
 
-    private fun computeValue(): ValueT = when (val currentMode = currentMode) {
+    private fun computeValue(): ValueT = when (val currentMode = this.currentMode) {
         is ActiveMode<DependencyBundleT, ValueT> -> currentMode.updateProcess.computeValueActively()
 
         is InactiveMode<DependencyBundleT, ValueT> -> computeValuePassively(
@@ -198,13 +189,15 @@ internal abstract class StatelessCellImplAlt<
         )
     }
 
+    protected fun getFreshDependencyBundle(): DependencyBundleT = when (val currentMode = this.currentMode) {
+        is InactiveMode<DependencyBundleT, ValueT> -> currentMode.dependencyBundle
+
+        is ActiveMode<DependencyBundleT, ValueT> -> currentMode.updateProcess.getFreshDependencyBundle()
+    }
+
     protected abstract fun computeValuePassively(
         dependencyBundle: DependencyBundleT,
     ): ValueT
-
-    protected abstract fun getNewValuesPassively(
-        dependencyBundle: DependencyBundleT,
-    ): EventStreamImpl<ValueT>
 
     protected abstract fun startUpdating(
         rewiringContext: Transaction.RewiringContext,

@@ -28,12 +28,6 @@ internal class MapCellImplAlt<ValueT, TransformedValueT>(
         dependencyBundle.sourceCell.sampleOldValue(),
     )
 
-    override fun getNewValuesPassively(
-        dependencyBundle: DependencyBundle<ValueT>,
-    ): EventStreamImpl<TransformedValueT> = getNewValues(
-        sourceCell = dependencyBundle.sourceCell,
-    )
-
     override fun startUpdating(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundle<ValueT>,
@@ -54,6 +48,10 @@ internal class MapCellImplAlt<ValueT, TransformedValueT>(
                 },
             )
 
+            override fun getFreshDependencyBundle(): DependencyBundle<ValueT> = DependencyBundle(
+                sourceCell = sourceCellObservation.linkedOrigin,
+            )
+
             override fun stopUpdating(
                 rewiringContext: Transaction.RewiringContext,
             ): DependencyBundle<ValueT> {
@@ -69,16 +67,11 @@ internal class MapCellImplAlt<ValueT, TransformedValueT>(
             override fun computeValueActively(): TransformedValueT = transform(
                 sourceCellObservation.linkedOrigin.sampleOldValue(),
             )
-
-            override fun getNewValuesActively(): EventStreamImpl<TransformedValueT> = getNewValues(
-                sourceCell = sourceCellObservation.linkedOrigin,
-            )
         }
 
-    private fun getNewValues(
-        sourceCell: CellImpl<ValueT>,
-    ): EventStreamImpl<TransformedValueT> = MapEventStreamImplAlt(
-        sourceEventStream = sourceCell.newValues,
-        transform = transform,
-    )
+    override val newValues: EventStreamImpl<TransformedValueT>
+        get() = MapEventStreamImplAlt(
+            sourceEventStream = getFreshDependencyBundle().sourceCell.newValues,
+            transform = transform,
+        )
 }

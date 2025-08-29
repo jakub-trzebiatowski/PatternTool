@@ -3,7 +3,7 @@ package dev.toolkt.reactive_v2.cell.impl
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Cell
 
-internal class AltSwitchCellImpl<ValueT> private constructor(
+internal class SwitchCellImplAlt0<ValueT> private constructor(
     outerCell: CellImpl<Cell<ValueT>>,
 ) : StatelessCellBaseImpl<ValueT>() {
     private val outerCellObservation = outerCell.bindObserver(

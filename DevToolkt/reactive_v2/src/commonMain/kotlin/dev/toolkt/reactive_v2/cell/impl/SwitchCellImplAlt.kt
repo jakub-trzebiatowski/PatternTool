@@ -2,7 +2,6 @@ package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Cell
-import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessCellImplAlt
 import kotlin.jvm.JvmInline
 
@@ -26,12 +25,6 @@ internal class SwitchCellImplAlt<ValueT>(
     ): ValueT = getInnerCellPassively(
         dependencyBundle = dependencyBundle,
     ).sampleOldValue()
-
-    override fun getNewValuesPassively(
-        dependencyBundle: DependencyBundle<ValueT>,
-    ): EventStreamImpl<ValueT> = getInnerCellPassively(
-        dependencyBundle = dependencyBundle,
-    ).newValues
 
     override fun startUpdating(
         rewiringContext: Transaction.RewiringContext,
@@ -72,6 +65,10 @@ internal class SwitchCellImplAlt<ValueT>(
             ),
         )
 
+        override fun getFreshDependencyBundle(): DependencyBundle<ValueT> = DependencyBundle(
+            outerCell = outerCellObservation.linkedOrigin,
+        )
+
         override fun stopUpdating(
             rewiringContext: Transaction.RewiringContext,
         ): DependencyBundle<ValueT> {
@@ -85,8 +82,6 @@ internal class SwitchCellImplAlt<ValueT>(
         }
 
         override fun computeValueActively(): ValueT = getInnerCellActively().sampleOldValue()
-
-        override fun getNewValuesActively(): EventStreamImpl<ValueT> = getInnerCellActively().newValues
 
         private fun getInnerCellActively(): CellImpl<ValueT> = innerCellObservation.linkedOrigin
 
