@@ -12,7 +12,9 @@ internal abstract class StatelessEventStreamImplAlt<
     sealed interface Mode<DependencyBundleT>
 
     interface NotificationProcess<DependencyBundleT> {
-        fun stop(): DependencyBundleT
+        fun stopNotifying(
+            rewiringContext: Transaction.RewiringContext,
+        ): DependencyBundleT
     }
 
     @JvmInline
@@ -39,7 +41,7 @@ internal abstract class StatelessEventStreamImplAlt<
             startNotificationProcess(
                 rewiringContext = rewiringContext,
                 dependencyBundle = currentMode.dependencyBundle,
-            )
+            ),
         )
     }
 
@@ -50,7 +52,9 @@ internal abstract class StatelessEventStreamImplAlt<
             ?: throw AssertionError("The stream is not resumed")
 
         this.currentMode = PausedMode(
-            dependencyBundle = currentMode.notificationProcess.stop(),
+            dependencyBundle = currentMode.notificationProcess.stopNotifying(
+                rewiringContext = rewiringContext,
+            ),
         )
     }
 

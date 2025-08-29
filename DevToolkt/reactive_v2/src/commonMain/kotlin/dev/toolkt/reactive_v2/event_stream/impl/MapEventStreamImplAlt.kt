@@ -38,8 +38,16 @@ internal class MapEventStreamImplAlt<EventT, TransformedEventT>(
             },
         )
 
-        override fun stop(): MapEventStreamImplAlt.DependencyBundle<EventT> = DependencyBundle(
-            sourceEventStream = sourceEventStreamSubscription.linkedOrigin,
-        )
+        override fun stopNotifying(
+            rewiringContext: Transaction.RewiringContext,
+        ): MapEventStreamImplAlt.DependencyBundle<EventT> {
+            val sourceEventStream = sourceEventStreamSubscription.unsubscribe(
+                rewiringContext = rewiringContext,
+            )
+
+            return DependencyBundle(
+                sourceEventStream = sourceEventStream,
+            )
+        }
     }
 }

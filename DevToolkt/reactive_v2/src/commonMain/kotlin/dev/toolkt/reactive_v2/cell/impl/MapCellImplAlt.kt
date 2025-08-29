@@ -1,0 +1,62 @@
+package dev.toolkt.reactive_v2.cell.impl
+
+import dev.toolkt.reactive_v2.Transaction
+import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
+import dev.toolkt.reactive_v2.event_stream.impl.StatelessCellImplAlt
+import kotlin.jvm.JvmInline
+
+internal class MapCellImplAlt<ValueT, TransformedValueT>(
+    sourceCell: CellImpl<ValueT>,
+    private val transform: (ValueT) -> TransformedValueT,
+) : StatelessCellImplAlt<
+        TransformedValueT,
+        MapCellImplAlt.DependencyBundle<ValueT>,
+        >(
+    initialDependencyBundle = DependencyBundle(
+        sourceCell,
+    )
+) {
+    @JvmInline
+    value class DependencyBundle<ValueT>(
+        val sourceCell: CellImpl<ValueT>,
+    )
+
+    override val newValues: EventStreamImpl<TransformedValueT>
+        get() = TODO()
+
+    override fun computeValue(): TransformedValueT = transform(
+        TODO()
+    )
+
+    override fun startUpdateProcess(
+        rewiringContext: Transaction.RewiringContext,
+        dependencyBundle: DependencyBundle<ValueT>,
+    ): UpdateProcess<DependencyBundle<ValueT>> = object : UpdateProcess<DependencyBundle<ValueT>> {
+        private val sourceCellObservation = dependencyBundle.sourceCell.observe(
+            rewiringContext = rewiringContext,
+            observer = object : Observer<ValueT>() {
+                override fun handleUpdate(
+                    propagationContext: Transaction.PropagationContext,
+                    newValue: ValueT,
+                ) {
+                    updateValue(
+                        propagationContext = propagationContext,
+                        newValue = transform(newValue),
+                    )
+                }
+            },
+        )
+
+        override fun stopUpdating(
+            rewiringContext: Transaction.RewiringContext,
+        ): DependencyBundle<ValueT> {
+            val sourceCell = sourceCellObservation.unobserve(
+                rewiringContext = rewiringContext,
+            )
+
+            return DependencyBundle(
+                sourceCell = sourceCell,
+            )
+        }
+    }
+}

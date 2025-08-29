@@ -45,25 +45,25 @@ internal abstract class StatelessCellBaseImpl<ValueT>() : CellImpl<ValueT>() {
     }
 
     final override fun onFirstObserverAdded(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
         if (pinCount == 0) {
             // If the cell is not currently pinned, we have to activate if we got the first
             // observer
             activate(
-                rewiringContext = context,
+                rewiringContext = rewiringContext,
             )
         }
     }
 
     final override fun onLastObserverRemoved(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
         if (pinCount == 0) {
             // If the cell is not currently pinned, we have to deactivate if we
             // lost the last observer
             deactivate(
-                rewiringContext = context,
+                rewiringContext = rewiringContext,
             )
         }
     }
@@ -75,7 +75,7 @@ internal abstract class StatelessCellBaseImpl<ValueT>() : CellImpl<ValueT>() {
 
         if (pinCount == 1) {
             initCache(
-                context = rewiringContext,
+                rewiringContext = rewiringContext,
             )
         }
 
@@ -89,7 +89,7 @@ internal abstract class StatelessCellBaseImpl<ValueT>() : CellImpl<ValueT>() {
             private var wasUnpinned = false
 
             override fun unpin(
-                context: Transaction.RewiringContext,
+                rewiringContext: Transaction.RewiringContext,
             ) {
                 if (wasUnpinned) {
                     throw IllegalStateException("The pin has already been unpinned")
@@ -99,13 +99,13 @@ internal abstract class StatelessCellBaseImpl<ValueT>() : CellImpl<ValueT>() {
 
                 if (observerCount == 0) {
                     deactivate(
-                        rewiringContext = context,
+                        rewiringContext = rewiringContext,
                     )
                 }
 
                 if (pinCount == 0) {
                     dropCache(
-                        context = context,
+                        rewiringContext = rewiringContext,
                     )
                 }
 
@@ -115,7 +115,7 @@ internal abstract class StatelessCellBaseImpl<ValueT>() : CellImpl<ValueT>() {
     }
 
     private fun initCache(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
         currentCachedValue = CachedValue(
             value = computeValue(),
@@ -123,7 +123,7 @@ internal abstract class StatelessCellBaseImpl<ValueT>() : CellImpl<ValueT>() {
     }
 
     private fun dropCache(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
         currentCachedValue = null
     }

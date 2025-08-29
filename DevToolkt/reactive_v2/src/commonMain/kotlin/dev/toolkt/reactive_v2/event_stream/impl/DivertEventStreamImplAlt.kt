@@ -40,6 +40,7 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
                         )
 
                         innerEventStreamSubscription = subscribeToInnerEventStream(
+                            rewiringContext = rewiringContext,
                             innerEventStream = newInnerEventStream.impl,
                         )
                     }
@@ -48,10 +49,12 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
         )
 
         private var innerEventStreamSubscription = subscribeToInnerEventStream(
+            rewiringContext = rewiringContext,
             innerEventStream = dependencyBundle.outerCell.sampleOldValue().impl,
         )
 
         private fun subscribeToInnerEventStream(
+            rewiringContext: Transaction.RewiringContext,
             innerEventStream: EventStreamImpl<EventT>,
         ): Subscription<EventT> = innerEventStream.subscribe(
             rewiringContext = rewiringContext,
@@ -68,8 +71,16 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
             },
         )
 
-        override fun stop(): DependencyBundle<EventT> = DependencyBundle(
-            outerCell = outerCellObservation.linkedOrigin,
-        )
+        override fun stopNotifying(
+            rewiringContext: Transaction.RewiringContext,
+        ): DependencyBundle<EventT> {
+            val outerCell = outerCellObservation.unobserve(
+                rewiringContext = rewiringContext,
+            )
+
+            return DependencyBundle(
+                outerCell = outerCell,
+            )
+        }
     }
 }

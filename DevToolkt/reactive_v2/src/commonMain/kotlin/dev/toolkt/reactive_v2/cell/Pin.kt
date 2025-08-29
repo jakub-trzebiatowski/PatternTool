@@ -6,6 +6,6 @@ import dev.toolkt.reactive_v2.Transaction
 internal interface Pin {
     @RewiringOperation
     fun unpin(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     )
 }

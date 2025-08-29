@@ -78,7 +78,7 @@ internal abstract class CellImpl<ValueT> {
 
         if (observations.size == 1) {
             onFirstObserverAdded(
-                context = context,
+                rewiringContext = context,
             )
         }
     }
@@ -96,7 +96,7 @@ internal abstract class CellImpl<ValueT> {
 
         if (observations.size == 0) {
             onLastObserverRemoved(
-                context = context,
+                rewiringContext = context,
             )
         }
     }
@@ -118,7 +118,7 @@ internal abstract class CellImpl<ValueT> {
      * Called after the first observer is added to this cell.
      */
     open fun onFirstObserverAdded(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
     }
 
@@ -126,7 +126,7 @@ internal abstract class CellImpl<ValueT> {
      * Called after the last observer is removed from this cell.
      */
     open fun onLastObserverRemoved(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
     }
 

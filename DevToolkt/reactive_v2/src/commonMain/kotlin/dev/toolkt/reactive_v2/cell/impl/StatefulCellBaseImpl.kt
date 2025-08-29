@@ -25,12 +25,12 @@ internal abstract class StatefulCellBaseImpl<ValueT>(
     ): Nothing? = null
 
     final override fun onFirstObserverAdded(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
     }
 
     final override fun onLastObserverRemoved(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ) {
     }
 }
