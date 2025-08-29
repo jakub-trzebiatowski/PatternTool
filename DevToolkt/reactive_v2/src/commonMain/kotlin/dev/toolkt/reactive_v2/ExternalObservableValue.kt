@@ -1,7 +1,6 @@
 package dev.toolkt.reactive_v2
 
 import dev.toolkt.reactive_v2.cell.Cell
-import dev.toolkt.reactive_v2.event_stream.impl.UnmanagedExternalCellImpl
 
 /**
  * An external observable value that can be integrated with the reactive system.
@@ -27,7 +26,5 @@ interface ExternalObservableValue<ValueT> {
  */
 @PureOperation
 fun <ValueT> ExternalObservableValue<ValueT>.wrap(): Cell<ValueT> = Cell(
-    impl = UnmanagedExternalCellImpl.bind(
-        externalSource = this,
-    ),
+    impl = TODO(),
 )

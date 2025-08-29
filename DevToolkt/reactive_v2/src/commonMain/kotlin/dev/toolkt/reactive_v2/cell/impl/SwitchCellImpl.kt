@@ -4,7 +4,7 @@ import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Cell
 
 internal class SwitchCellImpl<ValueT> private constructor(
-    source: ManagedCellImpl<Cell<ValueT>>,
+    source: CellImpl<Cell<ValueT>>,
 ) : StatelessCellImpl<
         /* ValueT = */ ValueT,
         /* ModeT = */ SwitchCellImpl.Mode<ValueT>,

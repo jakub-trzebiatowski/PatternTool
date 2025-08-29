@@ -4,7 +4,7 @@ import dev.toolkt.reactive_v2.Transaction
 
 internal abstract class StatefulCellBaseImpl<ValueT>(
     initialValue: ValueT,
-) : ManagedCellImpl<ValueT>() {
+) : CellImpl<ValueT>() {
     private var _currentValue: ValueT = initialValue
 
     final override fun sampleOldValue(): ValueT {

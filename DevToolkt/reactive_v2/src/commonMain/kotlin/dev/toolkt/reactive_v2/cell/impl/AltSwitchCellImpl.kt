@@ -4,7 +4,7 @@ import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Cell
 
 internal class AltSwitchCellImpl<ValueT> private constructor(
-    outerCell: ManagedCellImpl<Cell<ValueT>>,
+    outerCell: CellImpl<Cell<ValueT>>,
 ) : StatelessCellBaseImpl<ValueT>() {
     private val outerCellObservation = outerCell.bindObserver(
         observer = object : Observer<Cell<ValueT>>() {
@@ -20,7 +20,7 @@ internal class AltSwitchCellImpl<ValueT> private constructor(
                 )
 
                 val innerCellObservation = ManagedObservation(
-                    initialOrigin = newInnerCell as ManagedCellImpl<ValueT>,
+                    initialOrigin = newInnerCell as CellImpl<ValueT>,
                     observer = innerCellObserver,
                 )
 
@@ -30,7 +30,7 @@ internal class AltSwitchCellImpl<ValueT> private constructor(
                     )
 
                     innerCellObservation.relink(
-                        newOrigin = newInnerCell as ManagedCellImpl<ValueT>,
+                        newOrigin = newInnerCell as CellImpl<ValueT>,
                     )
 
                     innerCellObservation.observe(

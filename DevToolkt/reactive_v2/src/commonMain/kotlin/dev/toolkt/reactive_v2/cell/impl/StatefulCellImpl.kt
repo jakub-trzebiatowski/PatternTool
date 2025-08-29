@@ -7,7 +7,7 @@ import dev.toolkt.reactive_v2.event_stream.impl.WeakSubscriber
 internal class StatefulCellImpl<ValueT> private constructor(
     initialValue: ValueT,
     takenValues: EventStreamImpl<ValueT>,
-) : ManagedCellImpl<ValueT>() {
+) : CellImpl<ValueT>() {
     companion object {
         fun <ValueT> construct(
             propagationContext: Transaction.PropagationContext,

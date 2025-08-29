@@ -6,7 +6,7 @@ internal interface Observation<ValueT> {
     val linkedOrigin: CellImpl<ValueT>
 
     fun relink(
-        newOrigin: ManagedCellImpl<ValueT>,
+        newOrigin: CellImpl<ValueT>,
     )
 
     fun observe(

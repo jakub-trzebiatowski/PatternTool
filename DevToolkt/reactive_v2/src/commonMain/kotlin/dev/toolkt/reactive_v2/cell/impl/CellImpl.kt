@@ -1,86 +1,136 @@
 package dev.toolkt.reactive_v2.cell.impl
 
+import dev.toolkt.core.platform.PlatformNativeSet
+import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Pin
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 
 internal abstract class CellImpl<ValueT> {
-    internal class ManagedObservation<ValueT>(
-        initialOrigin: ManagedCellImpl<ValueT>,
-        val observer: Observer<ValueT>,
-    ) : Observation<ValueT> {
-        companion object {
-            fun <ValueT> setup(
-                context: Transaction.RewiringContext,
-                initialOrigin: ManagedCellImpl<ValueT>,
-                observer: Observer<ValueT>,
-            ): ManagedObservation<ValueT> {
-                val managedObservation = ManagedObservation(
-                    initialOrigin = initialOrigin,
-                    observer = observer,
-                )
-
-                initialOrigin.addObservation(
-                    context = context,
-                    observation = managedObservation,
-                )
-
-                return managedObservation
-            }
-        }
-
-        private var _linkedOrigin: ManagedCellImpl<ValueT> = initialOrigin
-
-        override fun relink(
-            newOrigin: ManagedCellImpl<ValueT>,
-        ) {
-            _linkedOrigin = newOrigin
-        }
-
-        override val linkedOrigin: ManagedCellImpl<ValueT>
-            get() = _linkedOrigin
-
-        override fun observe(
-            rewiringContext: Transaction.RewiringContext,
-        ) {
-            linkedOrigin.addObservation(
-                context = rewiringContext,
-                observation = this,
-            )
-        }
-
-        override fun unobserve(
-            rewiringContext: Transaction.RewiringContext,
-        ): ManagedCellImpl<ValueT> {
-            val finalOrigin = linkedOrigin
-
-            finalOrigin.removeObservation(
-                context = rewiringContext,
-                observation = this,
-            )
-
-            return finalOrigin
-        }
+    /**
+     * Observers are delegates from the dependents that are interested in being
+     * notified when the value of this cell changes.
+     */
+    // FIXME: Store observations, so they can be relinked
+    // TODO: Move to `CellImpl` and add `onFirstObserverAdded` / `onLastObserverRemoved` hooks
+    private val observations: PlatformNativeSet<ManagedObservation<ValueT>> by lazy {
+        platformNativeSetOf()
     }
 
-    abstract fun sampleOldValue(): ValueT
-
-    abstract fun observe(
-        context: Transaction.RewiringContext,
-        observer: Observer<ValueT>,
-    ): Observation<ValueT>
-
-    abstract fun pin(
-        rewiringContext: Transaction.RewiringContext,
-    ): Pin?
+    internal val observerCount: Int
+        get() = observations.size
 
     fun bindObserver(
         observer: Observer<ValueT>,
     ): Observation<ValueT> = ManagedObservation(
         // TODO: Remove this cast (nuke CellImpl)?
-        initialOrigin = this as ManagedCellImpl<ValueT>,
+        initialOrigin = this,
         observer = observer,
     )
+
+    // TODO: Split to `observe` and `observeDirectly`, make `observeDirectly` protected, add `successor` abstract property (?)
+    fun observe(
+        context: Transaction.RewiringContext,
+        observer: Observer<ValueT>,
+    ): Observation<ValueT> = ManagedObservation.setup(
+        context = context,
+        initialOrigin = this,
+        observer = observer,
+    )
+
+    protected fun updateValue(
+        propagationContext: Transaction.PropagationContext,
+        newValue: ValueT,
+    ) {
+        storeNewValue(
+            propagationContext = propagationContext,
+            newValue = newValue,
+        )
+
+        notifyObservers(
+            propagationContext = propagationContext,
+            newValue = newValue,
+        )
+    }
+
+    private fun notifyObservers(
+        propagationContext: Transaction.PropagationContext,
+        newValue: ValueT,
+    ) {
+        observations.forEach { observation ->
+            observation.observer.handleUpdate(
+                propagationContext = propagationContext,
+                newValue = newValue,
+            )
+        }
+    }
+
+    // TODO: Make private
+    fun addObservation(
+        context: Transaction.RewiringContext,
+        observation: ManagedObservation<ValueT>,
+    ) {
+        val wasAdded = observations.add(observation)
+
+        if (!wasAdded) {
+            throw IllegalStateException("Observation is already added")
+        }
+
+        if (observations.size == 1) {
+            onFirstObserverAdded(
+                context = context,
+            )
+        }
+    }
+
+    // TODO: Make private
+    fun removeObservation(
+        context: Transaction.RewiringContext,
+        observation: ManagedObservation<ValueT>,
+    ) {
+        val wasRemoved = observations.remove(observation)
+
+        if (!wasRemoved) {
+            throw IllegalStateException("Unrecognized observation")
+        }
+
+        if (observations.size == 0) {
+            onLastObserverRemoved(
+                context = context,
+            )
+        }
+    }
+
+    /**
+     * Store the cell's new value. If the cell is not (currently) actively
+     * maintaining value storage, this method might do nothing.
+     */
+    abstract fun storeNewValue(
+        propagationContext: Transaction.PropagationContext,
+        newValue: ValueT,
+    )
+
+    abstract fun pin(
+        rewiringContext: Transaction.RewiringContext,
+    ): Pin?
+
+    /**
+     * Called after the first observer is added to this cell.
+     */
+    open fun onFirstObserverAdded(
+        context: Transaction.RewiringContext,
+    ) {
+    }
+
+    /**
+     * Called after the last observer is removed from this cell.
+     */
+    open fun onLastObserverRemoved(
+        context: Transaction.RewiringContext,
+    ) {
+    }
+
+    abstract fun sampleOldValue(): ValueT
 
     /**
      * An event stream that emits the updated (new) values of this cell whenever
@@ -91,7 +141,10 @@ internal abstract class CellImpl<ValueT> {
      * by the cell itself), but might result in a slightly higher memory usage
      * (as it keeps the original cell and its dependencies alive).
      */
-    abstract val updatedValues: EventStreamImpl<ValueT>
+    val updatedValues: EventStreamImpl<ValueT>
+        get() = UpdatedValuesEventStreamImpl(
+            source = this,
+        )
 
     /**
      * An event stream that emits the new (updated) values of this cell whenever
@@ -107,6 +160,6 @@ internal abstract class CellImpl<ValueT> {
      * compute its new value), this stream might be equivalent to the one
      * returned by [updatedValues].
      */
-    internal open val newValues: EventStreamImpl<ValueT>
+    open val newValues: EventStreamImpl<ValueT>
         get() = updatedValues
 }

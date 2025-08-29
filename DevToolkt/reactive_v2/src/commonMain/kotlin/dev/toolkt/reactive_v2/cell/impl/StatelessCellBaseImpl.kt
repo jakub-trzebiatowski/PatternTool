@@ -4,7 +4,7 @@ import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Pin
 import kotlin.jvm.JvmInline
 
-internal abstract class StatelessCellBaseImpl<ValueT>() : ManagedCellImpl<ValueT>() {
+internal abstract class StatelessCellBaseImpl<ValueT>() : CellImpl<ValueT>() {
     @JvmInline
     value class CachedValue<ValueT>(
         val value: ValueT,
