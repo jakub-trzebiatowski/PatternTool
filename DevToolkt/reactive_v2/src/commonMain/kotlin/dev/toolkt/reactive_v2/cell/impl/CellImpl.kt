@@ -30,10 +30,10 @@ internal abstract class CellImpl<ValueT> {
 
     // TODO: Split to `observe` and `observeDirectly`, make `observeDirectly` protected, add `successor` abstract property (?)
     fun observe(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
         observer: Observer<ValueT>,
     ): Observation<ValueT> = ManagedObservation.setup(
-        context = context,
+        context = rewiringContext,
         initialOrigin = this,
         observer = observer,
     )

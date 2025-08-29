@@ -2,7 +2,7 @@ package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
-import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImpl
+import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImplAlt
 
 internal class MapCellImpl<ValueT, TransformedValueT>(
     source: CellImpl<ValueT>,
@@ -23,7 +23,7 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
     )
 
     override val newValues: EventStreamImpl<TransformedValueT>
-        get() = MapEventStreamImpl(
+        get() = MapEventStreamImplAlt(
             sourceEventStream = sourceObservation.linkedOrigin.newValues,
             transform = transform,
         )

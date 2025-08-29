@@ -3,13 +3,13 @@ package dev.toolkt.reactive_v2.event_stream.impl
 import dev.toolkt.reactive_v2.Transaction
 import kotlin.jvm.JvmInline
 
-internal class MapEventStreamImpl<EventT, TransformedEventT>(
+internal class MapEventStreamImplAlt<EventT, TransformedEventT>(
     sourceEventStream: EventStreamImpl<EventT>,
     private val transform: (EventT) -> TransformedEventT,
-) : AltStatelessEventStreamImpl<
+) : StatelessEventStreamImplAlt<
         /* EventT = */ TransformedEventT,
-        /* DependencyBundleT = */ MapEventStreamImpl.DependencyBundle<EventT>,
-        /* SubscriptionBundleT = */ MapEventStreamImpl.SubscriptionBundle<EventT>,
+        /* DependencyBundleT = */ MapEventStreamImplAlt.DependencyBundle<EventT>,
+        /* SubscriptionBundleT = */ MapEventStreamImplAlt.SubscriptionBundle<EventT>,
         >(
     initialDependency = DependencyBundle(
         sourceEventStream = sourceEventStream,

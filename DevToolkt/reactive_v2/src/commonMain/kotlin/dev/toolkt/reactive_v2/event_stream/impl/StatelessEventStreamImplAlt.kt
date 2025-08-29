@@ -3,7 +3,7 @@ package dev.toolkt.reactive_v2.event_stream.impl
 import dev.toolkt.reactive_v2.Transaction
 import kotlin.jvm.JvmInline
 
-internal abstract class AltStatelessEventStreamImpl<
+internal abstract class StatelessEventStreamImplAlt<
         EventT,
         DependencyBundleT,
         SubscriptionBundleT,
@@ -32,7 +32,7 @@ internal abstract class AltStatelessEventStreamImpl<
     final override fun onFirstSubscriberAdded(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        val currentMode = this@AltStatelessEventStreamImpl.currentMode as? IdleMode<DependencyBundleT>
+        val currentMode = this@StatelessEventStreamImplAlt.currentMode as? IdleMode<DependencyBundleT>
             ?: throw AssertionError("The stream is not in the idle mode")
 
         this.currentMode = LiveMode(
@@ -46,7 +46,7 @@ internal abstract class AltStatelessEventStreamImpl<
     final override fun onLastSubscriberRemoved(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        val currentMode = this@AltStatelessEventStreamImpl.currentMode as? LiveMode<SubscriptionBundleT>
+        val currentMode = this@StatelessEventStreamImplAlt.currentMode as? LiveMode<SubscriptionBundleT>
             ?: throw AssertionError("The stream is not in the live mode")
 
         this.currentMode = IdleMode(

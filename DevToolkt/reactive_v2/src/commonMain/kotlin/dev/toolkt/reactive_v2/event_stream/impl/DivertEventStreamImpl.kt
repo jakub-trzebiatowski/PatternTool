@@ -54,7 +54,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
         previousState: IdleMode<EventT>,
     ): LiveMode<EventT> {
         val sourceHandle = previousState.source.observe(
-            context = context,
+            rewiringContext = context,
             observer = object : Observer<EventStream<EventT>>() {
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,

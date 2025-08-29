@@ -56,7 +56,7 @@ internal class UpdatedValuesEventStreamImpl<ValueT>(
         previousState: IdleMode<ValueT>,
     ): LiveMode<ValueT> = LiveMode(
         sourceObservation = previousState.source.observe(
-            context = context,
+            rewiringContext = context,
             observer = object : Observer<ValueT>() {
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,

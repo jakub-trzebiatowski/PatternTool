@@ -59,7 +59,7 @@ internal class SwitchCellImpl<ValueT> private constructor(
         previousMode: InertMode<ValueT>,
     ): ActiveMode<ValueT> {
         val sourceHandle = previousMode.outerCell.observe(
-            context = context,
+            rewiringContext = context,
             observer = object : Observer<Cell<ValueT>>() {
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
