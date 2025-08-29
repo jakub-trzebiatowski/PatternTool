@@ -22,21 +22,21 @@ internal abstract class EventStreamImpl<EventT> {
             get() = _linkedOrigin
 
         override fun subscribe(
-            context: Transaction.RewiringContext,
+            rewiringContext: Transaction.RewiringContext,
         ) {
             linkedOrigin.addSubscription(
-                context = context,
+                context = rewiringContext,
                 subscription = this,
             )
         }
 
         override fun unsubscribe(
-            context: Transaction.RewiringContext,
+            rewiringContext: Transaction.RewiringContext,
         ): EventStreamImpl<ValueT> {
             val finalOrigin = linkedOrigin
 
             finalOrigin.removeSubscription(
-                context = context,
+                context = rewiringContext,
                 subscription = this,
             )
 

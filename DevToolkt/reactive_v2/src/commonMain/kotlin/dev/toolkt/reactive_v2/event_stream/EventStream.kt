@@ -58,7 +58,7 @@ value class EventStream<EventT> internal constructor(
         return object : ExternalEventSink.ExternalFlow {
             override fun stop() {
                 subscription.unsubscribe(
-                    context = Transaction.RewiringContext.External,
+                    rewiringContext = Transaction.RewiringContext.External,
                 )
             }
         }

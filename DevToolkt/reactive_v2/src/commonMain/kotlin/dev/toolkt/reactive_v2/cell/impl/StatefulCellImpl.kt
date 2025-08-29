@@ -66,7 +66,7 @@ internal class StatefulCellImpl<ValueT> private constructor(
         rewiringContext: Transaction.RewiringContext,
     ) {
         takenValuesSubscription.subscribe(
-            context = rewiringContext,
+            rewiringContext = rewiringContext,
         )
 
         // TODO: Unsubscribe when this cell is collected

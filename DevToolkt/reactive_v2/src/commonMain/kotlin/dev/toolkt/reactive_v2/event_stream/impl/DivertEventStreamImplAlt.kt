@@ -12,16 +12,16 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
         /* EventT = */ EventT,
         /* DependencyBundleT = */ DivertEventStreamImplAlt.DependencyBundle<EventT>,
         >(
-    DependencyBundle(
+    initialDependencyBundle = DependencyBundle(
         outerCell = outerCell,
-    )
+    ),
 ) {
     @JvmInline
     value class DependencyBundle<EventT>(
         val outerCell: CellImpl<EventStream<EventT>>,
     )
 
-    override fun resume(
+    override fun startNotificationProcess(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundle<EventT>,
     ): NotificationProcess<DependencyBundle<EventT>> = object : NotificationProcess<DependencyBundle<EventT>> {
@@ -32,12 +32,43 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
                     propagationContext: Transaction.PropagationContext,
                     newValue: EventStream<EventT>,
                 ) {
-                    TODO("Not yet implemented")
+                    val newInnerEventStream = newValue
+
+                    propagationContext.enqueueRewiring { rewiringContext ->
+                        innerEventStreamSubscription.unsubscribe(
+                            rewiringContext = rewiringContext,
+                        )
+
+                        innerEventStreamSubscription = subscribeToInnerEventStream(
+                            innerEventStream = newInnerEventStream.impl,
+                        )
+                    }
                 }
             },
         )
 
-        override fun pause(): DependencyBundle<EventT> = DependencyBundle(
+        private var innerEventStreamSubscription = subscribeToInnerEventStream(
+            innerEventStream = dependencyBundle.outerCell.sampleOldValue().impl,
+        )
+
+        private fun subscribeToInnerEventStream(
+            innerEventStream: EventStreamImpl<EventT>,
+        ): Subscription<EventT> = innerEventStream.subscribe(
+            rewiringContext = rewiringContext,
+            subscriber = object : Subscriber<EventT>() {
+                override fun handleEvent(
+                    propagationContext: Transaction.PropagationContext,
+                    event: EventT,
+                ) {
+                    notifySubscribers(
+                        propagationContext = propagationContext,
+                        event = event,
+                    )
+                }
+            },
+        )
+
+        override fun stop(): DependencyBundle<EventT> = DependencyBundle(
             outerCell = outerCellObservation.linkedOrigin,
         )
     }

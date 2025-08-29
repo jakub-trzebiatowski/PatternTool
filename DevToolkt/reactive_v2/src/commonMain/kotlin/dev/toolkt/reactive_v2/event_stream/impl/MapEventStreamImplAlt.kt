@@ -19,7 +19,7 @@ internal class MapEventStreamImplAlt<EventT, TransformedEventT>(
         val sourceEventStream: EventStreamImpl<EventT>,
     )
 
-    override fun resume(
+    override fun startNotificationProcess(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundle<EventT>,
     ): NotificationProcess<DependencyBundle<EventT>> = object : NotificationProcess<DependencyBundle<EventT>> {
@@ -38,7 +38,7 @@ internal class MapEventStreamImplAlt<EventT, TransformedEventT>(
             },
         )
 
-        override fun pause(): MapEventStreamImplAlt.DependencyBundle<EventT> = DependencyBundle(
+        override fun stop(): MapEventStreamImplAlt.DependencyBundle<EventT> = DependencyBundle(
             sourceEventStream = sourceEventStreamSubscription.linkedOrigin,
         )
     }

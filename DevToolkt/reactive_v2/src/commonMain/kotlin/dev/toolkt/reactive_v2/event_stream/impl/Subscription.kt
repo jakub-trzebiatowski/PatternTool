@@ -8,10 +8,10 @@ internal interface Subscription<EventT> {
     val subscriber: Subscriber<EventT>
 
     fun subscribe(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     )
 
     fun unsubscribe(
-        context: Transaction.RewiringContext,
+        rewiringContext: Transaction.RewiringContext,
     ): EventStreamImpl<EventT>
 }
