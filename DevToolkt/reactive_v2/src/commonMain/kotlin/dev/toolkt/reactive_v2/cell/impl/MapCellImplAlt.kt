@@ -2,6 +2,7 @@ package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
+import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImplAlt
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessCellImplAlt
 import kotlin.jvm.JvmInline
 
@@ -13,21 +14,24 @@ internal class MapCellImplAlt<ValueT, TransformedValueT>(
         MapCellImplAlt.DependencyBundle<ValueT>,
         >(
     initialDependencyBundle = DependencyBundle(
-        sourceCell,
-    )
+        sourceCell = sourceCell,
+    ),
 ) {
     @JvmInline
     value class DependencyBundle<ValueT>(
         val sourceCell: CellImpl<ValueT>,
     )
 
-    override val newValues: EventStreamImpl<TransformedValueT>
-        get() = TODO()
-
     override fun computeValuePassively(
         dependencyBundle: DependencyBundle<ValueT>,
     ): TransformedValueT = transform(
         dependencyBundle.sourceCell.sampleOldValue(),
+    )
+
+    override fun getNewValuesPassively(
+        dependencyBundle: DependencyBundle<ValueT>,
+    ): EventStreamImpl<TransformedValueT> = getNewValues(
+        sourceCell = dependencyBundle.sourceCell,
     )
 
     override fun startUpdating(
@@ -65,5 +69,16 @@ internal class MapCellImplAlt<ValueT, TransformedValueT>(
             override fun computeValueActively(): TransformedValueT = transform(
                 sourceCellObservation.linkedOrigin.sampleOldValue(),
             )
+
+            override fun getNewValuesActively(): EventStreamImpl<TransformedValueT> = getNewValues(
+                sourceCell = sourceCellObservation.linkedOrigin,
+            )
         }
+
+    private fun getNewValues(
+        sourceCell: CellImpl<ValueT>,
+    ): EventStreamImpl<TransformedValueT> = MapEventStreamImplAlt(
+        sourceEventStream = sourceCell.newValues,
+        transform = transform,
+    )
 }

@@ -32,7 +32,7 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
                     propagationContext: Transaction.PropagationContext,
                     newValue: EventStream<EventT>,
                 ) {
-                    val newInnerEventStream = newValue
+                    val newInnerEventStream = newValue.impl
 
                     propagationContext.enqueueRewiring { rewiringContext ->
                         innerEventStreamSubscription.unsubscribe(
@@ -41,7 +41,7 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
 
                         innerEventStreamSubscription = subscribeToInnerEventStream(
                             rewiringContext = rewiringContext,
-                            innerEventStream = newInnerEventStream.impl,
+                            innerEventStream = newInnerEventStream,
                         )
                     }
                 }

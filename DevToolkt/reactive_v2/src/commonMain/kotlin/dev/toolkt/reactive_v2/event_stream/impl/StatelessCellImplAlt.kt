@@ -19,6 +19,8 @@ internal abstract class StatelessCellImplAlt<
         ): DependencyBundleT
 
         fun computeValueActively(): ValueT
+
+        fun getNewValuesActively(): EventStreamImpl<ValueT>
     }
 
     @JvmInline
@@ -43,6 +45,9 @@ internal abstract class StatelessCellImplAlt<
     private var pinCount = 0
 
     private var currentCachedValue: CachedValue<ValueT>? = null
+
+    final override val newValues: EventStreamImpl<ValueT>
+        get() = super.newValues
 
     final override fun pin(
         rewiringContext: Transaction.RewiringContext,
@@ -197,7 +202,11 @@ internal abstract class StatelessCellImplAlt<
         dependencyBundle: DependencyBundleT,
     ): ValueT
 
-    abstract fun startUpdating(
+    protected abstract fun getNewValuesPassively(
+        dependencyBundle: DependencyBundleT,
+    ): EventStreamImpl<ValueT>
+
+    protected abstract fun startUpdating(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundleT,
     ): UpdateProcess<DependencyBundleT, ValueT>
