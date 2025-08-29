@@ -29,11 +29,11 @@ internal abstract class StatelessEventStreamImpl<
         LiveModeT : ModeT,
         >(
     initialMode: IdleModeT,
-) : ManagedEventStreamImpl<EventT>() {
+) : EventStreamImpl<EventT>() {
     private var currentMode: ModeT = initialMode
 
     @Suppress("UNCHECKED_CAST")
-    final override fun resume(
+    final override fun onFirstSubscriberAdded(
         rewiringContext: Transaction.RewiringContext,
     ) {
         val currentMuteState =
@@ -48,14 +48,14 @@ internal abstract class StatelessEventStreamImpl<
     }
 
     @Suppress("UNCHECKED_CAST")
-    final override fun pause(
-        context: Transaction.RewiringContext,
+    final override fun onLastSubscriberRemoved(
+        rewiringContext: Transaction.RewiringContext,
     ) {
         val currentLoudState =
             currentMode as? LiveModeT ?: throw AssertionError("Alternating stream is not in the active state")
 
         val newIdleState = enterIdleMode(
-            context = context,
+            context = rewiringContext,
             previousState = currentLoudState as LiveModeT,
         )
 

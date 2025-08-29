@@ -9,7 +9,7 @@ internal abstract class AltStatelessEventStreamImpl<
         SubscriptionBundleT,
         >(
     initialDependency: DependencyBundleT,
-) : ManagedEventStreamImpl<EventT>() {
+) : EventStreamImpl<EventT>() {
     sealed interface Mode<
             out DependencyBundleT,
             out SubscriptionBundleT,
@@ -29,7 +29,7 @@ internal abstract class AltStatelessEventStreamImpl<
         dependency = initialDependency,
     )
 
-    final override fun resume(
+    final override fun onFirstSubscriberAdded(
         rewiringContext: Transaction.RewiringContext,
     ) {
         val currentMode = this@AltStatelessEventStreamImpl.currentMode as? IdleMode<DependencyBundleT>
@@ -43,7 +43,7 @@ internal abstract class AltStatelessEventStreamImpl<
         )
     }
 
-    final override fun pause(
+    final override fun onLastSubscriberRemoved(
         rewiringContext: Transaction.RewiringContext,
     ) {
         val currentMode = this@AltStatelessEventStreamImpl.currentMode as? LiveMode<SubscriptionBundleT>
