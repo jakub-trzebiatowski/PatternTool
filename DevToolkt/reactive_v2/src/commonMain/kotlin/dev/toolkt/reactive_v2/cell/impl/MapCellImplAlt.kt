@@ -38,12 +38,12 @@ internal class MapCellImplAlt<ValueT, TransformedValueT>(
                 observer = object : Observer<ValueT>() {
                     override fun handleUpdate(
                         propagationContext: Transaction.PropagationContext,
-                        newValue: ValueT,
+                        valueUpdate: ValueUpdate<ValueT>?,
                         isFreezing: Boolean,
                     ) {
                         updateValue(
                             propagationContext = propagationContext,
-                            newValue = transform(newValue),
+                            valueUpdate = valueUpdate?.map(transform),
                             isFreezing = isFreezing,
                         )
                     }

@@ -11,6 +11,7 @@ internal abstract class WeakSubscriber<TargetT : Any, in EventT>(
     final override fun handleEvent(
         propagationContext: Transaction.PropagationContext,
         event: EventT,
+        isTerminating: Boolean,
     ) {
         val target = targetWeakRef.get() ?: return
 
@@ -18,6 +19,7 @@ internal abstract class WeakSubscriber<TargetT : Any, in EventT>(
             propagationContext = propagationContext,
             target = target,
             event = event,
+            isTerminating = isTerminating,
         )
     }
 
@@ -25,5 +27,6 @@ internal abstract class WeakSubscriber<TargetT : Any, in EventT>(
         propagationContext: Transaction.PropagationContext,
         target: TargetT,
         event: EventT,
+        isTerminating: Boolean,
     )
 }

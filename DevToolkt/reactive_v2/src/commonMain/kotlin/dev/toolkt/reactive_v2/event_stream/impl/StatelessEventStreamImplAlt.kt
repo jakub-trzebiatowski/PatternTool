@@ -1,6 +1,7 @@
 package dev.toolkt.reactive_v2.event_stream.impl
 
 import dev.toolkt.reactive_v2.Transaction
+import dev.toolkt.reactive_v2.event_stream.impl.StatelessCellImplAlt.SwitchedMode
 import kotlin.jvm.JvmInline
 
 internal abstract class StatelessEventStreamImplAlt<
@@ -9,7 +10,7 @@ internal abstract class StatelessEventStreamImplAlt<
         >(
     initialDependencyBundle: DependencyBundleT,
 ) : EventStreamImpl<EventT>() {
-    sealed interface Mode<DependencyBundleT>
+    sealed interface Mode<out DependencyBundleT, out EventT>
 
     interface NotificationProcess<DependencyBundleT> {
         fun stopNotifying(
@@ -18,23 +19,31 @@ internal abstract class StatelessEventStreamImplAlt<
     }
 
     @JvmInline
-    value class PausedMode<DependencyBundleT>(
+    value class PausedMode<DependencyBundleT, EventT>(
         val dependencyBundle: DependencyBundleT,
-    ) : Mode<DependencyBundleT>
+    ) : Mode<DependencyBundleT, EventT>
 
     @JvmInline
-    value class ResumedMode<DependencyBundleT>(
+    value class ResumedMode<DependencyBundleT, EventT>(
         val notificationProcess: NotificationProcess<DependencyBundleT>,
-    ) : Mode<DependencyBundleT>
+    ) : Mode<DependencyBundleT, EventT>
 
-    private var currentMode: Mode<DependencyBundleT> = PausedMode(
+    data object TerminatedMode : Mode<Nothing, Nothing>
+
+    @JvmInline
+    value class DivertedMode<DependencyBundleT, EventT>(
+        val successorEventStream: EventStreamImpl<EventT>,
+    ) : Mode<DependencyBundleT, EventT>
+
+    private var currentMode: Mode<DependencyBundleT, EventT> = PausedMode(
         dependencyBundle = initialDependencyBundle,
     )
+
 
     final override fun onFirstSubscriberAdded(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        val currentMode = this@StatelessEventStreamImplAlt.currentMode as? PausedMode<DependencyBundleT>
+        val currentMode = this@StatelessEventStreamImplAlt.currentMode as? PausedMode<DependencyBundleT, EventT>
             ?: throw AssertionError("The stream is not paused")
 
         this.currentMode = ResumedMode(
@@ -45,10 +54,13 @@ internal abstract class StatelessEventStreamImplAlt<
         )
     }
 
+    final override val isTerminated: Boolean
+        get() = currentMode is TerminatedMode
+
     final override fun onLastSubscriberRemoved(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        val currentMode = this@StatelessEventStreamImplAlt.currentMode as? ResumedMode<DependencyBundleT>
+        val currentMode = this@StatelessEventStreamImplAlt.currentMode as? ResumedMode<DependencyBundleT, EventT>
             ?: throw AssertionError("The stream is not resumed")
 
         this.currentMode = PausedMode(
@@ -56,6 +68,24 @@ internal abstract class StatelessEventStreamImplAlt<
                 rewiringContext = rewiringContext,
             ),
         )
+    }
+
+    protected fun divertTo(
+        rewiringContext: Transaction.RewiringContext,
+        successorEventStream: EventStreamImpl<EventT>,
+    ) {
+        TODO()
+
+        currentMode = DivertedMode(
+            successorEventStream = successorEventStream,
+        )
+    }
+
+
+    protected fun terminate(
+        rewiringContext: Transaction.RewiringContext,
+    ) {
+        currentMode = TerminatedMode
     }
 
     abstract fun startNotifying(

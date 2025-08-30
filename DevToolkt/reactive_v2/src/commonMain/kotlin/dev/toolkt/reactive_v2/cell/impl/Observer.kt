@@ -7,7 +7,7 @@ internal abstract class Observer<ValueT> {
     @PropagationOperation
     abstract fun handleUpdate(
         propagationContext: Transaction.PropagationContext,
-        newValue: ValueT,
+        valueUpdate: CellImpl.ValueUpdate<ValueT>?,
         isFreezing: Boolean,
     )
 }

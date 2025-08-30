@@ -19,8 +19,11 @@ internal abstract class StatelessCellImplAlt<
 
     @JvmInline
     value class InactiveMode<DependencyBundleT, ValueT>(
-        override val dependencyBundle: DependencyBundleT,
-    ) : PassiveMode<DependencyBundleT, ValueT>
+        val staleDependencyBundle: DependencyBundleT,
+    ) : PassiveMode<DependencyBundleT, ValueT> {
+        override val dependencyBundle: DependencyBundleT
+            get() = staleDependencyBundle
+    }
 
     @JvmInline
     value class FrozenMode<DependencyBundleT, ValueT>(
@@ -29,6 +32,11 @@ internal abstract class StatelessCellImplAlt<
         override val dependencyBundle: DependencyBundleT
             get() = frozenDependencyBundle
     }
+
+    @JvmInline
+    value class SwitchedMode<DependencyBundleT, ValueT>(
+        val successorCell: CellImpl<ValueT>,
+    ) : Mode<DependencyBundleT, ValueT>
 
     interface UpdateProcess<DependencyBundleT, ValueT> {
         fun getFreshDependencyBundle(): DependencyBundleT
@@ -50,13 +58,8 @@ internal abstract class StatelessCellImplAlt<
         val updateProcess: UpdateProcess<DependencyBundleT, ValueT>,
     ) : Mode<DependencyBundleT, ValueT>
 
-    @JvmInline
-    value class SwitchedMode<DependencyBundleT, ValueT>(
-        val successorCell: CellImpl<ValueT>,
-    ) : Mode<DependencyBundleT, ValueT>
-
     private var currentMode: Mode<DependencyBundleT, ValueT> = InactiveMode(
-        dependencyBundle = initialDependencyBundle,
+        staleDependencyBundle = initialDependencyBundle,
     )
 
     private var pinCount = 0
@@ -66,7 +69,7 @@ internal abstract class StatelessCellImplAlt<
     final override val isFrozen: Boolean
         get() = currentMode is FrozenMode
 
-    final override fun follow(): CellImpl<ValueT> = when (val currentMode = this.currentMode) {
+    final override fun resolve(): CellImpl<ValueT> = when (val currentMode = this.currentMode) {
         is SwitchedMode -> currentMode.successorCell.resolve()
 
         else -> this

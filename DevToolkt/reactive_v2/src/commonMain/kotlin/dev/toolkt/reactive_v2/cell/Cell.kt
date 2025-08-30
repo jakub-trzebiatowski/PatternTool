@@ -2,7 +2,7 @@ package dev.toolkt.reactive_v2.cell
 
 import dev.toolkt.reactive_v2.MomentContext
 import dev.toolkt.reactive_v2.cell.impl.CellImpl
-import dev.toolkt.reactive_v2.cell.impl.MapCellImpl
+import dev.toolkt.reactive_v2.cell.impl.MapCellImplAlt
 import dev.toolkt.reactive_v2.event_stream.EventStream
 import kotlin.jvm.JvmInline
 
@@ -25,8 +25,8 @@ value class Cell<ValueT> internal constructor(
     fun <TransformedValueT> map(
         transform: (ValueT) -> TransformedValueT,
     ): Cell<TransformedValueT> = Cell(
-        impl = MapCellImpl(
-            source = impl,
+        impl = MapCellImplAlt(
+            sourceCell = impl,
             transform = transform,
         ),
     )

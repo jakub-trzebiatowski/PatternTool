@@ -22,7 +22,7 @@ internal class ExternalEventStreamImpl<EventT> private constructor(
                 Transaction.propagate { propagationContext ->
                     notifySubscribers(
                         propagationContext = propagationContext,
-                        event = event,
+                        event = event,,
                     )
                 }
             }

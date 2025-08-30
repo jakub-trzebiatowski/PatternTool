@@ -20,29 +20,11 @@ internal abstract class EventStreamImpl<EventT> {
 
         override val linkedOrigin: EventStreamImpl<ValueT>
             get() = _linkedOrigin
-
-        override fun subscribe(
-            rewiringContext: Transaction.RewiringContext,
-        ) {
-            linkedOrigin.addSubscription(
-                context = rewiringContext,
-                subscription = this,
-            )
-        }
-
-        override fun unsubscribe(
-            rewiringContext: Transaction.RewiringContext,
-        ): EventStreamImpl<ValueT> {
-            val finalOrigin = linkedOrigin
-
-            finalOrigin.removeSubscription(
-                context = rewiringContext,
-                subscription = this,
-            )
-
-            return finalOrigin
-        }
     }
+
+    value class EventOccurrence<out EventT>(
+        val event: EventT,
+    )
 
     private val subscriptions: PlatformNativeSet<ManagedSubscription<EventT>> by lazy {
         platformNativeSetOf()
@@ -91,15 +73,19 @@ internal abstract class EventStreamImpl<EventT> {
 
     protected fun notifySubscribers(
         propagationContext: Transaction.PropagationContext,
-        event: EventT,
+        eventOccurrence: EventOccurrence<EventT>,
+        isTerminating: Boolean,
     ) {
         subscriptions.forEach { subscription ->
             subscription.subscriber.handleEvent(
                 propagationContext = propagationContext,
-                event = event,
+                eventOccurrence = eventOccurrence,
+                isTerminating = isTerminating,
             )
         }
     }
+
+    abstract val isTerminated: Boolean
 
     abstract fun onFirstSubscriberAdded(
         rewiringContext: Transaction.RewiringContext,

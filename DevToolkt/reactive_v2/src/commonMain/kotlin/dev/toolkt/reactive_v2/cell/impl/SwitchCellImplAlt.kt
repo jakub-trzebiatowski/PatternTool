@@ -35,15 +35,19 @@ internal class SwitchCellImplAlt<ValueT>(
             observer = object : Observer<Cell<ValueT>>() {
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
-                    newValue: Cell<ValueT>,
+                    valueUpdate: ValueUpdate<Cell<ValueT>>?,
                     isFreezing: Boolean,
                 ) {
-                    val newInnerCell = newValue.impl.resolve()
+                    val newInnerCell = valueUpdate?.newValue?.impl?.resolve()
 
                     updateValue(
                         propagationContext = propagationContext,
-                        newValue = newInnerCell.sampleOldValue(),
-                        isFreezing = isFreezing && newInnerCell.isFrozen,
+                        valueUpdate = newInnerCell?.let {
+                            ValueUpdate(
+                                newValue = it.sampleOldValue(),
+                            )
+                        },
+                        isFreezing = isFreezing && newInnerCell?.isFrozen == true,
                     )
 
                     propagationContext.enqueueRewiring { rewiringContext ->
@@ -52,20 +56,31 @@ internal class SwitchCellImplAlt<ValueT>(
                         )
 
                         if (isFreezing) {
-                            if (newInnerCell.isFrozen) {
-                                freeze(
-                                    rewiringContext = rewiringContext,
-                                )
-                            } else {
-                                switchTo(
-                                    rewiringContext = rewiringContext,
-                                    successorCell = newInnerCell,
-                                )
+                            when (newInnerCell) {
+                                null -> {
+                                    switchTo(
+                                        rewiringContext = rewiringContext,
+                                        successorCell = getInnerCellActively(),
+                                    )
+                                }
+
+                                else -> {
+                                    if (newInnerCell.isFrozen) {
+                                        freeze(
+                                            rewiringContext = rewiringContext,
+                                        )
+                                    } else {
+                                        switchTo(
+                                            rewiringContext = rewiringContext,
+                                            successorCell = newInnerCell,
+                                        )
+                                    }
+                                }
                             }
                         } else {
                             innerCellObservation = subscribeToInnerCell(
                                 rewiringContext = rewiringContext,
-                                innerCell = newInnerCell,
+                                innerCell = newInnerCell ?: throw IllegalStateException("Non-freezing han"),
                             )
                         }
                     }
@@ -110,18 +125,20 @@ internal class SwitchCellImplAlt<ValueT>(
             observer = object : Observer<ValueT>() {
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
-                    newValue: ValueT,
+                    valueUpdate: ValueUpdate<ValueT>?,
                     isFreezing: Boolean,
                 ) {
-                    updateValue(
-                        propagationContext = propagationContext,
-                        newValue = newValue,
-                        isFreezing = isFreezing,
-                    )
-
                     val outerCell = getOuterCellActively()
 
-                    if (isFreezing && outerCell.isFrozen) {
+                    val shouldFreeze = isFreezing && outerCell.isFrozen
+
+                    updateValue(
+                        propagationContext = propagationContext,
+                        valueUpdate = valueUpdate,
+                        isFreezing = shouldFreeze,
+                    )
+
+                    if (shouldFreeze) {
                         propagationContext.enqueueRewiring { rewiringContext ->
                             freeze(
                                 rewiringContext = rewiringContext,

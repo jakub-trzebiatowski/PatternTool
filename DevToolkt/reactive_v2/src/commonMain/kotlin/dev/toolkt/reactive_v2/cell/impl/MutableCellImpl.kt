@@ -15,8 +15,16 @@ internal class MutableCellImpl<ValueT>(
         Transaction.propagate { propagationContext ->
             updateValue(
                 propagationContext = propagationContext,
-                newValue = newValue,
+                valueUpdate = ValueUpdate(
+                    newValue = newValue,
+                ),
+                isFreezing = false,
             )
         }
     }
+
+    override fun resolve(): CellImpl<ValueT> = this
+
+    override val isFrozen: Boolean
+        get() = false
 }

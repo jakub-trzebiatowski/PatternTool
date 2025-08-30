@@ -1,6 +1,7 @@
 package dev.toolkt.reactive_v2.event_stream.impl
 
 import dev.toolkt.reactive_v2.Transaction
+import dev.toolkt.reactive_v2.event_stream.impl.unsubscribe
 import kotlin.jvm.JvmInline
 
 internal class MapEventStreamImplAlt<EventT, TransformedEventT>(
@@ -32,7 +33,7 @@ internal class MapEventStreamImplAlt<EventT, TransformedEventT>(
                 ) {
                     notifySubscribers(
                         propagationContext = propagationContext,
-                        event = transform(event),
+                        event = transform(event),,
                     )
                 }
             },

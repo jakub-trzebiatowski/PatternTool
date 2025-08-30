@@ -6,9 +6,21 @@ import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Pin
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
+import kotlin.jvm.JvmInline
 
 // TODO: Extract ProperCellImpl for non-const cell with a set of observations
 internal abstract class CellImpl<ValueT> {
+    @JvmInline
+    value class ValueUpdate<ValueT>(
+        val newValue: ValueT,
+    ) {
+        fun <TransformedValueT> map(
+            transformer: (ValueT) -> TransformedValueT,
+        ): ValueUpdate<TransformedValueT> = ValueUpdate(
+            newValue = transformer(newValue),
+        )
+    }
+
     /**
      * Observers are delegates from the dependents that are interested in being
      * notified when the value of this cell changes.
@@ -42,30 +54,34 @@ internal abstract class CellImpl<ValueT> {
 
     protected fun updateValue(
         propagationContext: Transaction.PropagationContext,
-        newValue: ValueT,
+        valueUpdate: ValueUpdate<ValueT>?,
         isFreezing: Boolean,
     ) {
-        storeNewValue(
-            propagationContext = propagationContext,
-            newValue = newValue,
-        )
+        if (valueUpdate != null) {
+            storeNewValue(
+                propagationContext = propagationContext,
+                newValue = valueUpdate.newValue,
+            )
+
+        }
+
 
         notifyObservers(
             propagationContext = propagationContext,
-            newValue = newValue,
+            valueUpdate = valueUpdate,
             isFreezing = isFreezing,
         )
     }
 
     private fun notifyObservers(
         propagationContext: Transaction.PropagationContext,
-        newValue: ValueT,
+        valueUpdate: ValueUpdate<ValueT>?,
         isFreezing: Boolean,
     ) {
         observations.forEach { observation ->
             observation.observer.handleUpdate(
                 propagationContext = propagationContext,
-                newValue = newValue,
+                valueUpdate = valueUpdate,
                 isFreezing = isFreezing,
             )
         }
@@ -159,15 +175,7 @@ internal abstract class CellImpl<ValueT> {
     ) {
     }
 
-    fun resolve(): CellImpl<ValueT> = when {
-        isFrozen -> ConstCellImpl(
-            constValue = sampleOldValue(),
-        )
-
-        else -> follow()
-    }
-
-    protected abstract fun follow(): CellImpl<ValueT>
+    abstract fun resolve(): CellImpl<ValueT>
 
     abstract val isFrozen: Boolean
 
@@ -184,7 +192,7 @@ internal abstract class CellImpl<ValueT> {
      */
     val updatedValues: EventStreamImpl<ValueT>
         get() = UpdatedValuesEventStreamImpl(
-            source = this.follow(),
+            source = this.resolve(),
         )
 
     /**

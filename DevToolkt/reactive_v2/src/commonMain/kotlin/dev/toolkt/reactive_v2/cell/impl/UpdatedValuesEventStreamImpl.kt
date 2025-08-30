@@ -60,15 +60,19 @@ internal class UpdatedValuesEventStreamImpl<ValueT>(
             observer = object : Observer<ValueT>() {
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
-                    newValue: ValueT,
+                    valueUpdate: CellImpl.ValueUpdate<ValueT>?,
                     isFreezing: Boolean,
                 ) {
                     notifySubscribers(
                         propagationContext = propagationContext,
-                        event = newValue,
+                        eventOccurrence = TODO(),
+                        isTerminating = isFreezing,
                     )
                 }
             },
         ),
     )
+
+    override val isTerminated: Boolean
+        get() = TODO("Not yet implemented")
 }

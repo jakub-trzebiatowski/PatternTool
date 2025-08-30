@@ -17,7 +17,7 @@ internal class ConstCellImpl<ValueT>(
         rewiringContext: Transaction.RewiringContext,
     ): Pin? = null
 
-    override fun follow(): CellImpl<ValueT> = this
+    override fun resolve(): CellImpl<ValueT> = this
 
     override val isFrozen: Boolean = true
 
