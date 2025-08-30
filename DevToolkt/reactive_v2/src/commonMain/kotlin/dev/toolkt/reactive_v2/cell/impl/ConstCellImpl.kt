@@ -1,0 +1,25 @@
+package dev.toolkt.reactive_v2.cell.impl
+
+import dev.toolkt.reactive_v2.Transaction
+import dev.toolkt.reactive_v2.cell.Pin
+
+internal class ConstCellImpl<ValueT>(
+    val constValue: ValueT,
+) : CellImpl<ValueT>() {
+    override fun storeNewValue(
+        propagationContext: Transaction.PropagationContext,
+        newValue: ValueT,
+    ) {
+        TODO("Not yet implemented")
+    }
+
+    override fun pin(
+        rewiringContext: Transaction.RewiringContext,
+    ): Pin? = null
+
+    override fun follow(): CellImpl<ValueT> = this
+
+    override val isFrozen: Boolean = true
+
+    override fun sampleOldValue(): ValueT = constValue
+}

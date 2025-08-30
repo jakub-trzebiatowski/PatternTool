@@ -1,11 +1,13 @@
 package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.core.platform.PlatformNativeSet
+import dev.toolkt.core.platform.addAll
 import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Pin
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 
+// TODO: Extract ProperCellImpl for non-const cell with a set of observations
 internal abstract class CellImpl<ValueT> {
     /**
      * Observers are delegates from the dependents that are interested in being
@@ -41,6 +43,7 @@ internal abstract class CellImpl<ValueT> {
     protected fun updateValue(
         propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
+        isFreezing: Boolean,
     ) {
         storeNewValue(
             propagationContext = propagationContext,
@@ -50,19 +53,41 @@ internal abstract class CellImpl<ValueT> {
         notifyObservers(
             propagationContext = propagationContext,
             newValue = newValue,
+            isFreezing = isFreezing,
         )
     }
 
     private fun notifyObservers(
         propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
+        isFreezing: Boolean,
     ) {
         observations.forEach { observation ->
             observation.observer.handleUpdate(
                 propagationContext = propagationContext,
                 newValue = newValue,
+                isFreezing = isFreezing,
             )
         }
+    }
+
+    protected fun migrateObserversTo(
+        @Suppress("unused") rewiringContext: Transaction.RewiringContext,
+        successorCell: CellImpl<ValueT>,
+    ) {
+        successorCell.observations.addAll(observations)
+
+        observations.forEach { observation ->
+            observation.relink(
+                newOrigin = successorCell,
+            )
+        }
+
+        observations.clear()
+    }
+
+    protected fun clearObservers() {
+        observations.clear()
     }
 
     // TODO: Make private
@@ -70,6 +95,10 @@ internal abstract class CellImpl<ValueT> {
         context: Transaction.RewiringContext,
         observation: ManagedObservation<ValueT>,
     ) {
+        if (isFrozen) {
+            throw IllegalStateException("Cannot add observation to a frozen cell")
+        }
+
         val wasAdded = observations.add(observation)
 
         if (!wasAdded) {
@@ -91,7 +120,7 @@ internal abstract class CellImpl<ValueT> {
         val wasRemoved = observations.remove(observation)
 
         if (!wasRemoved) {
-            throw IllegalStateException("Unrecognized observation")
+            throw IllegalStateException("Observation was already removed or never added")
         }
 
         if (observations.size == 0) {
@@ -130,6 +159,18 @@ internal abstract class CellImpl<ValueT> {
     ) {
     }
 
+    fun resolve(): CellImpl<ValueT> = when {
+        isFrozen -> ConstCellImpl(
+            constValue = sampleOldValue(),
+        )
+
+        else -> follow()
+    }
+
+    protected abstract fun follow(): CellImpl<ValueT>
+
+    abstract val isFrozen: Boolean
+
     abstract fun sampleOldValue(): ValueT
 
     /**
@@ -143,7 +184,7 @@ internal abstract class CellImpl<ValueT> {
      */
     val updatedValues: EventStreamImpl<ValueT>
         get() = UpdatedValuesEventStreamImpl(
-            source = this,
+            source = this.follow(),
         )
 
     /**

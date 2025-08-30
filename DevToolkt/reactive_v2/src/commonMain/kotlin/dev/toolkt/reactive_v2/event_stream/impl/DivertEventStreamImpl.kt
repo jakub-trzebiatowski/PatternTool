@@ -59,6 +59,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
                     newValue: EventStream<EventT>,
+                    isFreezing: Boolean,
                 ) {
                     TODO("Not yet implemented")
                 }

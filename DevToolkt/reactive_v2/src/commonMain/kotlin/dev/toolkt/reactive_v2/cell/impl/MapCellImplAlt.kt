@@ -25,7 +25,7 @@ internal class MapCellImplAlt<ValueT, TransformedValueT>(
     override fun computeValuePassively(
         dependencyBundle: DependencyBundle<ValueT>,
     ): TransformedValueT = transform(
-        dependencyBundle.sourceCell.sampleOldValue(),
+        dependencyBundle.sourceCell.resolve().sampleOldValue(),
     )
 
     override fun startUpdating(
@@ -39,10 +39,12 @@ internal class MapCellImplAlt<ValueT, TransformedValueT>(
                     override fun handleUpdate(
                         propagationContext: Transaction.PropagationContext,
                         newValue: ValueT,
+                        isFreezing: Boolean,
                     ) {
                         updateValue(
                             propagationContext = propagationContext,
                             newValue = transform(newValue),
+                            isFreezing = isFreezing,
                         )
                     }
                 },
@@ -71,7 +73,7 @@ internal class MapCellImplAlt<ValueT, TransformedValueT>(
 
     override val newValues: EventStreamImpl<TransformedValueT>
         get() = MapEventStreamImplAlt(
-            sourceEventStream = getFreshDependencyBundle().sourceCell.newValues,
+            sourceEventStream = getFreshDependencyBundle().sourceCell.resolve().newValues,
             transform = transform,
         )
 }

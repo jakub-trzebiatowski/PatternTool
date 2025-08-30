@@ -60,4 +60,20 @@ expect class PlatformNativeSet<E : Any>() {
     fun copy(): PlatformNativeSet<E>
 }
 
+fun <E : Any> PlatformNativeSet<E>.addAll(
+    elements: Iterable<E>,
+) {
+    for (element in elements) {
+        add(element)
+    }
+}
+
+fun <E : Any> PlatformNativeSet<E>.addAll(
+    elements: PlatformNativeSet<E>,
+) {
+    elements.forEach { element ->
+        add(element)
+    }
+}
+
 fun <E : Any> platformNativeSetOf(): PlatformNativeSet<E> = PlatformNativeSet()

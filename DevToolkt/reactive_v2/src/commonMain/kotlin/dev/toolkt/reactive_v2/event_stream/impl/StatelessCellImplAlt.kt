@@ -13,6 +13,23 @@ internal abstract class StatelessCellImplAlt<
 ) : CellImpl<ValueT>() {
     sealed interface Mode<DependencyBundleT, ValueT>
 
+    sealed interface PassiveMode<DependencyBundleT, ValueT> : Mode<DependencyBundleT, ValueT> {
+        val dependencyBundle: DependencyBundleT
+    }
+
+    @JvmInline
+    value class InactiveMode<DependencyBundleT, ValueT>(
+        override val dependencyBundle: DependencyBundleT,
+    ) : PassiveMode<DependencyBundleT, ValueT>
+
+    @JvmInline
+    value class FrozenMode<DependencyBundleT, ValueT>(
+        val frozenDependencyBundle: DependencyBundleT,
+    ) : PassiveMode<DependencyBundleT, ValueT> {
+        override val dependencyBundle: DependencyBundleT
+            get() = frozenDependencyBundle
+    }
+
     interface UpdateProcess<DependencyBundleT, ValueT> {
         fun getFreshDependencyBundle(): DependencyBundleT
 
@@ -29,13 +46,13 @@ internal abstract class StatelessCellImplAlt<
     )
 
     @JvmInline
-    value class InactiveMode<DependencyBundleT, ValueT>(
-        val dependencyBundle: DependencyBundleT,
+    value class ActiveMode<DependencyBundleT, ValueT>(
+        val updateProcess: UpdateProcess<DependencyBundleT, ValueT>,
     ) : Mode<DependencyBundleT, ValueT>
 
     @JvmInline
-    value class ActiveMode<DependencyBundleT, ValueT>(
-        val updateProcess: UpdateProcess<DependencyBundleT, ValueT>,
+    value class SwitchedMode<DependencyBundleT, ValueT>(
+        val successorCell: CellImpl<ValueT>,
     ) : Mode<DependencyBundleT, ValueT>
 
     private var currentMode: Mode<DependencyBundleT, ValueT> = InactiveMode(
@@ -46,9 +63,22 @@ internal abstract class StatelessCellImplAlt<
 
     private var currentCachedValue: CachedValue<ValueT>? = null
 
+    final override val isFrozen: Boolean
+        get() = currentMode is FrozenMode
+
+    final override fun follow(): CellImpl<ValueT> = when (val currentMode = this.currentMode) {
+        is SwitchedMode -> currentMode.successorCell.resolve()
+
+        else -> this
+    }
+
     final override fun pin(
         rewiringContext: Transaction.RewiringContext,
     ): Pin {
+        if (currentMode is SwitchedMode) {
+            throw IllegalStateException("The cell has been switched to another cell")
+        }
+
         ++pinCount
 
         if (pinCount == 1) {
@@ -102,6 +132,10 @@ internal abstract class StatelessCellImplAlt<
         propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
     ) {
+        if (currentMode is SwitchedMode) {
+            throw IllegalStateException("The cell has been switched to another cell")
+        }
+
         if (currentCachedValue != null) {
             // Thought: Is it atomic? Can the cell get deactivated in the rewiring phase, so we shouldn't update the cache?
             propagationContext.enqueueMutation {
@@ -157,9 +191,11 @@ internal abstract class StatelessCellImplAlt<
     private fun computeValue(): ValueT = when (val currentMode = this.currentMode) {
         is ActiveMode<DependencyBundleT, ValueT> -> currentMode.updateProcess.computeValueActively()
 
-        is InactiveMode<DependencyBundleT, ValueT> -> computeValuePassively(
+        is PassiveMode<DependencyBundleT, ValueT> -> computeValuePassively(
             dependencyBundle = currentMode.dependencyBundle,
         )
+
+        is SwitchedMode<DependencyBundleT, ValueT> -> throw IllegalStateException("The cell has been switched to another cell")
     }
 
     private fun activate(
@@ -169,10 +205,10 @@ internal abstract class StatelessCellImplAlt<
             ?: throw AssertionError("The cell is not inactive")
 
         this.currentMode = ActiveMode(
-            startUpdating(
+            updateProcess = startUpdating(
                 rewiringContext = rewiringContext,
                 dependencyBundle = currentMode.dependencyBundle,
-            )
+            ),
         )
     }
 
@@ -190,9 +226,39 @@ internal abstract class StatelessCellImplAlt<
     }
 
     protected fun getFreshDependencyBundle(): DependencyBundleT = when (val currentMode = this.currentMode) {
-        is InactiveMode<DependencyBundleT, ValueT> -> currentMode.dependencyBundle
+        is PassiveMode<DependencyBundleT, ValueT> -> currentMode.dependencyBundle
 
         is ActiveMode<DependencyBundleT, ValueT> -> currentMode.updateProcess.getFreshDependencyBundle()
+
+        is SwitchedMode<DependencyBundleT, ValueT> -> throw IllegalStateException("The cell has been switched to another cell")
+    }
+
+    protected fun switchTo(
+        rewiringContext: Transaction.RewiringContext,
+        successorCell: CellImpl<ValueT>,
+    ) {
+        migrateObserversTo(
+            rewiringContext = rewiringContext,
+            successorCell = successorCell,
+        )
+
+        pinCount = 0
+
+        currentCachedValue = null
+
+        currentMode = SwitchedMode(
+            successorCell = successorCell,
+        )
+    }
+
+    protected fun freeze(
+        @Suppress("unused") rewiringContext: Transaction.RewiringContext,
+    ) {
+        currentMode = FrozenMode(
+            frozenDependencyBundle = getFreshDependencyBundle(),
+        )
+
+        clearObservers()
     }
 
     protected abstract fun computeValuePassively(

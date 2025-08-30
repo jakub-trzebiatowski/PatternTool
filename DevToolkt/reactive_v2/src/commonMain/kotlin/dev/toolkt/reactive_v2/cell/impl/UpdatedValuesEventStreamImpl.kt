@@ -61,6 +61,7 @@ internal class UpdatedValuesEventStreamImpl<ValueT>(
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
                     newValue: ValueT,
+                    isFreezing: Boolean,
                 ) {
                     notifySubscribers(
                         propagationContext = propagationContext,

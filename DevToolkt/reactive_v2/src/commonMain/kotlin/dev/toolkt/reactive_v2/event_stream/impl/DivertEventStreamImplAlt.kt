@@ -31,6 +31,7 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
                     newValue: EventStream<EventT>,
+                    isFreezing: Boolean,
                 ) {
                     val newInnerEventStream = newValue.impl
 

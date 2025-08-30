@@ -64,6 +64,7 @@ internal class SwitchCellImpl<ValueT> private constructor(
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
                     newValue: Cell<ValueT>,
+                    isFreezing: Boolean,
                 ) {
                     TODO("Not yet implemented")
                 }

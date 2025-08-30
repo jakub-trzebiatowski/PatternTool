@@ -11,6 +11,7 @@ internal class SwitchCellImplAlt0<ValueT> private constructor(
             override fun handleUpdate(
                 propagationContext: Transaction.PropagationContext,
                 newValue: Cell<ValueT>,
+                isFreezing: Boolean,
             ) {
                 val newInnerCell = newValue.impl
 
@@ -45,6 +46,7 @@ internal class SwitchCellImplAlt0<ValueT> private constructor(
         override fun handleUpdate(
             propagationContext: Transaction.PropagationContext,
             newValue: ValueT,
+            isFreezing: Boolean,
         ) {
             updateValue(
                 propagationContext = propagationContext,

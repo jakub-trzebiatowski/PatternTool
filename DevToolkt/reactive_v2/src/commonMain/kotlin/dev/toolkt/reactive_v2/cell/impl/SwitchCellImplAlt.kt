@@ -30,18 +30,20 @@ internal class SwitchCellImplAlt<ValueT>(
         rewiringContext: Transaction.RewiringContext,
         dependencyBundle: DependencyBundle<ValueT>,
     ): UpdateProcess<DependencyBundle<ValueT>, ValueT> = object : UpdateProcess<DependencyBundle<ValueT>, ValueT> {
-        private val outerCellObservation = dependencyBundle.outerCell.observe(
+        private val outerCellObservation = dependencyBundle.outerCell.resolve().observe(
             rewiringContext = rewiringContext,
             observer = object : Observer<Cell<ValueT>>() {
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
                     newValue: Cell<ValueT>,
+                    isFreezing: Boolean,
                 ) {
-                    val newInnerCell = newValue.impl
+                    val newInnerCell = newValue.impl.resolve()
 
                     updateValue(
                         propagationContext = propagationContext,
                         newValue = newInnerCell.sampleOldValue(),
+                        isFreezing = isFreezing && newInnerCell.isFrozen,
                     )
 
                     propagationContext.enqueueRewiring { rewiringContext ->
@@ -49,16 +51,29 @@ internal class SwitchCellImplAlt<ValueT>(
                             rewiringContext = rewiringContext,
                         )
 
-                        innerCellObservation = subscribeToInnerCell(
-                            rewiringContext = rewiringContext,
-                            innerCell = newInnerCell,
-                        )
+                        if (isFreezing) {
+                            if (newInnerCell.isFrozen) {
+                                freeze(
+                                    rewiringContext = rewiringContext,
+                                )
+                            } else {
+                                switchTo(
+                                    rewiringContext = rewiringContext,
+                                    successorCell = newInnerCell,
+                                )
+                            }
+                        } else {
+                            innerCellObservation = subscribeToInnerCell(
+                                rewiringContext = rewiringContext,
+                                innerCell = newInnerCell,
+                            )
+                        }
                     }
                 }
             },
         )
 
-        private var innerCellObservation = subscribeToInnerCell(
+        private var innerCellObservation: Observation<ValueT> = subscribeToInnerCell(
             rewiringContext = rewiringContext,
             innerCell = getInnerCellPassively(
                 dependencyBundle = dependencyBundle,
@@ -66,7 +81,7 @@ internal class SwitchCellImplAlt<ValueT>(
         )
 
         override fun getFreshDependencyBundle(): DependencyBundle<ValueT> = DependencyBundle(
-            outerCell = outerCellObservation.linkedOrigin,
+            outerCell = getOuterCellActively(),
         )
 
         override fun stopUpdating(
@@ -83,6 +98,8 @@ internal class SwitchCellImplAlt<ValueT>(
 
         override fun computeValueActively(): ValueT = getInnerCellActively().sampleOldValue()
 
+        private fun getOuterCellActively(): CellImpl<Cell<ValueT>> = outerCellObservation.linkedOrigin
+
         private fun getInnerCellActively(): CellImpl<ValueT> = innerCellObservation.linkedOrigin
 
         private fun subscribeToInnerCell(
@@ -94,11 +111,23 @@ internal class SwitchCellImplAlt<ValueT>(
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
                     newValue: ValueT,
+                    isFreezing: Boolean,
                 ) {
                     updateValue(
                         propagationContext = propagationContext,
                         newValue = newValue,
+                        isFreezing = isFreezing,
                     )
+
+                    val outerCell = getOuterCellActively()
+
+                    if (isFreezing && outerCell.isFrozen) {
+                        propagationContext.enqueueRewiring { rewiringContext ->
+                            freeze(
+                                rewiringContext = rewiringContext,
+                            )
+                        }
+                    }
                 }
             },
         )
@@ -106,5 +135,5 @@ internal class SwitchCellImplAlt<ValueT>(
 
     private fun getInnerCellPassively(
         dependencyBundle: DependencyBundle<ValueT>,
-    ): CellImpl<ValueT> = dependencyBundle.outerCell.sampleOldValue().impl
+    ): CellImpl<ValueT> = dependencyBundle.outerCell.resolve().sampleOldValue().impl
 }

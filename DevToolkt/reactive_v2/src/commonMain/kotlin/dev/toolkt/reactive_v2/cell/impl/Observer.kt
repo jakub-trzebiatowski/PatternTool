@@ -8,5 +8,6 @@ internal abstract class Observer<ValueT> {
     abstract fun handleUpdate(
         propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
+        isFreezing: Boolean,
     )
 }

@@ -13,10 +13,12 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
             override fun handleUpdate(
                 propagationContext: Transaction.PropagationContext,
                 newValue: ValueT,
+                isFreezing: Boolean,
             ) {
                 updateValue(
                     propagationContext = propagationContext,
                     newValue = transform(newValue),
+                    isFreezing = isFreezing,
                 )
             }
         },
