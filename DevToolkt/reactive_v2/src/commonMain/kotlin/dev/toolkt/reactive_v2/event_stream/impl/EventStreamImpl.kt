@@ -3,6 +3,7 @@ package dev.toolkt.reactive_v2.event_stream.impl
 import dev.toolkt.core.platform.PlatformNativeSet
 import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v2.Transaction
+import dev.toolkt.reactive_v2.cell.impl.CellImpl
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl.ManagedSubscription
 import kotlin.jvm.JvmInline
 
@@ -27,6 +28,11 @@ internal abstract class EventStreamImpl<EventT> {
     value class EventOccurrence<out EventT>(
         val event: EventT,
     ) {
+        val asValueUpdate: CellImpl.ValueUpdate<EventT>
+            get() = CellImpl.ValueUpdate(
+                event,
+            )
+
         fun <TransformedEventT> map(
             transformer: (EventT) -> TransformedEventT,
         ): EventOccurrence<TransformedEventT> = EventOccurrence(

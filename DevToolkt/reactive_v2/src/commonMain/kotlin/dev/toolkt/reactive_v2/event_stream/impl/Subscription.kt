@@ -7,7 +7,6 @@ internal interface Subscription<EventT> {
     val linkedOrigin: EventStreamImpl<EventT>
 
     val subscriber: Subscriber<EventT>
-
 }
 
 internal fun <EventT> ManagedSubscription<EventT>.subscribe(

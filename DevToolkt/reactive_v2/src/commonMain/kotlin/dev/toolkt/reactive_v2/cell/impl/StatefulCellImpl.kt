@@ -4,6 +4,8 @@ import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.WeakSubscriber
 import dev.toolkt.reactive_v2.event_stream.impl.subscribe
+import dev.toolkt.reactive_v2.event_stream.impl.unsubscribe
+import dev.toolkt.reactive_v2.globalFinalizationRegistry
 
 internal class StatefulCellImpl<ValueT> private constructor(
     initialValue: ValueT,
@@ -18,10 +20,45 @@ internal class StatefulCellImpl<ValueT> private constructor(
             initialValue = initialValue,
             takenValues = takenValues,
         ).apply {
+            val takenValuesSubscription = EventStreamImpl.ManagedSubscription(
+                initialOrigin = takenValues,
+                subscriber = object : WeakSubscriber<StatefulCellImpl<ValueT>, ValueT>(
+                    target = this,
+                ) {
+                    override fun handleEvent(
+                        propagationContext: Transaction.PropagationContext,
+                        target: StatefulCellImpl<ValueT>,
+                        eventOccurrence: EventStreamImpl.EventOccurrence<ValueT>?,
+                        isTerminating: Boolean,
+                    ) {
+                        val self = target
+
+                        self.updateValue(
+                            propagationContext = propagationContext,
+                            valueUpdate = eventOccurrence?.asValueUpdate,
+                            isFreezing = isTerminating,
+                        )
+                    }
+                },
+            )
+
             propagationContext.enqueueRewiring { rewiringContext ->
-                initialize(
+                takenValuesSubscription.subscribe(
                     rewiringContext = rewiringContext,
                 )
+
+                // TODO: Unregister when terminated?
+                globalFinalizationRegistry.register(
+                    target = this,
+                ) {
+                    Transaction.propagate { propagationContext ->
+                        propagationContext.enqueueRewiring { rewiringContext ->
+                            takenValuesSubscription.unsubscribe(
+                                rewiringContext = rewiringContext,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -74,7 +111,7 @@ internal class StatefulCellImpl<ValueT> private constructor(
         get() = takenValues.isTerminated
 
     override val newValues: EventStreamImpl<ValueT>
-        get() = takenValuesSubscription.linkedOrigin
+        get() = takenValues
 
     override fun storeNewValue(
         propagationContext: Transaction.PropagationContext,
@@ -89,6 +126,7 @@ internal class StatefulCellImpl<ValueT> private constructor(
         takenValuesSubscription.subscribe(
             rewiringContext = rewiringContext,
         )
+
 
         // TODO: Unsubscribe when this cell is collected
     }

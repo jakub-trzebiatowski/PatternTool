@@ -11,9 +11,14 @@ import kotlin.jvm.JvmInline
 // TODO: Extract ProperCellImpl for non-const cell with a set of observations
 internal abstract class CellImpl<ValueT> {
     @JvmInline
-    value class ValueUpdate<ValueT>(
+    value class ValueUpdate<out ValueT>(
         val newValue: ValueT,
     ) {
+        val asEventOccurrence: EventStreamImpl.EventOccurrence<ValueT>
+            get() = EventStreamImpl.EventOccurrence(
+                event = newValue,
+            )
+
         fun <TransformedValueT> map(
             transformer: (ValueT) -> TransformedValueT,
         ): ValueUpdate<TransformedValueT> = ValueUpdate(
@@ -62,9 +67,7 @@ internal abstract class CellImpl<ValueT> {
                 propagationContext = propagationContext,
                 newValue = valueUpdate.newValue,
             )
-
         }
-
 
         notifyObservers(
             propagationContext = propagationContext,
