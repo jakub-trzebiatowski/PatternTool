@@ -1,6 +1,7 @@
 package dev.toolkt.reactive_v2.event_stream.impl
 
 import dev.toolkt.reactive_v2.Transaction
+import dev.toolkt.reactive_v2.cell.impl.CellImpl
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessCellImplAlt.SwitchedMode
 import kotlin.jvm.JvmInline
 
@@ -39,6 +40,11 @@ internal abstract class StatelessEventStreamImplAlt<
         dependencyBundle = initialDependencyBundle,
     )
 
+    final override fun resolve(): EventStreamImpl<EventT> = when (val currentMode = this.currentMode) {
+        is DivertedMode -> currentMode.successorEventStream.resolve()
+
+        else -> this
+    }
 
     final override fun onFirstSubscriberAdded(
         rewiringContext: Transaction.RewiringContext,

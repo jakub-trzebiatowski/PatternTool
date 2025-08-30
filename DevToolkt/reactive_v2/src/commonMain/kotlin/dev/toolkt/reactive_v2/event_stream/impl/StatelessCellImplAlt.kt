@@ -153,25 +153,17 @@ internal abstract class StatelessCellImplAlt<
         rewiringContext: Transaction.RewiringContext,
     ) {
         if (pinCount == 0) {
-            initCache(
+            activate(
                 rewiringContext = rewiringContext,
             )
         }
-
-        activate(
-            rewiringContext = rewiringContext,
-        )
     }
 
     final override fun onLastObserverRemoved(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        deactivate(
-            rewiringContext = rewiringContext,
-        )
-
         if (pinCount == 0) {
-            dropCache(
+            deactivate(
                 rewiringContext = rewiringContext,
             )
         }
@@ -205,7 +197,9 @@ internal abstract class StatelessCellImplAlt<
         rewiringContext: Transaction.RewiringContext,
     ) {
         val currentMode = this@StatelessCellImplAlt.currentMode as? InactiveMode<DependencyBundleT, ValueT>
-            ?: throw AssertionError("The cell is not inactive")
+            ?: run {
+                throw AssertionError("The cell is not inactive")
+            }
 
         this.currentMode = ActiveMode(
             updateProcess = startUpdating(
@@ -222,7 +216,7 @@ internal abstract class StatelessCellImplAlt<
             ?: throw AssertionError("The cell is not active")
 
         this.currentMode = InactiveMode(
-            dependencyBundle = currentMode.updateProcess.stopUpdating(
+            staleDependencyBundle = currentMode.updateProcess.stopUpdating(
                 rewiringContext = rewiringContext,
             ),
         )

@@ -1,6 +1,7 @@
 package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
+import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessEventStreamImpl
 
 /**
@@ -65,13 +66,21 @@ internal class UpdatedValuesEventStreamImpl<ValueT>(
                 ) {
                     notifySubscribers(
                         propagationContext = propagationContext,
-                        eventOccurrence = TODO(),
+                        eventOccurrence = valueUpdate?.let {
+                            EventOccurrence(
+                                event = it.newValue,
+                            )
+                        },
                         isTerminating = isFreezing,
                     )
                 }
             },
         ),
     )
+
+    override fun resolve(): EventStreamImpl<ValueT> {
+        TODO()
+    }
 
     override val isTerminated: Boolean
         get() = TODO("Not yet implemented")

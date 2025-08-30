@@ -7,7 +7,7 @@ internal abstract class Subscriber<in EventT> {
     @PropagationOperation
     abstract fun handleEvent(
         propagationContext: Transaction.PropagationContext,
-        eventOccurrence: EventStreamImpl.EventOccurrence<EventT>,
+        eventOccurrence: EventStreamImpl.EventOccurrence<EventT>?,
         isTerminating: Boolean,
     )
 }

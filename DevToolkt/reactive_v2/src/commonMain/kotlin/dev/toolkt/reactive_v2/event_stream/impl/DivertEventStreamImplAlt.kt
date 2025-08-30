@@ -33,34 +33,40 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
                     valueUpdate: CellImpl.ValueUpdate<EventStream<EventT>>?,
                     isFreezing: Boolean,
                 ) {
-                    val newInnerEventStream = valueUpdate.impl //TODO: resolve
+                    val newInnerEventStream = valueUpdate?.newValue?.impl?.resolve() //TODO: resolve
 
-                    propagationContext.enqueueRewiring { rewiringContext ->
-                        innerEventStreamSubscription.unsubscribe(
-                            rewiringContext = rewiringContext,
-                        )
+                    val effectiveNewInnerEventStream = newInnerEventStream ?: getInnerEventStreamActively()
 
+                    val shouldTerminate = isFreezing && effectiveNewInnerEventStream.isTerminated
+
+                    if (shouldTerminate) {
                         notifySubscribers(
                             propagationContext = propagationContext,
-                            event = null,
-                            isTerminating = isFreezing && newInnerEventStream.isTerminated,
+                            eventOccurrence = null,
+                            isTerminating = true,
                         )
+                    }
+
+                    propagationContext.enqueueRewiring { rewiringContext ->
+//                        innerEventStreamSubscription.unsubscribe(
+//                            rewiringContext = rewiringContext,
+//                        )
 
                         if (isFreezing) {
-                            if (newInnerEventStream.isTerminated) {
+                            if (effectiveNewInnerEventStream.isTerminated) {
                                 terminate(
                                     rewiringContext = rewiringContext,
                                 )
                             } else {
                                 divertTo(
                                     rewiringContext = rewiringContext,
-                                    successorEventStream = newInnerEventStream,
+                                    successorEventStream = effectiveNewInnerEventStream,
                                 )
                             }
                         } else {
                             innerEventStreamSubscription = subscribeToInnerEventStream(
                                 rewiringContext = rewiringContext,
-                                innerEventStream = newInnerEventStream,
+                                innerEventStream = newInnerEventStream!!, // It should be non-null at this point!
                             )
                         }
                     }
@@ -73,6 +79,8 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
             innerEventStream = dependencyBundle.outerCell.sampleOldValue().impl,
         )
 
+        private fun getInnerEventStreamActively(): EventStreamImpl<EventT> = innerEventStreamSubscription.linkedOrigin
+
         private fun getOuterCellActively(): CellImpl<EventStream<EventT>> = outerCellObservation.linkedOrigin
 
         private fun subscribeToInnerEventStream(
@@ -83,20 +91,20 @@ internal class DivertEventStreamImplAlt<EventT> private constructor(
             subscriber = object : Subscriber<EventT>() {
                 override fun handleEvent(
                     propagationContext: Transaction.PropagationContext,
-                    event: EventT,
-                    isTerminating: Boolean
+                    eventOccurrence: EventOccurrence<EventT>?,
+                    isTerminating: Boolean,
                 ) {
                     val outerCell = getOuterCellActively()
 
                     val shouldTerminate = isTerminating && outerCell.isFrozen
 
-                    notifySubscribers(
-                        propagationContext = propagationContext,
-                        event = event,
-                        isTerminating = shouldTerminate,
-                    )
-
                     if (shouldTerminate) {
+                        notifySubscribers(
+                            propagationContext = propagationContext,
+                            eventOccurrence = null,
+                            isTerminating = true,
+                        )
+
                         propagationContext.enqueueRewiring { rewiringContext ->
                             terminate(
                                 rewiringContext = rewiringContext,

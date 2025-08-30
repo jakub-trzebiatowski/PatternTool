@@ -3,6 +3,7 @@ package dev.toolkt.reactive_v2.cell.impl
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.WeakSubscriber
+import dev.toolkt.reactive_v2.event_stream.impl.subscribe
 
 internal class StatefulCellImpl<ValueT> private constructor(
     initialValue: ValueT,
@@ -34,13 +35,19 @@ internal class StatefulCellImpl<ValueT> private constructor(
             override fun handleEvent(
                 propagationContext: Transaction.PropagationContext,
                 target: StatefulCellImpl<ValueT>,
-                event: ValueT,
+                eventOccurrence: EventStreamImpl.EventOccurrence<ValueT>?,
+                isTerminating: Boolean,
             ) {
                 val self = target
 
                 self.updateValue(
                     propagationContext = propagationContext,
-                    newValue = event,
+                    valueUpdate = eventOccurrence?.let {
+                        ValueUpdate(
+                            newValue = it.event,
+                        )
+                    },
+                    isFreezing = isTerminating,
                 )
             }
         },
@@ -51,6 +58,20 @@ internal class StatefulCellImpl<ValueT> private constructor(
     override fun pin(
         rewiringContext: Transaction.RewiringContext,
     ): Nothing? = null
+
+    private val takenValues: EventStreamImpl<ValueT>
+        get() = takenValuesSubscription.linkedOrigin
+
+    override fun resolve(): CellImpl<ValueT> = when {
+        takenValues.isTerminated -> ConstCellImpl(
+            constValue = _currentValue,
+        )
+
+        else -> this
+    }
+
+    override val isFrozen: Boolean
+        get() = takenValues.isTerminated
 
     override val newValues: EventStreamImpl<ValueT>
         get() = takenValuesSubscription.linkedOrigin

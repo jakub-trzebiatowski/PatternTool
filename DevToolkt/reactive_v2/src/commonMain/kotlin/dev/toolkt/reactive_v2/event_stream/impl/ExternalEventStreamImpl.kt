@@ -22,12 +22,22 @@ internal class ExternalEventStreamImpl<EventT> private constructor(
                 Transaction.propagate { propagationContext ->
                     notifySubscribers(
                         propagationContext = propagationContext,
-                        event = event,,
+                        eventOccurrence = EventOccurrence(
+                            event = event,
+                        ),
+                        isTerminating = false,
                     )
                 }
             }
         },
     )
+
+    override fun resolve(): EventStreamImpl<EventT> {
+        TODO("Not yet implemented")
+    }
+
+    override val isTerminated: Boolean
+        get() = false
 
     override fun onFirstSubscriberAdded(
         rewiringContext: Transaction.RewiringContext,

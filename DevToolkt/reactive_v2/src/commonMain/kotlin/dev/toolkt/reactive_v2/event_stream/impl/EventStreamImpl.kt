@@ -4,6 +4,7 @@ import dev.toolkt.core.platform.PlatformNativeSet
 import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl.ManagedSubscription
+import kotlin.jvm.JvmInline
 
 internal abstract class EventStreamImpl<EventT> {
     internal class ManagedSubscription<ValueT>(
@@ -22,9 +23,16 @@ internal abstract class EventStreamImpl<EventT> {
             get() = _linkedOrigin
     }
 
+    @JvmInline
     value class EventOccurrence<out EventT>(
         val event: EventT,
-    )
+    ) {
+        fun <TransformedEventT> map(
+            transformer: (EventT) -> TransformedEventT,
+        ): EventOccurrence<TransformedEventT> = EventOccurrence(
+            event = transformer(event),
+        )
+    }
 
     private val subscriptions: PlatformNativeSet<ManagedSubscription<EventT>> by lazy {
         platformNativeSetOf()
@@ -73,7 +81,7 @@ internal abstract class EventStreamImpl<EventT> {
 
     protected fun notifySubscribers(
         propagationContext: Transaction.PropagationContext,
-        eventOccurrence: EventOccurrence<EventT>,
+        eventOccurrence: EventOccurrence<EventT>?,
         isTerminating: Boolean,
     ) {
         subscriptions.forEach { subscription ->
@@ -84,6 +92,8 @@ internal abstract class EventStreamImpl<EventT> {
             )
         }
     }
+
+    abstract fun resolve(): EventStreamImpl<EventT>
 
     abstract val isTerminated: Boolean
 
@@ -99,7 +109,7 @@ internal abstract class EventStreamImpl<EventT> {
 internal fun <EventT> EventStreamImpl<EventT>.subscribe(
     rewiringContext: Transaction.RewiringContext,
     subscriber: Subscriber<EventT>,
-): Subscription<EventT> {
+): ManagedSubscription<EventT> {
     val managedSubscription = ManagedSubscription(
         initialOrigin = this,
         subscriber = subscriber,

@@ -40,6 +40,10 @@ internal class SwitchCellImplAlt<ValueT>(
                 ) {
                     val newInnerCell = valueUpdate?.newValue?.impl?.resolve()
 
+                    val effectiveNewInnerCell = newInnerCell ?: getInnerCellActively()
+
+                    val shouldFreeze = isFreezing && effectiveNewInnerCell.isFrozen
+
                     updateValue(
                         propagationContext = propagationContext,
                         valueUpdate = newInnerCell?.let {
@@ -47,7 +51,7 @@ internal class SwitchCellImplAlt<ValueT>(
                                 newValue = it.sampleOldValue(),
                             )
                         },
-                        isFreezing = isFreezing && newInnerCell?.isFrozen == true,
+                        isFreezing = shouldFreeze,
                     )
 
                     propagationContext.enqueueRewiring { rewiringContext ->
@@ -56,31 +60,20 @@ internal class SwitchCellImplAlt<ValueT>(
                         )
 
                         if (isFreezing) {
-                            when (newInnerCell) {
-                                null -> {
-                                    switchTo(
-                                        rewiringContext = rewiringContext,
-                                        successorCell = getInnerCellActively(),
-                                    )
-                                }
-
-                                else -> {
-                                    if (newInnerCell.isFrozen) {
-                                        freeze(
-                                            rewiringContext = rewiringContext,
-                                        )
-                                    } else {
-                                        switchTo(
-                                            rewiringContext = rewiringContext,
-                                            successorCell = newInnerCell,
-                                        )
-                                    }
-                                }
+                            if (effectiveNewInnerCell.isFrozen) {
+                                freeze(
+                                    rewiringContext = rewiringContext,
+                                )
+                            } else {
+                                switchTo(
+                                    rewiringContext = rewiringContext,
+                                    successorCell = effectiveNewInnerCell,
+                                )
                             }
                         } else {
                             innerCellObservation = subscribeToInnerCell(
                                 rewiringContext = rewiringContext,
-                                innerCell = newInnerCell ?: throw IllegalStateException("Non-freezing han"),
+                                innerCell = newInnerCell!!, // It should be non-null at this point!
                             )
                         }
                     }
