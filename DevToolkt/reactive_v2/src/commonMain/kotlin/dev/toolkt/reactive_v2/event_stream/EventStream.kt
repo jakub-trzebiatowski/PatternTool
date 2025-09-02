@@ -8,6 +8,7 @@ import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Cell
 import dev.toolkt.reactive_v2.cell.ConstCell
 import dev.toolkt.reactive_v2.cell.IntermediateCell
+import dev.toolkt.reactive_v2.cell.ValueCell
 import dev.toolkt.reactive_v2.cell.impl.StatefulCellImpl
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImplAlt
@@ -66,7 +67,7 @@ context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.take(
 context(momentContext: MomentContext) fun <ValueT> EventStream<ValueT>.hold(
     initialValue: ValueT,
 ): Cell<ValueT> = when (this) {
-    NeverEventStream -> ConstCell(
+    NeverEventStream -> ValueCell(
         constValue = initialValue,
     )
 
