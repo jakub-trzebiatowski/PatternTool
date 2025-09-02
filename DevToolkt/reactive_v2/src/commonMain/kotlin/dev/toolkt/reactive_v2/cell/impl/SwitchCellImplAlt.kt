@@ -2,6 +2,7 @@ package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.ProperCell
+import dev.toolkt.reactive_v2.cell.impl
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessCellImplAlt
 import kotlin.jvm.JvmInline
 

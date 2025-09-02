@@ -1,6 +1,7 @@
 package dev.toolkt.reactive_v2.cell
 
 import dev.toolkt.reactive_v2.Transaction
+import dev.toolkt.reactive_v2.cell.impl
 import dev.toolkt.reactive_v2.event_stream.test_utils.EventStreamVerifier
 import dev.toolkt.reactive_v2.event_stream.test_utils.MutableCell
 import kotlin.test.Test

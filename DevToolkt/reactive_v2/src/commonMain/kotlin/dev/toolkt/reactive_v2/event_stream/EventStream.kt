@@ -7,7 +7,7 @@ import dev.toolkt.reactive_v2.PureOperation
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Cell
 import dev.toolkt.reactive_v2.cell.ConstCell
-import dev.toolkt.reactive_v2.cell.ProperCell
+import dev.toolkt.reactive_v2.cell.IntermediateCell
 import dev.toolkt.reactive_v2.cell.impl.StatefulCellImpl
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImplAlt
@@ -70,7 +70,7 @@ context(momentContext: MomentContext) fun <ValueT> EventStream<ValueT>.hold(
         constValue = initialValue,
     )
 
-    is ProperEventStream<ValueT> -> ProperCell(
+    is ProperEventStream<ValueT> -> IntermediateCell(
         impl = StatefulCellImpl.construct(
             propagationContext = momentContext.propagationContext,
             initialValue = initialValue,

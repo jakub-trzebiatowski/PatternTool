@@ -21,7 +21,7 @@ fun <ValueT, TransformedValueT> Cell<ValueT>.map(
         constValue = transform(constValue),
     )
 
-    is ProperCell<ValueT> -> ProperCell(
+    is ProperCell<ValueT> -> IntermediateCell(
         impl = MapCellImplAlt(
             sourceCell = impl,
             transform = transform,
