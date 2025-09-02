@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v2
 
+import dev.toolkt.reactive_v2.cell.Cell
 import dev.toolkt.reactive_v2.cell.ProperCell
 
 /**
@@ -25,6 +26,6 @@ interface ExternalObservableValue<ValueT> {
  * Wrap this external observable value into a cell.
  */
 @PureOperation
-fun <ValueT> ExternalObservableValue<ValueT>.wrap(): ProperCell<ValueT> = ProperCell(
+fun <ValueT> ExternalObservableValue<ValueT>.wrap(): Cell<ValueT> = ProperCell(
     impl = TODO(),
 )

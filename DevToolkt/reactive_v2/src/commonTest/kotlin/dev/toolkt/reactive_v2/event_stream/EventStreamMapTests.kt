@@ -39,9 +39,9 @@ class EventStreamMapTests {
     }
 }
 
-private fun <EventT> ProperEventStream<EventT>.emitExternally(event: EventT) {
+private fun <EventT> EventStream<EventT>.emitExternally(event: EventT) {
     TODO()
 }
 
-private val <EventT> ProperEventStream<EventT>.hasListeners: Boolean
+private val <EventT> EventStream<EventT>.hasListeners: Boolean
     get() = TODO()

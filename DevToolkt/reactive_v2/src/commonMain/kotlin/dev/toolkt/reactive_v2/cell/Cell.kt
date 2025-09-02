@@ -10,6 +10,7 @@ sealed interface Cell<out ValueT>
 
 context(momentContext: MomentContext) fun <ValueT> Cell<ValueT>.sample(): ValueT = when (this) {
     is ConstCell<ValueT> -> constValue
+
     is ProperCell<ValueT> -> impl.sampleOldValue()
 }
 

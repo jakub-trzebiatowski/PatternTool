@@ -4,6 +4,6 @@ import dev.toolkt.reactive_v2.cell.impl.CellImpl
 import kotlin.jvm.JvmInline
 
 @JvmInline
-value class ProperCell<ValueT> internal constructor(
+internal value class ProperCell<ValueT> internal constructor(
     internal val impl: CellImpl<ValueT>,
 ): Cell<ValueT>

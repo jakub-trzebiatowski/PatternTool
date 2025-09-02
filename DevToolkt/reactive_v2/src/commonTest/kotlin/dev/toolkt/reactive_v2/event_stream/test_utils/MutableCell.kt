@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v2.event_stream.test_utils
 
+import dev.toolkt.reactive_v2.cell.Cell
 import dev.toolkt.reactive_v2.cell.ProperCell
 import dev.toolkt.reactive_v2.cell.impl.MutableCellImpl
 
@@ -30,7 +31,7 @@ class MutableCell<ValueT> private constructor(
 
     fun sampleExternally(): ValueT = mutableCellImpl.sampleOldValue()
 
-    val asCell: ProperCell<ValueT>
+    val asCell: Cell<ValueT>
         get() = ProperCell(
             impl = mutableCellImpl,
         )

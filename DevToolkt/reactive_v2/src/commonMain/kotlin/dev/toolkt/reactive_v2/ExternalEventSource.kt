@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v2
 
+import dev.toolkt.reactive_v2.event_stream.EventStream
 import dev.toolkt.reactive_v2.event_stream.ProperEventStream
 import dev.toolkt.reactive_v2.event_stream.impl.ExternalEventStreamImpl
 
@@ -63,6 +64,6 @@ interface ExternalEventSource<EventT> {
  * Wrap this external event source into an event stream.
  */
 @PureOperation
-fun <EventT> ExternalEventSource<EventT>.wrap(): ProperEventStream<EventT> = ProperEventStream(
+fun <EventT> ExternalEventSource<EventT>.wrap(): EventStream<EventT> = ProperEventStream(
     impl = ExternalEventStreamImpl.bind(externalSource = this),
 )
