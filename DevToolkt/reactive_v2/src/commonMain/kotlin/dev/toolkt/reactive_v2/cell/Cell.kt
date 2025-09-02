@@ -17,8 +17,9 @@ context(momentContext: MomentContext) fun <ValueT> Cell<ValueT>.sample(): ValueT
 fun <ValueT, TransformedValueT> Cell<ValueT>.map(
     transform: (ValueT) -> TransformedValueT,
 ): Cell<TransformedValueT> = when (this) {
-    is ConstCell<ValueT> -> ValueCell(
-        constValue = transform(constValue),
+    is ConstCell<ValueT> -> MapConstCell(
+        source = this,
+        transform = transform,
     )
 
     is ProperCell<ValueT> -> IntermediateCell(

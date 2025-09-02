@@ -1,5 +1,5 @@
 package dev.toolkt.reactive_v2.cell
 
-sealed interface ConstCell<out ValueT> : Cell<ValueT> {
-    val constValue: ValueT
+internal abstract class ConstCell<out ValueT> : Cell<ValueT> {
+    abstract val constValue: ValueT
 }
