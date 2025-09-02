@@ -1,31 +1,36 @@
 package dev.toolkt.reactive_v2.event_stream
 
-import dev.toolkt.reactive_v2.event_stream.test_utils.EventEmitter
 import dev.toolkt.reactive_v2.event_stream.test_utils.EventStreamVerifier
+import dev.toolkt.reactive_v2.event_stream.test_utils.FakeEventStreamSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class EventStreamMapTests {
     @Test
-    fun testMap() {
-        val eventEmitter = EventEmitter.createExternally<Int>()
+    fun testMap_resumed() {
+        val eventSource = FakeEventStreamSource<Int>()
 
         // TODO: Verify that the transforming function is not called without
         //  subscribers
-        val mappedStream = eventEmitter.map { "$it" }
+        val mappedStream = eventSource.map { "$it" }
 
         val streamVerifier = EventStreamVerifier.listenForever(
             eventStream = mappedStream,
         )
 
-        eventEmitter.emitExternally(1)
+        assertTrue(
+            actual = eventSource.hasListeners,
+        )
+
+        eventSource.emitExternally(1)
 
         assertEquals(
             expected = listOf("1"),
             actual = streamVerifier.removeReceivedEvents(),
         )
 
-        eventEmitter.emitExternally(2)
+        eventSource.emitExternally(2)
 
         assertEquals(
             expected = listOf("2"),
@@ -33,3 +38,10 @@ class EventStreamMapTests {
         )
     }
 }
+
+private fun <EventT> EventStream<EventT>.emitExternally(event: EventT) {
+    TODO()
+}
+
+private val <EventT> EventStream<EventT>.hasListeners: Boolean
+    get() = TODO()
