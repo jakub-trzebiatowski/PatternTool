@@ -6,7 +6,7 @@ import dev.toolkt.reactive_v2.MomentContext
 import dev.toolkt.reactive_v2.PureOperation
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Cell
-import dev.toolkt.reactive_v2.cell.IntermediateCell
+import dev.toolkt.reactive_v2.cell.OperatedCell
 import dev.toolkt.reactive_v2.cell.ValueCell
 import dev.toolkt.reactive_v2.cell.impl.StatefulCellImpl
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
@@ -44,7 +44,7 @@ fun <EventT, TransformedEventT> EventStream<EventT>.map(
 ): EventStream<TransformedEventT> = when (this) {
     NeverEventStream -> NeverEventStream
 
-    is LiveEventStream<EventT> -> IntermediateEventStream(
+    is LiveEventStream<EventT> -> OperatedEventStream(
         impl = MapEventStreamImpl(
             sourceEventStream = impl,
             transform = transform,
@@ -55,7 +55,7 @@ fun <EventT, TransformedEventT> EventStream<EventT>.map(
 context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.single(): EventStream<EventT> = when (this) {
     NeverEventStream -> NeverEventStream
 
-    is LiveEventStream<EventT> -> IntermediateEventStream(
+    is LiveEventStream<EventT> -> OperatedEventStream(
         impl = SingleEventStreamImpl.instantiate(
             propagationContext = momentContext.propagationContext,
             sourceEventStream = impl,
@@ -73,7 +73,7 @@ context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.take(
     else -> when (this) {
         NeverEventStream -> NeverEventStream
 
-        is LiveEventStream<EventT> -> IntermediateEventStream(
+        is LiveEventStream<EventT> -> OperatedEventStream(
             TakeEventStreamImpl.instantiate(
                 propagationContext = momentContext.propagationContext,
                 sourceEventStream = impl,
@@ -90,7 +90,7 @@ context(momentContext: MomentContext) fun <ValueT> EventStream<ValueT>.hold(
         constValue = initialValue,
     )
 
-    is LiveEventStream<ValueT> -> IntermediateCell(
+    is LiveEventStream<ValueT> -> OperatedCell(
         impl = StatefulCellImpl.construct(
             propagationContext = momentContext.propagationContext,
             initialValue = initialValue,

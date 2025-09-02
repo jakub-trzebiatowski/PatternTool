@@ -6,5 +6,5 @@ sealed interface LiveEventStream<EventT> : EventStream<EventT>
 
 internal val <EventT> LiveEventStream<EventT>.impl: EventStreamImpl<EventT>
     get() = when (this) {
-        is IntermediateEventStream<EventT> -> impl
+        is OperatedEventStream<EventT> -> impl
     }

@@ -2,11 +2,11 @@ package dev.toolkt.reactive_v2.event_stream.test_utils
 
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.EventStream
-import dev.toolkt.reactive_v2.event_stream.IntermediateEventStream
+import dev.toolkt.reactive_v2.event_stream.OperatedEventStream
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 
 @Suppress("TestFunctionName")
-fun <EventT> FakeEventStreamSource(): EventStream<EventT> = IntermediateEventStream(
+fun <EventT> FakeEventStreamSource(): EventStream<EventT> = OperatedEventStream(
     impl = FakeEventStreamSourceImpl(),
 )
 

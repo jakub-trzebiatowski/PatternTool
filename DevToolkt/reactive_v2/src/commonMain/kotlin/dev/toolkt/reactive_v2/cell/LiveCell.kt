@@ -7,10 +7,10 @@ sealed interface LiveCell<ValueT> : Cell<ValueT>
 
 internal val <ValueT> LiveCell<ValueT>.impl: CellImpl<ValueT>
     get() = when (this) {
-        is IntermediateCell<ValueT> -> impl
+        is OperatedCell<ValueT> -> impl
     }
 
 @JvmInline
-value class IntermediateCell<ValueT> internal constructor(
+value class OperatedCell<ValueT> internal constructor(
     internal val impl: CellImpl<ValueT>,
 ) : LiveCell<ValueT>

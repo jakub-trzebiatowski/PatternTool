@@ -1,7 +1,7 @@
 package dev.toolkt.reactive_v2
 
 import dev.toolkt.reactive_v2.cell.Cell
-import dev.toolkt.reactive_v2.cell.IntermediateCell
+import dev.toolkt.reactive_v2.cell.OperatedCell
 
 /**
  * An external observable value that can be integrated with the reactive system.
@@ -26,6 +26,6 @@ interface ExternalObservableValue<ValueT> {
  * Wrap this external observable value into a cell.
  */
 @PureOperation
-fun <ValueT> ExternalObservableValue<ValueT>.wrap(): Cell<ValueT> = IntermediateCell(
+fun <ValueT> ExternalObservableValue<ValueT>.wrap(): Cell<ValueT> = OperatedCell(
     impl = TODO(),
 )
