@@ -1,7 +1,7 @@
 package dev.toolkt.reactive_v2.cell
 
 import dev.toolkt.reactive_v2.MomentContext
-import dev.toolkt.reactive_v2.cell.impl.MapCellImplAlt
+import dev.toolkt.reactive_v2.cell.impl.MapCellImpl
 import dev.toolkt.reactive_v2.event_stream.EventStream
 import dev.toolkt.reactive_v2.event_stream.NeverEventStream
 import dev.toolkt.reactive_v2.event_stream.IntermediateEventStream
@@ -23,7 +23,7 @@ fun <ValueT, TransformedValueT> Cell<ValueT>.map(
     )
 
     is ProperCell<ValueT> -> IntermediateCell(
-        impl = MapCellImplAlt(
+        impl = MapCellImpl(
             sourceCell = impl,
             transform = transform,
         ),

@@ -6,12 +6,12 @@ import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImplAlt
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessCellImplAlt
 import kotlin.jvm.JvmInline
 
-internal class MapCellImplAlt<ValueT, TransformedValueT>(
+internal class MapCellImpl<ValueT, TransformedValueT>(
     sourceCell: CellImpl<ValueT>,
     private val transform: (ValueT) -> TransformedValueT,
 ) : StatelessCellImplAlt<
         TransformedValueT,
-        MapCellImplAlt.DependencyBundle<ValueT>,
+        MapCellImpl.DependencyBundle<ValueT>,
         >(
     initialDependencyBundle = DependencyBundle(
         sourceCell = sourceCell,
