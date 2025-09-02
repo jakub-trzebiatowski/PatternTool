@@ -1,9 +1,10 @@
 package dev.toolkt.reactive_v2.event_stream
 
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
-import kotlin.jvm.JvmInline
 
-@JvmInline
-value class ProperEventStream<EventT> internal constructor(
-    internal val impl: EventStreamImpl<EventT>,
-) : EventStream<EventT>
+sealed interface ProperEventStream<EventT> : EventStream<EventT> {}
+
+internal val <EventT> ProperEventStream<EventT>.impl: EventStreamImpl<EventT>
+    get() = when (this) {
+        is IntermediateEventStream<EventT> -> impl
+    }

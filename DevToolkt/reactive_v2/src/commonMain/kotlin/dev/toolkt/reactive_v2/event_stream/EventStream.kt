@@ -24,7 +24,7 @@ fun <EventT, TransformedEventT> EventStream<EventT>.map(
 ): EventStream<TransformedEventT> = when (this) {
     NeverEventStream -> NeverEventStream
 
-    is ProperEventStream<EventT> -> ProperEventStream(
+    is ProperEventStream<EventT> -> IntermediateEventStream(
         impl = MapEventStreamImplAlt(
             sourceEventStream = impl,
             transform = transform,
@@ -35,7 +35,7 @@ fun <EventT, TransformedEventT> EventStream<EventT>.map(
 context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.single(): EventStream<EventT> = when (this) {
     NeverEventStream -> NeverEventStream
 
-    is ProperEventStream<EventT> -> ProperEventStream(
+    is ProperEventStream<EventT> -> IntermediateEventStream(
         impl = SingleEventStreamImpl.instantiate(
             propagationContext = momentContext.propagationContext,
             sourceEventStream = impl,
@@ -53,7 +53,7 @@ context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.take(
     else -> when (this) {
         NeverEventStream -> NeverEventStream
 
-        is ProperEventStream<EventT> -> ProperEventStream(
+        is ProperEventStream<EventT> -> IntermediateEventStream(
             TakeEventStreamImpl.instantiate(
                 propagationContext = momentContext.propagationContext,
                 sourceEventStream = impl,

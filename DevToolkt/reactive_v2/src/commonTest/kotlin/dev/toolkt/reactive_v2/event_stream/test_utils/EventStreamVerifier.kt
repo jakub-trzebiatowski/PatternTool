@@ -2,7 +2,6 @@ package dev.toolkt.reactive_v2.event_stream.test_utils
 
 import dev.toolkt.reactive_v2.ExternalEventSink
 import dev.toolkt.reactive_v2.event_stream.EventStream
-import dev.toolkt.reactive_v2.event_stream.ProperEventStream
 import dev.toolkt.reactive_v2.event_stream.pour
 
 class EventStreamVerifier<EventT> private constructor(

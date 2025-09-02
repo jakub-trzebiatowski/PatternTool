@@ -4,7 +4,7 @@ import dev.toolkt.reactive_v2.MomentContext
 import dev.toolkt.reactive_v2.cell.impl.MapCellImplAlt
 import dev.toolkt.reactive_v2.event_stream.EventStream
 import dev.toolkt.reactive_v2.event_stream.NeverEventStream
-import dev.toolkt.reactive_v2.event_stream.ProperEventStream
+import dev.toolkt.reactive_v2.event_stream.IntermediateEventStream
 
 sealed interface Cell<out ValueT>
 
@@ -33,7 +33,7 @@ val <ValueT> Cell<ValueT>.newValues: EventStream<ValueT>
     get() = when (this) {
         is ConstCell<ValueT> -> NeverEventStream
 
-        is ProperCell<ValueT> -> ProperEventStream(
+        is ProperCell<ValueT> -> IntermediateEventStream(
             impl = impl.newValues,
         )
     }
@@ -42,7 +42,7 @@ val <ValueT> Cell<ValueT>.updatedValues: EventStream<ValueT>
     get() = when (this) {
         is ConstCell<ValueT> -> NeverEventStream
 
-        is ProperCell<ValueT> -> ProperEventStream(
+        is ProperCell<ValueT> -> IntermediateEventStream(
             impl = impl.updatedValues,
         )
     }

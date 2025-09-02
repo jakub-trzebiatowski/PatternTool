@@ -4,6 +4,7 @@ import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.impl.CellImpl
 import dev.toolkt.reactive_v2.cell.impl.Observer
 import dev.toolkt.reactive_v2.event_stream.ProperEventStream
+import dev.toolkt.reactive_v2.event_stream.impl
 import kotlin.jvm.JvmInline
 
 internal class DivertEventStreamImplAlt<EventT> private constructor(
