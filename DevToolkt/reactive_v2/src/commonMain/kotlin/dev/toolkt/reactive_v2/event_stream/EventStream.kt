@@ -24,7 +24,7 @@ fun <EventT, TransformedEventT> EventStream<EventT>.map(
 ): EventStream<TransformedEventT> = when (this) {
     NeverEventStream -> NeverEventStream
 
-    is ProperEventStream<EventT> -> IntermediateEventStream(
+    is LiveEventStream<EventT> -> IntermediateEventStream(
         impl = MapEventStreamImpl(
             sourceEventStream = impl,
             transform = transform,
@@ -35,7 +35,7 @@ fun <EventT, TransformedEventT> EventStream<EventT>.map(
 context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.single(): EventStream<EventT> = when (this) {
     NeverEventStream -> NeverEventStream
 
-    is ProperEventStream<EventT> -> IntermediateEventStream(
+    is LiveEventStream<EventT> -> IntermediateEventStream(
         impl = SingleEventStreamImpl.instantiate(
             propagationContext = momentContext.propagationContext,
             sourceEventStream = impl,
@@ -53,7 +53,7 @@ context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.take(
     else -> when (this) {
         NeverEventStream -> NeverEventStream
 
-        is ProperEventStream<EventT> -> IntermediateEventStream(
+        is LiveEventStream<EventT> -> IntermediateEventStream(
             TakeEventStreamImpl.instantiate(
                 propagationContext = momentContext.propagationContext,
                 sourceEventStream = impl,
@@ -70,7 +70,7 @@ context(momentContext: MomentContext) fun <ValueT> EventStream<ValueT>.hold(
         constValue = initialValue,
     )
 
-    is ProperEventStream<ValueT> -> IntermediateCell(
+    is LiveEventStream<ValueT> -> IntermediateCell(
         impl = StatefulCellImpl.construct(
             propagationContext = momentContext.propagationContext,
             initialValue = initialValue,
@@ -85,7 +85,7 @@ fun <EventT> EventStream<EventT>.pour(
 ): ExternalEventSink.ExternalFlow = when (this) {
     NeverEventStream -> ExternalEventSink.ExternalFlow.Noop
 
-    is ProperEventStream<EventT> -> {
+    is LiveEventStream<EventT> -> {
         val subscription = impl.subscribe(
             rewiringContext = Transaction.RewiringContext.External,
             subscriber = object : Subscriber<EventT>() {

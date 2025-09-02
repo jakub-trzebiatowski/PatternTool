@@ -1,7 +1,6 @@
 package dev.toolkt.reactive_v2.cell
 
 import dev.toolkt.reactive_v2.Transaction
-import dev.toolkt.reactive_v2.cell.impl
 import dev.toolkt.reactive_v2.event_stream.test_utils.EventStreamVerifier
 import dev.toolkt.reactive_v2.event_stream.test_utils.MutableCell
 import kotlin.test.Test
@@ -193,7 +192,7 @@ class CellMapTests {
         Transaction.propagate { propagationContext ->
             propagationContext.enqueueRewiring { rewiringContext ->
                 // FIXME
-                mappedCell as ProperCell<*>
+                mappedCell as LiveCell<*>
 
                 mappedCell.impl.pin(
                     rewiringContext = rewiringContext,
@@ -272,7 +271,7 @@ class CellMapTests {
         Transaction.propagate { propagationContext ->
             propagationContext.enqueueRewiring { rewiringContext ->
                 // FIXME
-                mappedCell as ProperCell<*>
+                mappedCell as LiveCell<*>
 
                 mappedCell.impl.pin(
                     rewiringContext = rewiringContext,

@@ -3,12 +3,12 @@ package dev.toolkt.reactive_v2.event_stream.impl
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.impl.CellImpl
 import dev.toolkt.reactive_v2.cell.impl.Observer
-import dev.toolkt.reactive_v2.event_stream.ProperEventStream
+import dev.toolkt.reactive_v2.event_stream.LiveEventStream
 import dev.toolkt.reactive_v2.event_stream.impl
 import kotlin.jvm.JvmInline
 
 internal class DivertEventStreamImpl<EventT> private constructor(
-    outerCell: CellImpl<ProperEventStream<EventT>>,
+    outerCell: CellImpl<LiveEventStream<EventT>>,
 ) : StatelessEventStreamImpl<
         /* EventT = */ EventT,
         /* DependencyBundleT = */ DivertEventStreamImpl.DependencyBundle<EventT>,
@@ -19,7 +19,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
 ) {
     @JvmInline
     value class DependencyBundle<EventT>(
-        val outerCell: CellImpl<ProperEventStream<EventT>>,
+        val outerCell: CellImpl<LiveEventStream<EventT>>,
     )
 
     override fun startNotifying(
@@ -28,10 +28,10 @@ internal class DivertEventStreamImpl<EventT> private constructor(
     ): NotificationProcess<DependencyBundle<EventT>> = object : NotificationProcess<DependencyBundle<EventT>> {
         private val outerCellObservation = dependencyBundle.outerCell.observe(
             rewiringContext = rewiringContext,
-            observer = object : Observer<ProperEventStream<EventT>>() {
+            observer = object : Observer<LiveEventStream<EventT>>() {
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
-                    valueUpdate: CellImpl.ValueUpdate<ProperEventStream<EventT>>?,
+                    valueUpdate: CellImpl.ValueUpdate<LiveEventStream<EventT>>?,
                     isFreezing: Boolean,
                 ) {
                     val newInnerEventStream = valueUpdate?.newValue?.impl?.resolve() //TODO: resolve
@@ -82,7 +82,7 @@ internal class DivertEventStreamImpl<EventT> private constructor(
 
         private fun getInnerEventStreamActively(): EventStreamImpl<EventT> = innerEventStreamSubscription.linkedOrigin
 
-        private fun getOuterCellActively(): CellImpl<ProperEventStream<EventT>> = outerCellObservation.linkedOrigin
+        private fun getOuterCellActively(): CellImpl<LiveEventStream<EventT>> = outerCellObservation.linkedOrigin
 
         private fun subscribeToInnerEventStream(
             rewiringContext: Transaction.RewiringContext,

@@ -6,4 +6,4 @@ import kotlin.jvm.JvmInline
 @JvmInline
 internal value class IntermediateEventStream<EventT>(
     internal val impl: EventStreamImpl<EventT>,
-) : ProperEventStream<EventT>
+) : LiveEventStream<EventT>

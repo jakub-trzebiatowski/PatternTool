@@ -11,7 +11,7 @@ sealed interface Cell<out ValueT>
 context(momentContext: MomentContext) fun <ValueT> Cell<ValueT>.sample(): ValueT = when (this) {
     is ConstCell<ValueT> -> constValue
 
-    is ProperCell<ValueT> -> impl.sampleOldValue()
+    is LiveCell<ValueT> -> impl.sampleOldValue()
 }
 
 fun <ValueT, TransformedValueT> Cell<ValueT>.map(
@@ -22,7 +22,7 @@ fun <ValueT, TransformedValueT> Cell<ValueT>.map(
         transform = transform,
     )
 
-    is ProperCell<ValueT> -> IntermediateCell(
+    is LiveCell<ValueT> -> IntermediateCell(
         impl = MapCellImpl(
             sourceCell = impl,
             transform = transform,
@@ -34,7 +34,7 @@ val <ValueT> Cell<ValueT>.newValues: EventStream<ValueT>
     get() = when (this) {
         is ConstCell<ValueT> -> NeverEventStream
 
-        is ProperCell<ValueT> -> IntermediateEventStream(
+        is LiveCell<ValueT> -> IntermediateEventStream(
             impl = impl.newValues,
         )
     }
@@ -43,7 +43,7 @@ val <ValueT> Cell<ValueT>.updatedValues: EventStream<ValueT>
     get() = when (this) {
         is ConstCell<ValueT> -> NeverEventStream
 
-        is ProperCell<ValueT> -> IntermediateEventStream(
+        is LiveCell<ValueT> -> IntermediateEventStream(
             impl = impl.updatedValues,
         )
     }
