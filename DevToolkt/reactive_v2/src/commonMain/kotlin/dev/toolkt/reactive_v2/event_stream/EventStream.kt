@@ -16,7 +16,27 @@ import dev.toolkt.reactive_v2.event_stream.impl.Subscriber
 import dev.toolkt.reactive_v2.event_stream.impl.TakeEventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.subscribe
 
-sealed interface EventStream<out EventT>
+sealed interface EventStream<out EventT> {
+    companion object {
+        fun <EventT1, EventT2, ResultT> merge2(
+            eventStream1: EventStream<EventT1>,
+            eventStream2: EventStream<EventT2>,
+        ): EventStream<ResultT> = TODO()
+
+        fun <EventT1, EventT2, EventT3, ResultT> merge3(
+            eventStream1: EventStream<EventT1>,
+            eventStream2: EventStream<EventT2>,
+            eventStream3: EventStream<EventT3>,
+        ): EventStream<ResultT> = TODO()
+
+        fun <EventT1, EventT2, EventT3, EventT4, ResultT> merge4(
+            eventStream1: EventStream<EventT1>,
+            eventStream2: EventStream<EventT2>,
+            eventStream3: EventStream<EventT3>,
+            eventStream4: EventStream<EventT4>,
+        ): EventStream<ResultT> = TODO()
+    }
+}
 
 @PureOperation
 fun <EventT, TransformedEventT> EventStream<EventT>.map(
