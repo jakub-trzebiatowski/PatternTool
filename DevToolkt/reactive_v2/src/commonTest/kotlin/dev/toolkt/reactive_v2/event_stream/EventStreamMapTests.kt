@@ -10,7 +10,9 @@ class EventStreamMapTests {
     fun testMap() {
         val eventEmitter = EventEmitter.createExternally<Int>()
 
-        val mappedStream = eventEmitter.asStream.map { "$it" }
+        // TODO: Verify that the transforming function is not called without
+        //  subscribers
+        val mappedStream = eventEmitter.map { "$it" }
 
         val streamVerifier = EventStreamVerifier.listenForever(
             eventStream = mappedStream,

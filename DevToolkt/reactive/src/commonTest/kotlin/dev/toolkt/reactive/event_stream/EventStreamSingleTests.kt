@@ -3,8 +3,7 @@ package dev.toolkt.reactive.event_stream
 import dev.toolkt.core.platform.PlatformSystem
 import dev.toolkt.core.platform.PlatformWeakReference
 import dev.toolkt.core.platform.test_utils.runTestDefault
-import dev.toolkt.reactive.effect.Actions
-import dev.toolkt.reactive.event_stream.single
+import dev.toolkt.reactive.effect.Moments
 import dev.toolkt.reactive.test_utils.EventStreamVerifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +15,7 @@ class EventStreamSingleTests {
     fun testSingle_caught() = runTestDefault {
         val eventEmitter = EventEmitter.createExternally<Int>()
 
-        val (singleEventStreamWeakRef, streamVerifier) = Actions.external {
+        val (singleEventStreamWeakRef, streamVerifier) = Moments.external {
             // Create the single stream without storing a direct reference,
             eventEmitter.single()
         }.let { singleEventStream ->
@@ -81,8 +80,7 @@ class EventStreamSingleTests {
     fun testSingle_missed() = runTestDefault {
         val eventEmitter = EventEmitter.createExternally<Int>()
 
-
-        val (singleEventStreamWeakRef, streamVerifier) = Actions.external {
+        val (singleEventStreamWeakRef, streamVerifier) = Moments.external {
             eventEmitter.single()
         }.let { singleEventStream ->
             // Verify that the single event stream subscribed to the source stream,

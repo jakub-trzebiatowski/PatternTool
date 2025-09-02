@@ -40,6 +40,12 @@ internal abstract class EventStreamImpl<EventT> {
         )
     }
 
+    interface Controller<EventT> {
+        fun emitEvent(
+            event: EventT,
+        )
+    }
+
     private val subscriptions: PlatformNativeSet<ManagedSubscription<EventT>> by lazy {
         platformNativeSetOf()
     }

@@ -40,6 +40,8 @@ internal abstract class StatelessEventStreamImplAlt<
         dependencyBundle = initialDependencyBundle,
     )
 
+    // FIXME: This is incorrect. What if a stateless stream's (e.g. a mapped stream) source terminates
+    //  when this stream is paused?
     final override fun resolve(): EventStreamImpl<EventT> = when (val currentMode = this.currentMode) {
         is DivertedMode -> currentMode.successorEventStream.resolve()
 

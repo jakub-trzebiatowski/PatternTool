@@ -13,7 +13,7 @@ class EventStreamHoldTests {
         val eventEmitter = EventEmitter.createExternally<Int>()
 
         val heldCell = Transaction.execute {
-            eventEmitter.asStream.hold(initialValue = 0)
+            eventEmitter.hold(initialValue = 0)
         }
 
         val streamVerifier = EventStreamVerifier.listenForever(
@@ -56,7 +56,7 @@ class EventStreamHoldTests {
         val eventEmitter = EventEmitter.createExternally<Int>()
 
         val heldCell = Transaction.execute {
-            eventEmitter.asStream.hold(initialValue = 0)
+            eventEmitter.hold(initialValue = 0)
         }
 
         assertEquals(

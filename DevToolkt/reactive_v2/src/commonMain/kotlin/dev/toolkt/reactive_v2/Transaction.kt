@@ -1,5 +1,7 @@
 package dev.toolkt.reactive_v2
 
+import dev.toolkt.reactive_v2.Transaction.Companion.propagate
+
 class Transaction private constructor() {
     private enum class State {
         Propagating, Mutating, Closed,
@@ -110,4 +112,11 @@ class Transaction private constructor() {
 
         state = State.Closed
     }
+}
+
+// TODO: Nuke (eventually)
+object Moments {
+    fun <ResultT> external(
+        block: context (MomentContext) () -> ResultT,
+    ): ResultT = Transaction.execute(block)
 }

@@ -22,7 +22,7 @@ data object EventStreamHoldGarbageCollectionTestGroup : AsyncTestGroup() {
             // Create a `hold` cell that will not have any listeners at all
             val unlistenedHoldCellWeakRef = PlatformWeakReference(
                 Transaction.execute {
-                    eventEmitter.asStream.hold(1)
+                    eventEmitter.hold(1)
                 },
             )
 

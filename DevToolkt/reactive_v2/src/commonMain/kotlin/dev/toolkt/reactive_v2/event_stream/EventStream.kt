@@ -9,7 +9,9 @@ import dev.toolkt.reactive_v2.cell.Cell
 import dev.toolkt.reactive_v2.cell.impl.StatefulCellImpl
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImplAlt
+import dev.toolkt.reactive_v2.event_stream.impl.SingleEventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.Subscriber
+import dev.toolkt.reactive_v2.event_stream.impl.TakeEventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.subscribe
 import dev.toolkt.reactive_v2.event_stream.impl.unsubscribe
 import kotlin.jvm.JvmInline
@@ -37,6 +39,33 @@ value class EventStream<EventT> internal constructor(
             takenValues = impl,
         ),
     )
+
+    context(momentContext: MomentContext) fun single(): EventStream<EventT> = EventStream(
+        SingleEventStreamImpl.instantiate(
+            propagationContext = momentContext.propagationContext,
+            sourceEventStream = impl,
+        ),
+    )
+
+    context(momentContext: MomentContext) fun take(
+        count: Int,
+    ): EventStream<EventT> = when {
+        count < 0 -> {
+            throw IllegalArgumentException("Count must be non-negative")
+        }
+
+        count == 0 -> {
+            TODO("Never")
+        }
+
+        else -> EventStream(
+            TakeEventStreamImpl.instantiate(
+                propagationContext = momentContext.propagationContext,
+                sourceEventStream = impl,
+                totalOccurrenceCount = count,
+            ),
+        )
+    }
 
     @ExternalOperation
     fun pour(

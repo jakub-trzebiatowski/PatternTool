@@ -2,6 +2,7 @@ package dev.toolkt.reactive_v2.event_stream.impl
 
 import dev.toolkt.reactive_v2.Transaction
 
+// TODO: Nuke
 internal abstract class StatelessEventStreamImpl<
         EventT,
         /**

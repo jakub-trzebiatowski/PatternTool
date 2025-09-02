@@ -1,0 +1,138 @@
+package dev.toolkt.reactive_v2.event_stream
+
+import dev.toolkt.core.platform.test_utils.runTestDefault
+import dev.toolkt.reactive_v2.Moments
+import dev.toolkt.reactive_v2.event_stream.test_utils.EventEmitter
+import dev.toolkt.reactive_v2.event_stream.test_utils.EventStreamVerifier
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class EventStreamTakeTests {
+    @Test
+    fun testTake_negative() {
+        val eventEmitter = EventEmitter.createExternally<Int>()
+
+        assertIs<IllegalArgumentException>(
+            assertFails {
+                Moments.external {
+                    eventEmitter.take(-1)
+                }
+            },
+        )
+    }
+
+    @Test
+    fun testTake_zero() {
+        val eventEmitter = EventEmitter.createExternally<Int>()
+
+        val takeStream = Moments.external {
+            eventEmitter.take(0)
+        }
+
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = takeStream)
+
+        eventEmitter.emitExternally(1)
+
+        assertEquals(
+            expected = emptyList(),
+            actual = streamVerifier.removeReceivedEvents(),
+        )
+
+        eventEmitter.emitExternally(2)
+
+        assertEquals(
+            expected = emptyList(),
+            actual = streamVerifier.removeReceivedEvents(),
+        )
+    }
+
+    @Test
+    fun testTake_one() {
+        val eventEmitter = EventEmitter.createExternally<Int>()
+
+        val takeStream = Moments.external {
+            eventEmitter.take(1)
+        }
+
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = takeStream)
+
+        eventEmitter.emitExternally(10)
+
+        assertEquals(
+            expected = listOf(10),
+            actual = changesVerifier.removeReceivedEvents(),
+        )
+
+        eventEmitter.emitExternally(20)
+
+        assertEquals(
+            expected = emptyList(),
+            actual = changesVerifier.removeReceivedEvents(),
+        )
+
+        eventEmitter.emitExternally(30)
+
+        assertEquals(
+            expected = emptyList(),
+            actual = changesVerifier.removeReceivedEvents(),
+        )
+    }
+
+    @Test
+    fun testTake_two() {
+        val eventEmitter = EventEmitter.createExternally<Int>()
+
+        val takeStream = Moments.external {
+            eventEmitter.take(2)
+        }
+
+        val changesVerifier = EventStreamVerifier.listenForever(eventStream = takeStream)
+
+        eventEmitter.emitExternally(10)
+
+        assertEquals(
+            expected = listOf(10),
+            actual = changesVerifier.removeReceivedEvents(),
+        )
+
+        eventEmitter.emitExternally(20)
+
+        assertEquals(
+            expected = listOf(20),
+            actual = changesVerifier.removeReceivedEvents(),
+        )
+
+        eventEmitter.emitExternally(30)
+
+        assertEquals(
+            expected = emptyList(),
+            actual = changesVerifier.removeReceivedEvents(),
+        )
+    }
+
+    @Test
+    fun testTake_missed() = runTestDefault {
+        val eventEmitter = EventEmitter.createExternally<Int>()
+
+        val takeStream = Moments.external {
+            eventEmitter.take(2)
+        }
+
+        eventEmitter.emitExternally(10)
+        eventEmitter.emitExternally(20)
+
+        val streamVerifier = EventStreamVerifier.listenForever(eventStream = takeStream)
+
+        eventEmitter.emitExternally(30)
+        eventEmitter.emitExternally(40)
+
+        assertEquals(
+            expected = emptyList(),
+            actual = streamVerifier.removeReceivedEvents(),
+        )
+    }
+}
