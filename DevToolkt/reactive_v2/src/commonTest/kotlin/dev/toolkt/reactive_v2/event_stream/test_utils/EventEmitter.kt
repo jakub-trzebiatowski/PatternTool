@@ -3,10 +3,8 @@ package dev.toolkt.reactive_v2.event_stream.test_utils
 import dev.toolkt.reactive_v2.ExternalEventSource
 import dev.toolkt.reactive_v2.MomentContext
 import dev.toolkt.reactive_v2.PureOperation
-import dev.toolkt.reactive_v2.cell.Cell
-import dev.toolkt.reactive_v2.cell.impl.StatefulCellImpl
-import dev.toolkt.reactive_v2.event_stream.EventStream
-import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImplAlt
+import dev.toolkt.reactive_v2.cell.ProperCell
+import dev.toolkt.reactive_v2.event_stream.ProperEventStream
 import dev.toolkt.reactive_v2.wrap
 
 // TODO: Rename this eventually to free the name "EventEmitter" for an action-enabled variant
@@ -30,25 +28,25 @@ class EventEmitter<EventT> private constructor(
     @PureOperation
     fun <TransformedEventT> map(
         transform: (EventT) -> TransformedEventT,
-    ): EventStream<TransformedEventT> = asStream.map(
+    ): ProperEventStream<TransformedEventT> = asStream.map(
         transform = transform,
     )
 
     context(momentContext: MomentContext) fun hold(
         initialValue: EventT,
-    ): Cell<EventT> = asStream.hold(
+    ): ProperCell<EventT> = asStream.hold(
         initialValue = initialValue,
     )
 
-    context(momentContext: MomentContext) fun single(): EventStream<EventT> = asStream.single()
+    context(momentContext: MomentContext) fun single(): ProperEventStream<EventT> = asStream.single()
 
     context(momentContext: MomentContext) fun take(
         count: Int,
-    ): EventStream<EventT> = asStream.take(
+    ): ProperEventStream<EventT> = asStream.take(
         count = count,
     )
 
-    private val asStream: EventStream<EventT>
+    private val asStream: ProperEventStream<EventT>
         get() = eventDistributor.wrap()
 
     val hasSubscribers: Boolean

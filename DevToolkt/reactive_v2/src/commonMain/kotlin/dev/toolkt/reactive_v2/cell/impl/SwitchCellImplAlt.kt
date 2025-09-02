@@ -1,12 +1,12 @@
 package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
-import dev.toolkt.reactive_v2.cell.Cell
+import dev.toolkt.reactive_v2.cell.ProperCell
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessCellImplAlt
 import kotlin.jvm.JvmInline
 
 internal class SwitchCellImplAlt<ValueT>(
-    outerCell: CellImpl<Cell<ValueT>>,
+    outerCell: CellImpl<ProperCell<ValueT>>,
 ) : StatelessCellImplAlt<
         ValueT,
         SwitchCellImplAlt.DependencyBundle<ValueT>,
@@ -17,7 +17,7 @@ internal class SwitchCellImplAlt<ValueT>(
 ) {
     @JvmInline
     value class DependencyBundle<ValueT>(
-        val outerCell: CellImpl<Cell<ValueT>>,
+        val outerCell: CellImpl<ProperCell<ValueT>>,
     )
 
     override fun computeValuePassively(
@@ -32,10 +32,10 @@ internal class SwitchCellImplAlt<ValueT>(
     ): UpdateProcess<DependencyBundle<ValueT>, ValueT> = object : UpdateProcess<DependencyBundle<ValueT>, ValueT> {
         private val outerCellObservation = dependencyBundle.outerCell.resolve().observe(
             rewiringContext = rewiringContext,
-            observer = object : Observer<Cell<ValueT>>() {
+            observer = object : Observer<ProperCell<ValueT>>() {
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
-                    valueUpdate: ValueUpdate<Cell<ValueT>>?,
+                    valueUpdate: ValueUpdate<ProperCell<ValueT>>?,
                     isFreezing: Boolean,
                 ) {
                     val newInnerCell = valueUpdate?.newValue?.impl?.resolve()
@@ -106,7 +106,7 @@ internal class SwitchCellImplAlt<ValueT>(
 
         override fun computeValueActively(): ValueT = getInnerCellActively().sampleOldValue()
 
-        private fun getOuterCellActively(): CellImpl<Cell<ValueT>> = outerCellObservation.linkedOrigin
+        private fun getOuterCellActively(): CellImpl<ProperCell<ValueT>> = outerCellObservation.linkedOrigin
 
         private fun getInnerCellActively(): CellImpl<ValueT> = innerCellObservation.linkedOrigin
 

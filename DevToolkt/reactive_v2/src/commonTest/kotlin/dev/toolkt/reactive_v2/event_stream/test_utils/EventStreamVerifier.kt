@@ -1,14 +1,14 @@
 package dev.toolkt.reactive_v2.event_stream.test_utils
 
 import dev.toolkt.reactive_v2.ExternalEventSink
-import dev.toolkt.reactive_v2.event_stream.EventStream
+import dev.toolkt.reactive_v2.event_stream.ProperEventStream
 
 class EventStreamVerifier<EventT> private constructor(
     private val eventCollector: EventCollector<EventT>,
 ) {
     companion object {
         fun <EventT> listenForever(
-            eventStream: EventStream<EventT>,
+            eventStream: ProperEventStream<EventT>,
         ): EventStreamVerifier<EventT> {
             val eventCollector = EventCollector<EventT>()
 

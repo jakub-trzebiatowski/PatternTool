@@ -1,11 +1,11 @@
 package dev.toolkt.reactive_v2.event_stream.test_utils
 
 import dev.toolkt.reactive_v2.Transaction
-import dev.toolkt.reactive_v2.event_stream.EventStream
+import dev.toolkt.reactive_v2.event_stream.ProperEventStream
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 
 @Suppress("TestFunctionName")
-fun <EventT> FakeEventStreamSource(): EventStream<EventT> = EventStream(
+fun <EventT> FakeEventStreamSource(): ProperEventStream<EventT> = ProperEventStream(
     impl = FakeEventStreamSourceImpl<EventT>(),
 )
 
