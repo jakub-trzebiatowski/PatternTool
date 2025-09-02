@@ -2,6 +2,7 @@ package dev.toolkt.reactive_v2.event_stream
 
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.sampleExternally
+import dev.toolkt.reactive_v2.cell.updatedValues
 import dev.toolkt.reactive_v2.event_stream.test_utils.EventEmitter
 import dev.toolkt.reactive_v2.event_stream.test_utils.EventStreamVerifier
 import kotlin.test.Test

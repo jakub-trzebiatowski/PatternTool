@@ -191,6 +191,9 @@ class CellMapTests {
 
         Transaction.propagate { propagationContext ->
             propagationContext.enqueueRewiring { rewiringContext ->
+                // FIXME
+                mappedCell as ProperCell<*>
+
                 mappedCell.impl.pin(
                     rewiringContext = rewiringContext,
                 )
@@ -267,6 +270,9 @@ class CellMapTests {
 
         Transaction.propagate { propagationContext ->
             propagationContext.enqueueRewiring { rewiringContext ->
+                // FIXME
+                mappedCell as ProperCell<*>
+
                 mappedCell.impl.pin(
                     rewiringContext = rewiringContext,
                 )
