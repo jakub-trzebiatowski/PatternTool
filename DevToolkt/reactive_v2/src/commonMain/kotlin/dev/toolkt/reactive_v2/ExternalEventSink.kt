@@ -6,6 +6,11 @@ package dev.toolkt.reactive_v2
  */
 interface ExternalEventSink<EventT> {
     interface ExternalFlow {
+        data object Noop : ExternalFlow {
+            override fun stop() {
+            }
+        }
+
         @ExternalOperation
         fun stop()
     }
