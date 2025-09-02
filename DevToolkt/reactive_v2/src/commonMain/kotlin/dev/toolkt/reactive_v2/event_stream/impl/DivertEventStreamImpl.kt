@@ -7,11 +7,11 @@ import dev.toolkt.reactive_v2.event_stream.ProperEventStream
 import dev.toolkt.reactive_v2.event_stream.impl
 import kotlin.jvm.JvmInline
 
-internal class DivertEventStreamImplAlt<EventT> private constructor(
+internal class DivertEventStreamImpl<EventT> private constructor(
     outerCell: CellImpl<ProperEventStream<EventT>>,
-) : StatelessEventStreamImplAlt<
+) : StatelessEventStreamImpl<
         /* EventT = */ EventT,
-        /* DependencyBundleT = */ DivertEventStreamImplAlt.DependencyBundle<EventT>,
+        /* DependencyBundleT = */ DivertEventStreamImpl.DependencyBundle<EventT>,
         >(
     initialDependencyBundle = DependencyBundle(
         outerCell = outerCell,

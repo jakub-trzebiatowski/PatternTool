@@ -195,7 +195,7 @@ internal abstract class CellImpl<ValueT> {
      */
     val updatedValues: EventStreamImpl<ValueT>
         get() = UpdatedValuesEventStreamImpl(
-            source = this.resolve(),
+            sourceCell = this.resolve(),
         )
 
     /**

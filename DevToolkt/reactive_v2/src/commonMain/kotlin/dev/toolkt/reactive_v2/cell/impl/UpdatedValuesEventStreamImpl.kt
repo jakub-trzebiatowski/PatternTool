@@ -1,8 +1,8 @@
 package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
-import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessEventStreamImpl
+import kotlin.jvm.JvmInline
 
 /**
  * A straightforward event stream implementation that emits the updated (new)
@@ -14,50 +14,26 @@ import dev.toolkt.reactive_v2.event_stream.impl.StatelessEventStreamImpl
  * keep it (and its dependencies) non-collectible.
  */
 internal class UpdatedValuesEventStreamImpl<ValueT>(
-    source: CellImpl<ValueT>,
+    sourceCell: CellImpl<ValueT>,
 ) : StatelessEventStreamImpl<
         /* EventT = */ ValueT,
-        /* ModeT = */ UpdatedValuesEventStreamImpl.Mode<ValueT>,
-        /* IdleModeT = */ UpdatedValuesEventStreamImpl.IdleMode<ValueT>,
-        /* LiveModeT = */ UpdatedValuesEventStreamImpl.LiveMode<ValueT>,
+        /* DependencyBundleT = */ UpdatedValuesEventStreamImpl.DependencyBundle<ValueT>,
         >(
-    initialMode = IdleMode(
-        source = source,
-    )
+    initialDependencyBundle = DependencyBundle(
+        sourceCell = sourceCell,
+    ),
 ) {
-    sealed interface Mode<ValueT>
-
-    data class IdleMode<ValueT>(
-        val source: CellImpl<ValueT>,
-    ) : Mode<ValueT>
-
-    data class LiveMode<ValueT>(
-        val sourceObservation: Observation<ValueT>,
-    ) : Mode<ValueT>
-
-    override fun asIdleMode(
-        mode: Mode<ValueT>,
-    ): IdleMode<ValueT>? = mode as? IdleMode<ValueT>
-
-    override fun asLiveMode(
-        mode: Mode<ValueT>,
-    ): LiveMode<ValueT>? = mode as? LiveMode<ValueT>
-
-    override fun enterIdleMode(
-        context: Transaction.RewiringContext,
-        previousState: LiveMode<ValueT>,
-    ): IdleMode<ValueT> = IdleMode(
-        source = previousState.sourceObservation.unobserve(
-            rewiringContext = context,
-        ),
+    @JvmInline
+    value class DependencyBundle<ValueT>(
+        val sourceCell: CellImpl<ValueT>,
     )
 
-    override fun enterLiveMode(
-        context: Transaction.RewiringContext,
-        previousState: IdleMode<ValueT>,
-    ): LiveMode<ValueT> = LiveMode(
-        sourceObservation = previousState.source.observe(
-            rewiringContext = context,
+    override fun startNotifying(
+        rewiringContext: Transaction.RewiringContext,
+        dependencyBundle: DependencyBundle<ValueT>,
+    ): NotificationProcess<DependencyBundle<ValueT>> = object : NotificationProcess<DependencyBundle<ValueT>> {
+        private val sourceEventStreamSubscription = dependencyBundle.sourceCell.observe(
+            rewiringContext = rewiringContext,
             observer = object : Observer<ValueT>() {
                 override fun handleUpdate(
                     propagationContext: Transaction.PropagationContext,
@@ -66,22 +42,23 @@ internal class UpdatedValuesEventStreamImpl<ValueT>(
                 ) {
                     notifySubscribers(
                         propagationContext = propagationContext,
-                        eventOccurrence = valueUpdate?.let {
-                            EventOccurrence(
-                                event = it.newValue,
-                            )
-                        },
+                        eventOccurrence = valueUpdate?.asEventOccurrence,
                         isTerminating = isFreezing,
                     )
                 }
             },
-        ),
-    )
+        )
 
-    override fun resolve(): EventStreamImpl<ValueT> {
-        TODO()
+        override fun stopNotifying(
+            rewiringContext: Transaction.RewiringContext,
+        ): DependencyBundle<ValueT> {
+            val sourceCell = sourceEventStreamSubscription.unobserve(
+                rewiringContext = rewiringContext,
+            )
+
+            return DependencyBundle(
+                sourceCell = sourceCell,
+            )
+        }
     }
-
-    override val isTerminated: Boolean
-        get() = TODO("Not yet implemented")
 }

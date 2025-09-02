@@ -1,83 +1,101 @@
 package dev.toolkt.reactive_v2.event_stream.impl
 
 import dev.toolkt.reactive_v2.Transaction
+import kotlin.jvm.JvmInline
 
-// TODO: Nuke
 internal abstract class StatelessEventStreamImpl<
         EventT,
-        /**
-         * The mode of the event stream is its internal state determining whether it
-         * needs to subscribe to its dependencies or not.
-         */
-        ModeT,
-        /**
-         * The mode when the event stream doesn't need to subscribe to its
-         * dependencies because it has no subscribers on its own.
-         *
-         * This mode doesn't imply that the event stream doesn't (semantically) have
-         * event occurrences, it just means that this object doesn't need to
-         * be actively aware of that.
-         */
-        IdleModeT : ModeT,
-        /**
-         * The mode when the event stream needs to subscribe to its dependencies
-         * because it notifies its own subscribers about event occurrences.
-         *
-         * This mode doesn't imply that the event stream really has event occurrences,
-         * it just means that this event stream is actively waiting for potential
-         * events.
-         */
-        LiveModeT : ModeT,
+        DependencyBundleT,
         >(
-    initialMode: IdleModeT,
+    initialDependencyBundle: DependencyBundleT,
 ) : EventStreamImpl<EventT>() {
-    private var currentMode: ModeT = initialMode
+    sealed interface Mode<out DependencyBundleT, out EventT>
 
-    @Suppress("UNCHECKED_CAST")
+    interface NotificationProcess<DependencyBundleT> {
+        fun stopNotifying(
+            rewiringContext: Transaction.RewiringContext,
+        ): DependencyBundleT
+    }
+
+    @JvmInline
+    value class PausedMode<DependencyBundleT, EventT>(
+        val dependencyBundle: DependencyBundleT,
+    ) : Mode<DependencyBundleT, EventT>
+
+    @JvmInline
+    value class ResumedMode<DependencyBundleT, EventT>(
+        val notificationProcess: NotificationProcess<DependencyBundleT>,
+    ) : Mode<DependencyBundleT, EventT>
+
+    data object TerminatedMode : Mode<Nothing, Nothing>
+
+    @JvmInline
+    value class DivertedMode<DependencyBundleT, EventT>(
+        val successorEventStream: EventStreamImpl<EventT>,
+    ) : Mode<DependencyBundleT, EventT>
+
+    private var currentMode: Mode<DependencyBundleT, EventT> = PausedMode(
+        dependencyBundle = initialDependencyBundle,
+    )
+
+    // FIXME: This is incorrect. What if a stateless stream's (e.g. a mapped stream) source terminates
+    //  when this stream is paused?
+    final override fun resolve(): EventStreamImpl<EventT> = when (val currentMode = this.currentMode) {
+        is DivertedMode -> currentMode.successorEventStream.resolve()
+
+        else -> this
+    }
+
     final override fun onFirstSubscriberAdded(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        val currentMuteState =
-            currentMode as? IdleModeT ?: throw AssertionError("Alternating stream is not in the idle state")
+        val currentMode = this@StatelessEventStreamImpl.currentMode as? PausedMode<DependencyBundleT, EventT>
+            ?: throw AssertionError("The stream is not paused")
 
-        val newActiveState = enterLiveMode(
-            context = rewiringContext,
-            previousState = currentMuteState as IdleModeT,
+        this.currentMode = ResumedMode(
+            startNotifying(
+                rewiringContext = rewiringContext,
+                dependencyBundle = currentMode.dependencyBundle,
+            ),
         )
-
-        this.currentMode = newActiveState
     }
 
-    @Suppress("UNCHECKED_CAST")
+    final override val isTerminated: Boolean
+        get() = currentMode is TerminatedMode
+
     final override fun onLastSubscriberRemoved(
         rewiringContext: Transaction.RewiringContext,
     ) {
-        val currentLoudState =
-            currentMode as? LiveModeT ?: throw AssertionError("Alternating stream is not in the active state")
+        val currentMode = this@StatelessEventStreamImpl.currentMode as? ResumedMode<DependencyBundleT, EventT>
+            ?: throw AssertionError("The stream is not resumed")
 
-        val newIdleState = enterIdleMode(
-            context = rewiringContext,
-            previousState = currentLoudState as LiveModeT,
+        this.currentMode = PausedMode(
+            dependencyBundle = currentMode.notificationProcess.stopNotifying(
+                rewiringContext = rewiringContext,
+            ),
         )
-
-        this.currentMode = newIdleState
     }
 
-    abstract fun asIdleMode(
-        mode: ModeT,
-    ): IdleModeT?
+    protected fun divertTo(
+        rewiringContext: Transaction.RewiringContext,
+        successorEventStream: EventStreamImpl<EventT>,
+    ) {
+        TODO()
 
-    abstract fun asLiveMode(
-        mode: ModeT,
-    ): LiveModeT?
+        currentMode = DivertedMode(
+            successorEventStream = successorEventStream,
+        )
+    }
 
-    abstract fun enterIdleMode(
-        context: Transaction.RewiringContext,
-        previousState: LiveModeT,
-    ): IdleModeT
 
-    abstract fun enterLiveMode(
-        context: Transaction.RewiringContext,
-        previousState: IdleModeT,
-    ): LiveModeT
+    protected fun terminate(
+        rewiringContext: Transaction.RewiringContext,
+    ) {
+        currentMode = TerminatedMode
+    }
+
+    abstract fun startNotifying(
+        rewiringContext: Transaction.RewiringContext,
+        dependencyBundle: DependencyBundleT,
+    ): NotificationProcess<DependencyBundleT>
 }

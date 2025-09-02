@@ -1,12 +1,11 @@
 package dev.toolkt.reactive_v2.event_stream.impl
 
 import dev.toolkt.reactive_v2.Transaction
-import kotlin.jvm.JvmInline
 
 internal class MergeEventStreamImpl<EventT>(
     sourceEventStream1: EventStreamImpl<EventT>,
     sourceEventStream2: EventStreamImpl<EventT>,
-) : StatelessEventStreamImplAlt<
+) : StatelessEventStreamImpl<
         /* EventT = */ EventT,
         /* DependencyBundleT = */ MergeEventStreamImpl.DependencyBundle<EventT>,
         >(

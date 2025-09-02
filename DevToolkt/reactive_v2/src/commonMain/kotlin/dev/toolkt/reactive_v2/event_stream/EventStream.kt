@@ -6,12 +6,11 @@ import dev.toolkt.reactive_v2.MomentContext
 import dev.toolkt.reactive_v2.PureOperation
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.cell.Cell
-import dev.toolkt.reactive_v2.cell.ConstCell
 import dev.toolkt.reactive_v2.cell.IntermediateCell
 import dev.toolkt.reactive_v2.cell.ValueCell
 import dev.toolkt.reactive_v2.cell.impl.StatefulCellImpl
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
-import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImplAlt
+import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.SingleEventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.Subscriber
 import dev.toolkt.reactive_v2.event_stream.impl.TakeEventStreamImpl
@@ -26,7 +25,7 @@ fun <EventT, TransformedEventT> EventStream<EventT>.map(
     NeverEventStream -> NeverEventStream
 
     is ProperEventStream<EventT> -> IntermediateEventStream(
-        impl = MapEventStreamImplAlt(
+        impl = MapEventStreamImpl(
             sourceEventStream = impl,
             transform = transform,
         ),

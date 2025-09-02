@@ -2,7 +2,7 @@ package dev.toolkt.reactive_v2.cell.impl
 
 import dev.toolkt.reactive_v2.Transaction
 import dev.toolkt.reactive_v2.event_stream.impl.EventStreamImpl
-import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImplAlt
+import dev.toolkt.reactive_v2.event_stream.impl.MapEventStreamImpl
 import dev.toolkt.reactive_v2.event_stream.impl.StatelessCellImplAlt
 import kotlin.jvm.JvmInline
 
@@ -72,7 +72,7 @@ internal class MapCellImpl<ValueT, TransformedValueT>(
         }
 
     override val newValues: EventStreamImpl<TransformedValueT>
-        get() = MapEventStreamImplAlt(
+        get() = MapEventStreamImpl(
             sourceEventStream = getFreshDependencyBundle().sourceCell.resolve().newValues,
             transform = transform,
         )

@@ -3,12 +3,12 @@ package dev.toolkt.reactive_v2.event_stream.impl
 import dev.toolkt.reactive_v2.Transaction
 import kotlin.jvm.JvmInline
 
-internal class MapEventStreamImplAlt<EventT, TransformedEventT>(
+internal class MapEventStreamImpl<EventT, TransformedEventT>(
     sourceEventStream: EventStreamImpl<EventT>,
     private val transform: (EventT) -> TransformedEventT,
-) : StatelessEventStreamImplAlt<
+) : StatelessEventStreamImpl<
         /* EventT = */ TransformedEventT,
-        /* DependencyBundleT = */ MapEventStreamImplAlt.DependencyBundle<EventT>,
+        /* DependencyBundleT = */ MapEventStreamImpl.DependencyBundle<EventT>,
         >(
     initialDependencyBundle = DependencyBundle(
         sourceEventStream = sourceEventStream,
@@ -42,7 +42,7 @@ internal class MapEventStreamImplAlt<EventT, TransformedEventT>(
 
         override fun stopNotifying(
             rewiringContext: Transaction.RewiringContext,
-        ): MapEventStreamImplAlt.DependencyBundle<EventT> {
+        ): DependencyBundle<EventT> {
             val sourceEventStream = sourceEventStreamSubscription.unsubscribe(
                 rewiringContext = rewiringContext,
             )
