@@ -2,37 +2,26 @@ package dev.toolkt.reactive_v3.event_stream.test_utils
 
 import dev.toolkt.reactive_v3.cell.Cell
 import dev.toolkt.reactive_v3.cell.OperatedCell
-import dev.toolkt.reactive_v3.cell.impl.MutableCellImpl
 
 // TODO: Rename this eventually to free the name "MutableCell" for an action-enabled variant
-class MutableCell<ValueT> private constructor(
-    private val mutableCellImpl: MutableCellImpl<ValueT>,
-) {
+class MutableCell<ValueT> private constructor() {
     companion object {
         fun <ValueT> createExternally(
             initialValue: ValueT,
-        ): MutableCell<ValueT> = MutableCell(
-            mutableCellImpl = MutableCellImpl(
-                initialValue = initialValue,
-            ),
-        )
+        ): MutableCell<ValueT> = TODO()
     }
 
     val hasObservers: Boolean
-        get() = mutableCellImpl.observerCount > 0
+        get() = TODO()
 
     fun setExternally(
         newValue: ValueT,
     ) {
-        mutableCellImpl.setExternally(
-            newValue = newValue,
-        )
+        TODO()
     }
 
-    fun sampleExternally(): ValueT = mutableCellImpl.sampleOldValue()
+    fun sampleExternally(): ValueT = TODO()
 
     val asCell: Cell<ValueT>
-        get() = OperatedCell(
-            impl = mutableCellImpl,
-        )
+        get() = TODO()
 }

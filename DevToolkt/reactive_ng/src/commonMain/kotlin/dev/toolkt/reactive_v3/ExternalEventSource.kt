@@ -2,7 +2,6 @@ package dev.toolkt.reactive_v3
 
 import dev.toolkt.reactive_v3.event_stream.EventStream
 import dev.toolkt.reactive_v3.event_stream.OperatedEventStream
-import dev.toolkt.reactive_v3.event_stream.impl.ExternalEventStreamImpl
 
 /**
  * An external event source that can be integrated with the reactive system.
@@ -64,6 +63,4 @@ interface ExternalEventSource<EventT> {
  * Wrap this external event source into an event stream.
  */
 @PureOperation
-fun <EventT> ExternalEventSource<EventT>.wrap(): EventStream<EventT> = OperatedEventStream(
-    impl = ExternalEventStreamImpl.bind(externalSource = this),
-)
+fun <EventT> ExternalEventSource<EventT>.wrap(): EventStream<EventT> = TODO()

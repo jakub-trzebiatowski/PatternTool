@@ -1,7 +1,6 @@
 package dev.toolkt.reactive_v3.cell
 
 import dev.toolkt.reactive_v3.MomentContext
-import dev.toolkt.reactive_v3.cell.impl.MapCellImpl
 import dev.toolkt.reactive_v3.event_stream.EventStream
 import dev.toolkt.reactive_v3.event_stream.NeverEventStream
 import dev.toolkt.reactive_v3.event_stream.OperatedEventStream
@@ -38,39 +37,41 @@ sealed interface Cell<out ValueT> {
 context(momentContext: MomentContext) fun <ValueT> Cell<ValueT>.sample(): ValueT = when (this) {
     is ConstCell<ValueT> -> constValue
 
-    is LiveCell<ValueT> -> impl.sampleOldValue()
+    is OperatedCell<ValueT> -> TODO()
+
+    is StorageCell<ValueT> -> TODO()
 }
 
 fun <ValueT, TransformedValueT> Cell<ValueT>.map(
     transform: (ValueT) -> TransformedValueT,
 ): Cell<TransformedValueT> = when (this) {
-    is ConstCell<ValueT> -> MapConstCell(
-        source = this,
-        transform = transform,
+    is ConstCell<ValueT> -> TODO()
+
+    is OperatedCell<ValueT> -> OperatedCell(
+        initialVertex = TODO()
     )
 
-    is LiveCell<ValueT> -> OperatedCell(
-        impl = MapCellImpl(
-            sourceCell = impl,
-            transform = transform,
-        ),
-    )
+    is StorageCell<*> -> TODO()
 }
 
 val <ValueT> Cell<ValueT>.newValues: EventStream<ValueT>
     get() = when (this) {
         is ConstCell<ValueT> -> NeverEventStream
 
-        is LiveCell<ValueT> -> OperatedEventStream(
-            impl = impl.newValues,
+        is OperatedCell<ValueT> -> OperatedEventStream(
+            TODO(),
         )
+
+        is StorageCell<*> -> TODO()
     }
 
 val <ValueT> Cell<ValueT>.updatedValues: EventStream<ValueT>
     get() = when (this) {
         is ConstCell<ValueT> -> NeverEventStream
 
-        is LiveCell<ValueT> -> OperatedEventStream(
-            impl = impl.updatedValues,
+        is OperatedCell<ValueT> -> OperatedEventStream(
+            impl = TODO()
         )
+
+        is StorageCell<*> -> TODO()
     }

@@ -27,5 +27,5 @@ interface ExternalObservableValue<ValueT> {
  */
 @PureOperation
 fun <ValueT> ExternalObservableValue<ValueT>.wrap(): Cell<ValueT> = OperatedCell(
-    impl = TODO(),
+    initialVertex = TODO(),
 )

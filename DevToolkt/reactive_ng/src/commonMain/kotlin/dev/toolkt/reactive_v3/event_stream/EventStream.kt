@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v3.event_stream
 
+import dev.toolkt.reactive_v2.event_stream.impl.TakeEventStreamImpl
 import dev.toolkt.reactive_v3.ExternalEventSink
 import dev.toolkt.reactive_v3.ExternalOperation
 import dev.toolkt.reactive_v3.MomentContext
@@ -8,13 +9,6 @@ import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.Cell
 import dev.toolkt.reactive_v3.cell.OperatedCell
 import dev.toolkt.reactive_v3.cell.ValueCell
-import dev.toolkt.reactive_v3.cell.impl.StatefulCellImpl
-import dev.toolkt.reactive_v3.event_stream.impl.EventStreamImpl
-import dev.toolkt.reactive_v3.event_stream.impl.MapEventStreamImpl
-import dev.toolkt.reactive_v3.event_stream.impl.SingleEventStreamImpl
-import dev.toolkt.reactive_v3.event_stream.impl.Subscriber
-import dev.toolkt.reactive_v3.event_stream.impl.TakeEventStreamImpl
-import dev.toolkt.reactive_v3.event_stream.impl.subscribe
 
 sealed interface EventStream<out EventT> {
     companion object {
@@ -45,10 +39,7 @@ fun <EventT, TransformedEventT> EventStream<EventT>.map(
     NeverEventStream -> NeverEventStream
 
     is LiveEventStream<EventT> -> OperatedEventStream(
-        impl = MapEventStreamImpl(
-            sourceEventStream = impl,
-            transform = transform,
-        ),
+        TODO(),
     )
 }
 
@@ -56,10 +47,7 @@ context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.single():
     NeverEventStream -> NeverEventStream
 
     is LiveEventStream<EventT> -> OperatedEventStream(
-        impl = SingleEventStreamImpl.instantiate(
-            propagationContext = momentContext.propagationContext,
-            sourceEventStream = impl,
-        ),
+        impl = TODO(),
     )
 }
 
@@ -74,11 +62,7 @@ context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.take(
         NeverEventStream -> NeverEventStream
 
         is LiveEventStream<EventT> -> OperatedEventStream(
-            TakeEventStreamImpl.instantiate(
-                propagationContext = momentContext.propagationContext,
-                sourceEventStream = impl,
-                totalOccurrenceCount = count,
-            ),
+            TODO()
         )
     }
 }
@@ -91,42 +75,11 @@ context(momentContext: MomentContext) fun <ValueT> EventStream<ValueT>.hold(
     )
 
     is LiveEventStream<ValueT> -> OperatedCell(
-        impl = StatefulCellImpl.construct(
-            propagationContext = momentContext.propagationContext,
-            initialValue = initialValue,
-            takenValues = impl,
-        ),
+        TODO(),
     )
 }
 
 @ExternalOperation
 fun <EventT> EventStream<EventT>.pour(
     externalSink: ExternalEventSink<@UnsafeVariance EventT>,
-): ExternalEventSink.ExternalFlow = when (this) {
-    NeverEventStream -> ExternalEventSink.ExternalFlow.Noop
-
-    is LiveEventStream<EventT> -> {
-        val subscription = impl.subscribe(
-            rewiringContext = Transaction.RewiringContext.External,
-            subscriber = object : Subscriber<EventT>() {
-                override fun handleEvent(
-                    propagationContext: Transaction.PropagationContext,
-                    eventOccurrence: EventStreamImpl.EventOccurrence<EventT>?,
-                    isTerminating: Boolean,
-                ) {
-                    eventOccurrence?.let {
-                        externalSink.consumeEvent(
-                            event = it.event,
-                        )
-                    }
-                }
-            },
-        )
-
-        object : ExternalEventSink.ExternalFlow {
-            override fun stop() {
-                TODO()
-            }
-        }
-    }
-}
+): ExternalEventSink.ExternalFlow = TODO()
