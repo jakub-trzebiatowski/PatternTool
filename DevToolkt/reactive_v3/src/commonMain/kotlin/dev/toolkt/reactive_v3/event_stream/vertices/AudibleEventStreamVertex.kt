@@ -1,47 +1,123 @@
 package dev.toolkt.reactive_v3.event_stream.vertices
 
+import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
 import dev.toolkt.reactive_v3.event_stream.EventStream
 import dev.toolkt.reactive_v3.event_stream.OperatedEventStream
 
-internal abstract class AudibleEventStreamVertex<ValueT> : EventStreamVertex<ValueT>() {
-    final override fun ensureFresh(): EventStreamVertex<ValueT> {
-        TODO("Not yet implemented")
+internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<EventT>() {
+    enum class Mode {
+        Paused, Resumed,
     }
 
-    override fun <TransformedEventT> map(
-        transform: (ValueT) -> TransformedEventT,
+    interface Listener<EventT> {
+        // propagation phase
+        fun handleEvent(
+            event: EventT,
+        )
+
+        // rewiring phase
+        fun handleRedirection(
+            targetEventStream: EventStreamVertex<EventT>,
+        )
+    }
+
+    final override fun ensureFresh(): EventStreamVertex<EventT> = when (currentMode) {
+        Mode.Paused -> refresh()
+        Mode.Resumed -> this
+    }
+
+    final override fun <TransformedEventT> map(
+        transform: (EventT) -> TransformedEventT,
     ): EventStreamVertex<TransformedEventT> = MapEventStreamVertex.fresh(
         freshSourceEventStream = this,
         transform = transform,
     )
 
-    override fun single(
+    final override fun single(
         propagationContext: Transaction.PropagationContext,
-    ): EventStreamVertex<ValueT> {
+    ): EventStreamVertex<EventT> {
         TODO("Not yet implemented")
     }
 
-    override fun take(
+    final override fun take(
         propagationContext: Transaction.PropagationContext,
         totalCount: Int,
-    ): EventStreamVertex<ValueT> {
+    ): EventStreamVertex<EventT> {
         TODO("Not yet implemented")
     }
 
-    fun holdAudibly(
-        propagationContext: Transaction.PropagationContext,
-        initialValue: ValueT,
-    ): CellVertex<ValueT> {
-        TODO("Not yet implemented")
-    }
 
-    final override fun wrap(): EventStream<ValueT> = OperatedEventStream(
+    final override fun wrap(): EventStream<EventT> = OperatedEventStream(
         initialVertex = this,
     )
 
-    protected abstract fun refresh(): EventStreamVertex<ValueT>
+    fun holdAudibly(
+        propagationContext: Transaction.PropagationContext,
+        initialValue: EventT,
+    ): CellVertex<EventT> {
+        TODO("Not yet implemented")
+    }
+
+    fun addListener(
+        listener: Listener<EventT>,
+    ) {
+        val wasAdded = listeners.add(listener)
+
+        if (!wasAdded) {
+            throw IllegalArgumentException("Listener is already added")
+        }
+
+        if (listeners.size == 1) {
+            resume()
+        }
+    }
+
+    fun removeListener(
+        listener: Listener<EventT>,
+    ) {
+        val wasRemoved = listeners.remove(listener)
+
+        if (!wasRemoved) {
+            throw IllegalArgumentException("Listener is not found")
+        }
+
+        if (listeners.size == 0) {
+            pause()
+        }
+    }
+
+    private val currentMode: Mode
+        get() = when {
+            listeners.size == 0 -> Mode.Paused
+            else -> Mode.Resumed
+        }
+
+    private val listeners = platformNativeSetOf<Listener<EventT>>()
+
+    val listenerCount: Int
+        get() = listeners.size
+
+    protected fun propagateEvent(
+        event: EventT,
+    ) {
+        listeners.forEach { listener ->
+            listener.handleEvent(
+                event = event,
+            )
+        }
+    }
+
+    protected fun terminate() {
+        TODO()
+    }
+
+    protected abstract fun refresh(): EventStreamVertex<EventT>
+
+    protected abstract fun resume()
+
+    protected abstract fun pause()
 
     protected fun dispose() {
         TODO()

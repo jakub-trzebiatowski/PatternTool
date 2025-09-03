@@ -1,10 +1,19 @@
 package dev.toolkt.reactive_v3.event_stream
 
+import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 
 internal class OperatedEventStream<EventT>(
-    initialVertex: EventStreamVertex<EventT>,
+    initialVertex: AudibleEventStreamVertex<EventT>,
 ) : LiveEventStream<EventT> {
+    private var storedVertex: EventStreamVertex<EventT> = initialVertex
+
     override val vertex: EventStreamVertex<EventT>
-        get() = TODO("Not yet implemented")
+        get() {
+            val freshVertex = storedVertex.ensureFresh()
+
+            storedVertex = freshVertex
+
+            return freshVertex
+        }
 }

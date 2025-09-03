@@ -1,9 +1,11 @@
 package dev.toolkt.reactive_v3.event_stream.vertices
 
 internal class MapEventStreamVertex<EventT, TransformedEventT> private constructor(
-    private var sourceEventStream: AudibleEventStreamVertex<EventT>,
+    initialSourceEventStream: AudibleEventStreamVertex<EventT>,
     private val transform: (EventT) -> TransformedEventT,
 ) : AudibleEventStreamVertex<TransformedEventT>() {
+    private var sourceEventStream: EventStreamVertex<EventT> = initialSourceEventStream
+
     companion object {
         fun <EventT, TransformedEventT> fresh(
             uncheckedSourceEventStream: EventStreamVertex<EventT>,
@@ -22,10 +24,29 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
             freshSourceEventStream: AudibleEventStreamVertex<EventT>,
             transform: (EventT) -> TransformedEventT,
         ): AudibleEventStreamVertex<TransformedEventT> = MapEventStreamVertex(
-            sourceEventStream = freshSourceEventStream,
+            initialSourceEventStream = freshSourceEventStream,
             transform = transform,
         )
+    }
 
+    private val sourceListener = object : Listener<EventT> {
+        override fun handleEvent(
+            event: EventT,
+        ) {
+            propagateEvent(
+                event = transform(event),
+            )
+        }
+
+        override fun handleRedirection(
+            targetEventStream: EventStreamVertex<EventT>,
+        ) {
+            sourceEventStream = targetEventStream
+
+            if (targetEventStream is SilentEventStreamVertex) {
+                terminate()
+            }
+        }
     }
 
     override fun refresh(): EventStreamVertex<TransformedEventT> {
@@ -35,5 +56,20 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
         sourceEventStream = freshSourceEventStream
 
         return this
+    }
+
+    override fun resume() {
+        val dynamicEventStream = sourceEventStream as? AudibleEventStreamVertex<EventT>
+            ?: throw IllegalStateException("Cannot resume a mapped event stream with a silent source")
+
+        dynamicEventStream.addListener(
+            listener = sourceListener,
+        )
+    }
+
+    override fun pause() {
+        (sourceEventStream as? AudibleEventStreamVertex<EventT>)?.removeListener(
+            listener = sourceListener,
+        )
     }
 }

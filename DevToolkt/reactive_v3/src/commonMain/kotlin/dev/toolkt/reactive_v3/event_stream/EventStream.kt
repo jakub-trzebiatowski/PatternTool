@@ -1,12 +1,9 @@
 package dev.toolkt.reactive_v3.event_stream
 
-import dev.toolkt.reactive_v3.ExternalEventSink
 import dev.toolkt.reactive_v3.ExternalOperation
 import dev.toolkt.reactive_v3.MomentContext
 import dev.toolkt.reactive_v3.PureOperation
 import dev.toolkt.reactive_v3.cell.Cell
-import dev.toolkt.reactive_v3.cell.OperatedCell
-import dev.toolkt.reactive_v3.cell.ConstCell
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.hold
 
@@ -29,6 +26,10 @@ sealed interface EventStream<out EventT> {
             eventStream3: EventStream<EventT3>,
             eventStream4: EventStream<EventT4>,
         ): EventStream<ResultT> = TODO()
+
+        fun <EventT1> divert(
+            outerCell: Cell<EventStream<EventT1>>,
+        ): EventStream<EventT1> = TODO()
     }
 
     val vertex: EventStreamVertex<EventT>
@@ -64,8 +65,3 @@ context(momentContext: MomentContext) fun <ValueT> EventStream<ValueT>.hold(
     propagationContext = momentContext.propagationContext,
     initialValue = initialValue,
 ).wrap()
-
-@ExternalOperation
-fun <EventT> EventStream<EventT>.pour(
-    externalSink: ExternalEventSink<@UnsafeVariance EventT>,
-): ExternalEventSink.ExternalFlow = TODO()

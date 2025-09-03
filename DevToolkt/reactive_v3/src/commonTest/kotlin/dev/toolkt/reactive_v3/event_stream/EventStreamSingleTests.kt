@@ -4,9 +4,12 @@ import dev.toolkt.core.platform.test_utils.runTestDefault
 import dev.toolkt.reactive_v3.Moments
 import dev.toolkt.reactive_v3.event_stream.test_utils.EventEmitter
 import dev.toolkt.reactive_v3.event_stream.test_utils.EventStreamVerifier
+import dev.toolkt.reactive_v3.event_stream.test_utils.verify
+import dev.toolkt.reactive_v3.event_stream.test_utils.verifyResumed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class EventStreamSingleTests {
@@ -18,8 +21,8 @@ class EventStreamSingleTests {
             eventEmitter.single()
         }
 
-        val streamVerifier = EventStreamVerifier.listenForever(
-            eventStream = singleEventStream,
+        val streamVerifier = assertNotNull(
+            actual = singleEventStream.verifyResumed(),
         )
 
         // Verify that the single event stream subscribed to the source stream
@@ -76,8 +79,8 @@ class EventStreamSingleTests {
         )
 
         // Start listening before the single event is emitted
-        val streamVerifier = EventStreamVerifier.listenForever(
-            eventStream = singleEventStream,
+        val streamVerifier = assertNotNull(
+            actual = singleEventStream.verifyResumed(),
         )
 
         // Verify that the source stream still has no listeners, even after we

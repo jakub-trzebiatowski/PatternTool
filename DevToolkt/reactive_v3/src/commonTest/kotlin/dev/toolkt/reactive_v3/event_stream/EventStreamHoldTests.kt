@@ -4,9 +4,10 @@ import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.sampleExternally
 import dev.toolkt.reactive_v3.cell.updatedValues
 import dev.toolkt.reactive_v3.event_stream.test_utils.EventEmitter
-import dev.toolkt.reactive_v3.event_stream.test_utils.EventStreamVerifier
+import dev.toolkt.reactive_v3.event_stream.test_utils.verifyResumed
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 class EventStreamHoldTests {
     @Test
@@ -17,8 +18,8 @@ class EventStreamHoldTests {
             eventEmitter.hold(initialValue = 0)
         }
 
-        val streamVerifier = EventStreamVerifier.listenForever(
-            eventStream = heldCell.updatedValues,
+        val streamVerifier = assertNotNull(
+            actual = heldCell.updatedValues.verifyResumed(),
         )
 
         assertEquals(

@@ -1,9 +1,9 @@
 package dev.toolkt.reactive_v3.event_stream.vertices
 
 internal class Merge3EventStreamVertex<EventT> private constructor(
-    private var sourceEventStream1: AudibleEventStreamVertex<EventT>,
-    private var sourceEventStream2: AudibleEventStreamVertex<EventT>,
-    private var sourceEventStream3: AudibleEventStreamVertex<EventT>,
+    initialSourceEventStream1: AudibleEventStreamVertex<EventT>,
+    initialSourceEventStream2: AudibleEventStreamVertex<EventT>,
+    initialSourceEventStream3: AudibleEventStreamVertex<EventT>,
 ) : AudibleEventStreamVertex<EventT>() {
     companion object {
         fun <EventT> fresh(
@@ -65,10 +65,81 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
             freshSourceEventStream2: AudibleEventStreamVertex<EventT>,
             freshSourceEventStream3: AudibleEventStreamVertex<EventT>,
         ): Merge3EventStreamVertex<EventT> = Merge3EventStreamVertex(
-            sourceEventStream1 = freshSourceEventStream1,
-            sourceEventStream2 = freshSourceEventStream2,
-            sourceEventStream3 = freshSourceEventStream3,
+            initialSourceEventStream1 = freshSourceEventStream1,
+            initialSourceEventStream2 = freshSourceEventStream2,
+            initialSourceEventStream3 = freshSourceEventStream3,
         )
+    }
+
+    private var sourceEventStream1: EventStreamVertex<EventT> = initialSourceEventStream1
+
+    private var sourceEventStream2: EventStreamVertex<EventT> = initialSourceEventStream2
+
+    private var sourceEventStream3: EventStreamVertex<EventT> = initialSourceEventStream3
+
+    private val sourceListener1 = object : Listener<EventT> {
+        override fun handleEvent(
+            event: EventT,
+        ) {
+            propagateEvent(
+                event = event,
+            )
+        }
+
+        override fun handleRedirection(
+            targetEventStream: EventStreamVertex<EventT>,
+        ) {
+            sourceEventStream1 = targetEventStream
+
+            terminateIfAppropriate()
+        }
+    }
+
+    private val sourceListener2 = object : Listener<EventT> {
+        override fun handleEvent(
+            event: EventT,
+        ) {
+            propagateEvent(
+                event = event,
+            )
+        }
+
+        override fun handleRedirection(
+            targetEventStream: EventStreamVertex<EventT>,
+        ) {
+            sourceEventStream2 = targetEventStream
+
+            terminateIfAppropriate()
+        }
+    }
+
+
+    private val sourceListener3 = object : Listener<EventT> {
+        override fun handleEvent(
+            event: EventT,
+        ) {
+            propagateEvent(
+                event = event,
+            )
+        }
+
+        override fun handleRedirection(
+            targetEventStream: EventStreamVertex<EventT>,
+        ) {
+            sourceEventStream3 = targetEventStream
+
+            terminateIfAppropriate()
+        }
+    }
+
+    private fun terminateIfAppropriate() {
+        val sourceEventStream1 = this.sourceEventStream1
+        val sourceEventStream2 = this.sourceEventStream2
+        val sourceEventStream3 = this.sourceEventStream3
+
+        if (sourceEventStream1 is SilentEventStreamVertex && sourceEventStream2 is SilentEventStreamVertex && sourceEventStream3 is SilentEventStreamVertex) {
+            terminate()
+        }
     }
 
     override fun refresh(): EventStreamVertex<EventT> {
@@ -101,5 +172,33 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
         sourceEventStream3 = freshSourceEventStream3
 
         return this
+    }
+
+    override fun resume() {
+        (sourceEventStream1 as? AudibleEventStreamVertex<EventT>)?.addListener(
+            listener = this.sourceListener1,
+        )
+
+        (sourceEventStream2 as? AudibleEventStreamVertex<EventT>)?.addListener(
+            listener = this.sourceListener2,
+        )
+
+        (sourceEventStream3 as? AudibleEventStreamVertex<EventT>)?.addListener(
+            listener = this.sourceListener3,
+        )
+    }
+
+    override fun pause() {
+        (sourceEventStream1 as? AudibleEventStreamVertex<EventT>)?.removeListener(
+            listener = this.sourceListener1,
+        )
+
+        (sourceEventStream2 as? AudibleEventStreamVertex<EventT>)?.removeListener(
+            listener = this.sourceListener2,
+        )
+
+        (sourceEventStream3 as? AudibleEventStreamVertex<EventT>)?.removeListener(
+            listener = this.sourceListener3,
+        )
     }
 }

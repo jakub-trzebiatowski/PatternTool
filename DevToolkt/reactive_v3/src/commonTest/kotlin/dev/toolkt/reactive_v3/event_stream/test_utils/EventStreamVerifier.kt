@@ -1,44 +1,71 @@
 package dev.toolkt.reactive_v3.event_stream.test_utils
 
-import dev.toolkt.reactive_v3.ExternalEventSink
 import dev.toolkt.reactive_v3.event_stream.EventStream
-import dev.toolkt.reactive_v3.event_stream.pour
+import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
+import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 
-class EventStreamVerifier<EventT> private constructor(
-    private val eventCollector: EventCollector<EventT>,
+class EventStreamVerifier<EventT> internal constructor(
+    initialSourceEventStream: AudibleEventStreamVertex<EventT>,
 ) {
-    companion object {
-        fun <EventT> listenForever(
-            eventStream: EventStream<EventT>,
-        ): EventStreamVerifier<EventT> {
-            val eventCollector = EventCollector<EventT>()
+    sealed interface Message
 
-            // Ignore the returned handle
-            eventStream.pour(
-                externalSink = eventCollector,
-            )
+    data class EventMessage<EventT>(
+        val event: EventT,
+    ) : Message
 
-            return EventStreamVerifier(
-                eventCollector = eventCollector,
-            )
+    data class RedirectionMessage<EventT>(
+        val targetEventStream: EventStreamVertex<EventT>,
+    ) : Message
+
+    private var sourceEventStream: EventStreamVertex<EventT> = initialSourceEventStream
+
+    val currentSourceEventStream: EventStreamVertex<EventT>
+        get() = sourceEventStream
+
+    private val receivedEvents = mutableListOf<EventT>()
+
+    private val listener = object : AudibleEventStreamVertex.Listener<EventT> {
+        override fun handleEvent(
+            event: EventT,
+        ) {
+            receivedEvents.add(event)
+        }
+
+        override fun handleRedirection(
+            targetEventStream: EventStreamVertex<EventT>,
+        ) {
+            sourceEventStream = targetEventStream
         }
     }
 
-    fun removeReceivedEvents(): List<EventT> = eventCollector.removeCollectedEvents()
+    fun removeReceivedEvents(): List<EventT> {
+        val receivedEvents = this.receivedEvents.toList()
+
+        this.receivedEvents.clear()
+
+        return receivedEvents
+    }
+
+    fun resume() {
+        (sourceEventStream as? AudibleEventStreamVertex<EventT>)?.addListener(
+            listener = listener,
+        )
+    }
+
+    fun pause() {
+        (sourceEventStream as? AudibleEventStreamVertex<EventT>)?.removeListener(
+            listener = listener,
+        )
+    }
 }
 
-private class EventCollector<EventT> : ExternalEventSink<EventT> {
-    private val collectedEvents = mutableListOf<EventT>()
-
-    override fun consumeEvent(event: EventT) {
-        collectedEvents.add(event)
+fun <EventT> EventStream<EventT>.verify(): EventStreamVerifier<EventT>? =
+    (this.vertex as? AudibleEventStreamVertex<EventT>)?.let {
+        EventStreamVerifier(
+            initialSourceEventStream = it,
+        )
     }
 
-    fun removeCollectedEvents(): List<EventT> {
-        val events = collectedEvents.toList()
-
-        collectedEvents.clear()
-
-        return events
-    }
+fun <EventT> EventStream<EventT>.verifyResumed(): EventStreamVerifier<EventT>? = verify()?.apply {
+    resume()
 }

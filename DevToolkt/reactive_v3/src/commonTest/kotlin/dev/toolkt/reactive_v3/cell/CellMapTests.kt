@@ -3,9 +3,12 @@ package dev.toolkt.reactive_v3.cell
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.event_stream.test_utils.EventStreamVerifier
 import dev.toolkt.reactive_v3.event_stream.test_utils.MutableCell
+import dev.toolkt.reactive_v3.event_stream.test_utils.verify
+import dev.toolkt.reactive_v3.event_stream.test_utils.verifyResumed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class CellMapTests {
@@ -109,12 +112,12 @@ class CellMapTests {
 
         val mappedCell = mutableCell.asCell.map(transformer::transform)
 
-        val newValuesVerifier1 = EventStreamVerifier.listenForever(
-            eventStream = mappedCell.updatedValues,
+        val newValuesVerifier1 = assertNotNull(
+            actual = mappedCell.updatedValues.verifyResumed(),
         )
 
-        val newValuesVerifier2 = EventStreamVerifier.listenForever(
-            eventStream = mappedCell.updatedValues,
+        val newValuesVerifier2 = assertNotNull(
+            actual = mappedCell.updatedValues.verifyResumed(),
         )
 
         assertTrue(
@@ -274,8 +277,8 @@ class CellMapTests {
             actual = transformer.getAndResetTransformationCount(),
         )
 
-        val newValuesVerifier = EventStreamVerifier.listenForever(
-            eventStream = mappedCell.updatedValues,
+        val newValuesVerifier = assertNotNull(
+            actual = mappedCell.updatedValues.verifyResumed(),
         )
 
         assertTrue(

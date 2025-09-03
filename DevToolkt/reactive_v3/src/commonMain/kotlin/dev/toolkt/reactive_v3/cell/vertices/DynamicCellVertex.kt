@@ -10,11 +10,6 @@ abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     }
 
     interface Observer<ValueT> {
-        @JvmInline
-        value class ValueUpdate<ValueT>(
-            val newValue: ValueT,
-        )
-
         // propagation phase
         fun handleNewValue(
             newValue: ValueT,

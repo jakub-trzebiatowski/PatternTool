@@ -4,12 +4,12 @@ import dev.toolkt.core.platform.test_utils.runTestDefault
 import dev.toolkt.reactive_v3.Moments
 import dev.toolkt.reactive_v3.event_stream.test_utils.EventEmitter
 import dev.toolkt.reactive_v3.event_stream.test_utils.EventStreamVerifier
+import dev.toolkt.reactive_v3.event_stream.test_utils.verifyResumed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
+import kotlin.test.assertNotNull
 
 class EventStreamTakeTests {
     @Test
@@ -33,7 +33,9 @@ class EventStreamTakeTests {
             eventEmitter.take(0)
         }
 
-        val streamVerifier = EventStreamVerifier.listenForever(eventStream = takeStream)
+        val streamVerifier = assertNotNull(
+            actual = takeStream.verifyResumed(),
+        )
 
         eventEmitter.emitExternally(1)
 
@@ -58,7 +60,9 @@ class EventStreamTakeTests {
             eventEmitter.take(1)
         }
 
-        val changesVerifier = EventStreamVerifier.listenForever(eventStream = takeStream)
+        val changesVerifier = assertNotNull(
+            actual = takeStream.verifyResumed(),
+        )
 
         eventEmitter.emitExternally(10)
 
@@ -90,7 +94,9 @@ class EventStreamTakeTests {
             eventEmitter.take(2)
         }
 
-        val changesVerifier = EventStreamVerifier.listenForever(eventStream = takeStream)
+        val changesVerifier = assertNotNull(
+            actual = takeStream.verifyResumed(),
+        )
 
         eventEmitter.emitExternally(10)
 
@@ -125,7 +131,9 @@ class EventStreamTakeTests {
         eventEmitter.emitExternally(10)
         eventEmitter.emitExternally(20)
 
-        val streamVerifier = EventStreamVerifier.listenForever(eventStream = takeStream)
+        val streamVerifier = assertNotNull(
+            actual = takeStream.verifyResumed(),
+        )
 
         eventEmitter.emitExternally(30)
         eventEmitter.emitExternally(40)
