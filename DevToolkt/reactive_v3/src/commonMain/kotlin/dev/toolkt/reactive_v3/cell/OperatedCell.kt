@@ -1,10 +1,19 @@
 package dev.toolkt.reactive_v3.cell
 
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
+import dev.toolkt.reactive_v3.cell.vertices.DynamicCellVertex
 
-class OperatedCell<ValueT>(
-    initialVertex: CellVertex<ValueT>,
-) : Cell<ValueT> {
+internal class OperatedCell<ValueT>(
+    initialVertex: DynamicCellVertex<ValueT>,
+) : LiveCell<ValueT>() {
+    private var currentVertex: CellVertex<ValueT> = initialVertex
+
     override val vertex: CellVertex<ValueT>
-        get() = TODO("Not yet implemented")
+        get() {
+            val freshVertex = currentVertex.ensureFresh()
+
+            currentVertex = freshVertex
+
+            return freshVertex
+        }
 }

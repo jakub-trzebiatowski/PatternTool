@@ -7,20 +7,7 @@ import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 class EventStreamVerifier<EventT> internal constructor(
     initialSourceEventStream: AudibleEventStreamVertex<EventT>,
 ) {
-    sealed interface Message
-
-    data class EventMessage<EventT>(
-        val event: EventT,
-    ) : Message
-
-    data class RedirectionMessage<EventT>(
-        val targetEventStream: EventStreamVertex<EventT>,
-    ) : Message
-
     private var sourceEventStream: EventStreamVertex<EventT> = initialSourceEventStream
-
-    val currentSourceEventStream: EventStreamVertex<EventT>
-        get() = sourceEventStream
 
     private val receivedEvents = mutableListOf<EventT>()
 

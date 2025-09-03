@@ -3,7 +3,6 @@ package dev.toolkt.reactive_v3.event_stream
 import dev.toolkt.core.platform.test_utils.runTestDefault
 import dev.toolkt.reactive_v3.Moments
 import dev.toolkt.reactive_v3.event_stream.test_utils.EventEmitter
-import dev.toolkt.reactive_v3.event_stream.test_utils.EventStreamVerifier
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyResumed
 import kotlin.test.Test
 import kotlin.test.assertEquals

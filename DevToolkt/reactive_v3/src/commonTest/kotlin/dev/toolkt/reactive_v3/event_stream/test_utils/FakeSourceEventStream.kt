@@ -4,8 +4,8 @@ import dev.toolkt.reactive_v3.event_stream.LiveEventStream
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 
-internal class FakeEventStreamSource<EventT> : LiveEventStream<EventT> {
-    inner class FakeEventStreamSourceVertex : AudibleEventStreamVertex<EventT>() {
+internal class FakeSourceEventStream<EventT> : LiveEventStream<EventT>() {
+    private inner class FakeSourceEventStreamVertex : AudibleEventStreamVertex<EventT>() {
         override fun refresh(): EventStreamVertex<EventT> = this
 
         override fun resume() {
@@ -19,7 +19,7 @@ internal class FakeEventStreamSource<EventT> : LiveEventStream<EventT> {
         }
     }
 
-    private val fakeVertex = FakeEventStreamSourceVertex()
+    private val fakeVertex = FakeSourceEventStreamVertex()
 
     override val vertex: EventStreamVertex<EventT>
         get() = fakeVertex
@@ -32,7 +32,4 @@ internal class FakeEventStreamSource<EventT> : LiveEventStream<EventT> {
 
     val listenerCount: Int
         get() = fakeVertex.listenerCount
-
-    val hasListeners: Boolean
-        get() = fakeVertex.listenerCount > 0
 }

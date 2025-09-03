@@ -1,8 +1,9 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
+import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v3.cell.Cell
 import dev.toolkt.reactive_v3.cell.OperatedCell
-import kotlin.jvm.JvmInline
+import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
 
 abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     enum class Mode {
@@ -36,7 +37,10 @@ abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     final override fun retrieveValue(): ValueT = probeValue()
 
     private val currentMode: Mode
-        get() = TODO()
+        get() = when {
+            observers.size == 0 -> Mode.Inactive
+            else -> Mode.Active
+        }
 
     protected fun freeze(
         frozenCell: InertCellVertex<ValueT>,
@@ -57,7 +61,11 @@ abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     protected fun propagateNewValue(
         newValue: ValueT,
     ) {
-
+        observers.forEach { observer ->
+            observer.handleNewValue(
+                newValue = newValue,
+            )
+        }
     }
 
     // called only if fresh (?)
@@ -66,17 +74,38 @@ abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     // called only if inactive
     protected abstract fun refresh(): CellVertex<ValueT>
 
+    private val observers = platformNativeSetOf<Observer<ValueT>>()
+
+    val observerCount: Int
+        get() = observers.size
+
     // called only if fresh
     fun addObserver(
         observer: Observer<ValueT>,
     ) {
-        TODO()
+        val wasAdded = observers.add(observer)
+
+        if (!wasAdded) {
+            throw IllegalArgumentException("Observer is already added")
+        }
+
+        if (observers.size == 1) {
+            activate()
+        }
     }
 
     fun removeObserver(
         observer: Observer<ValueT>,
     ) {
-        TODO()
+        val wasRemoved = observers.remove(observer)
+
+        if (!wasRemoved) {
+            throw IllegalArgumentException("Observer is not found")
+        }
+
+        if (observers.size == 0) {
+            deactivate()
+        }
     }
 
     // called only if fresh

@@ -6,6 +6,7 @@ import dev.toolkt.core.platform.PlatformWeakReference
 import dev.toolkt.core.platform.test_utils.awaitCollection
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.event_stream.test_utils.EventEmitter
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -26,8 +27,9 @@ data object EventStreamHoldGarbageCollectionTestGroup : AsyncTestGroup() {
                 },
             )
 
-            assertTrue(
-                actual = eventEmitter.hasSubscribers,
+            assertEquals(
+                expected = 1,
+                actual = eventEmitter.listenerCount,
             )
 
             unlistenedHoldCellWeakRef.awaitCollection(
@@ -38,8 +40,9 @@ data object EventStreamHoldGarbageCollectionTestGroup : AsyncTestGroup() {
                 actual = unlistenedHoldCellWeakRef.get(),
             )
 
-            assertFalse(
-                actual = eventEmitter.hasSubscribers,
+            assertEquals(
+                expected = 0,
+                actual = eventEmitter.listenerCount,
             )
         }
     }

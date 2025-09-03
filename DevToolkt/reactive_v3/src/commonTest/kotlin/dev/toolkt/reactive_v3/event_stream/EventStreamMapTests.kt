@@ -1,7 +1,7 @@
 package dev.toolkt.reactive_v3.event_stream
 
 import dev.toolkt.reactive_v3.TransformationVerifier
-import dev.toolkt.reactive_v3.event_stream.test_utils.FakeEventStreamSource
+import dev.toolkt.reactive_v3.event_stream.test_utils.FakeSourceEventStream
 import dev.toolkt.reactive_v3.event_stream.test_utils.verify
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyResumed
 import kotlin.test.Test
@@ -10,8 +10,8 @@ import kotlin.test.assertNotNull
 
 class EventStreamMapTests {
     @Test
-    fun testMap_propagation() {
-        val eventSource = FakeEventStreamSource<Int>()
+    fun testMap_basic() {
+        val eventSource = FakeSourceEventStream<Int>()
 
         val transformationVerifier = TransformationVerifier { it: Int ->
             "$it"
@@ -19,15 +19,15 @@ class EventStreamMapTests {
 
         val mapStream = eventSource.map(transformationVerifier::transform)
 
+        val streamVerifier1 = assertNotNull(
+            actual = mapStream.verify(),
+        )
+
         // Verify that the transformation function isn't called up front
         // (it's difficult to imagine what would be the argument, though)
         assertEquals(
             expected = 0,
             actual = transformationVerifier.getAndResetTransformationCount(),
-        )
-
-        val streamVerifier1 = assertNotNull(
-            actual = mapStream.verify(),
         )
 
         // Verify that no upstream listeners are added when there are no downstream listeners

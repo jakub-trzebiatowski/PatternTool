@@ -5,14 +5,14 @@ import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 
 internal class OperatedEventStream<EventT>(
     initialVertex: AudibleEventStreamVertex<EventT>,
-) : LiveEventStream<EventT> {
-    private var storedVertex: EventStreamVertex<EventT> = initialVertex
+) : LiveEventStream<EventT>() {
+    private var currentVertex: EventStreamVertex<EventT> = initialVertex
 
     override val vertex: EventStreamVertex<EventT>
         get() {
-            val freshVertex = storedVertex.ensureFresh()
+            val freshVertex = currentVertex.ensureFresh()
 
-            storedVertex = freshVertex
+            currentVertex = freshVertex
 
             return freshVertex
         }

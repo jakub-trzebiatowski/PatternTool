@@ -1,359 +1,130 @@
 package dev.toolkt.reactive_v3.cell
 
-import dev.toolkt.reactive_v3.Transaction
-import dev.toolkt.reactive_v3.event_stream.test_utils.EventStreamVerifier
+import dev.toolkt.reactive_v3.TransformationVerifier
 import dev.toolkt.reactive_v3.event_stream.test_utils.MutableCell
 import dev.toolkt.reactive_v3.event_stream.test_utils.verify
-import dev.toolkt.reactive_v3.event_stream.test_utils.verifyResumed
+import dev.toolkt.reactive_v3.event_stream.test_utils.verifyActivated
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 class CellMapTests {
     @Test
-    fun testMap_initial() {
-        val mutableCell = MutableCell.createExternally(
+    fun testMap_basic() {
+        val sourceCell = MutableCell.createExternally(
             initialValue = 0,
         )
 
-        val transformer = Transformer()
-
-        val mappedCell = mutableCell.asCell.map(transformer::transform)
-
-        assertFalse(
-            actual = mutableCell.hasObservers,
-        )
-
-        // Verify that the transformation wasn't performed up front
-        assertEquals(
-            expected = 0,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-
-        // Verify the initial value
-        assertEquals(
-            expected = "0",
-            actual = mappedCell.sampleExternally(),
-        )
-
-        // Verify that the transformation was only called once
-        assertEquals(
-            expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-    }
-
-    @Test
-    fun testMap_unpinned_unobserved() {
-        val mutableCell = MutableCell.createExternally(
-            initialValue = 0,
-        )
-
-        val transformer = Transformer()
-
-        val mappedCell = mutableCell.asCell.map(transformer::transform)
-
-        mutableCell.setExternally(1)
-
-        // Verify that the value wasn't transformed up-front
-        assertEquals(
-            expected = 0,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-
-        assertEquals(
-            expected = "1",
-            actual = mappedCell.sampleExternally(),
-        )
-
-        assertEquals(
-            expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-
-        assertEquals(
-            expected = "1",
-            actual = mappedCell.sampleExternally(),
-        )
-
-        // Verify that sampling the value doesn't cache it
-        assertEquals(
-            expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-
-        mutableCell.setExternally(2)
-
-        assertEquals(
-            expected = 0,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-
-        assertEquals(
-            expected = "2",
-            actual = mappedCell.sampleExternally(),
-        )
-
-        assertEquals(
-            expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-    }
-
-    @Test
-    fun testMap_unpinned_observed() {
-        val mutableCell = MutableCell.createExternally(
-            initialValue = 0,
-        )
-
-        val transformer = Transformer()
-
-        val mappedCell = mutableCell.asCell.map(transformer::transform)
-
-        val newValuesVerifier1 = assertNotNull(
-            actual = mappedCell.updatedValues.verifyResumed(),
-        )
-
-        val newValuesVerifier2 = assertNotNull(
-            actual = mappedCell.updatedValues.verifyResumed(),
-        )
-
-        assertTrue(
-            actual = mutableCell.hasObservers,
-        )
-
-        mutableCell.setExternally(1)
-
-        // Verify that the transformation was called once during the new value
-        // propagation
-        assertEquals(
-            expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-
-        assertEquals(
-            expected = listOf("1"),
-            actual = newValuesVerifier1.removeReceivedEvents(),
-        )
-
-        assertEquals(
-            expected = listOf("1"),
-            actual = newValuesVerifier2.removeReceivedEvents(),
-        )
-
-        assertEquals(
-            expected = "1",
-            actual = mappedCell.sampleExternally(),
-        )
-
-        // Verify that the observation itself doesn't cause value caching
-        assertEquals(
-            expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-
-        mutableCell.setExternally(2)
-
-        assertEquals(
-            expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-
-        assertEquals(
-            expected = listOf("2"),
-            actual = newValuesVerifier1.removeReceivedEvents(),
-        )
-
-        assertEquals(
-            expected = listOf("2"),
-            actual = newValuesVerifier2.removeReceivedEvents(),
-        )
-
-        assertEquals(
-            expected = "2",
-            actual = mappedCell.sampleExternally(),
-        )
-
-        assertEquals(
-            expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-    }
-
-    @Test
-    fun testMap_pinned_unobserved() {
-        val mutableCell = MutableCell.createExternally(
-            initialValue = 0,
-        )
-
-        val transformer = Transformer()
-
-        val mappedCell = mutableCell.asCell.map(transformer::transform)
-
-        Transaction.propagate { propagationContext ->
-            propagationContext.enqueueRewiring { rewiringContext ->
-                TODO()
-            }
+        val transformationVerifier = TransformationVerifier { it: Int ->
+            "$it"
         }
 
-        // Verify that the pinning caused a single transformation
+        val mapCell = sourceCell.map(transformationVerifier::transform)
+
+        val cellVerifier1 = assertNotNull(
+            actual = mapCell.verify(),
+        )
+
+        // Verify that the transformation function isn't called up front
+        assertEquals(
+            expected = 0,
+            actual = transformationVerifier.getAndResetTransformationCount(),
+        )
+
+        // Verify that no upstream observers are added when there are no downstream observers
+        assertEquals(
+            expected = 0,
+            actual = sourceCell.observerCount,
+        )
+
+        cellVerifier1.activate()
+
+        // Verify that the transformation function isn't called just because we added an observer
+        assertEquals(
+            expected = 0,
+            actual = transformationVerifier.getAndResetTransformationCount(),
+        )
+
+        // Verify that an upstream observer is added when the first downstream observer is added
         assertEquals(
             expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
+            actual = sourceCell.observerCount,
         )
 
         assertEquals(
             expected = "0",
-            actual = mappedCell.sampleExternally(),
+            actual = mapCell.sampleExternally(),
         )
 
-        // Verify that the value is cached
-        assertEquals(
-            expected = 0,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-
-        assertTrue(
-            actual = mutableCell.hasObservers,
-        )
-
-        mutableCell.setExternally(1)
-
-        // Verify that the value was actively updated
+        // Verify that the transformation function wasn't called more than necessary
         assertEquals(
             expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
+            actual = transformationVerifier.getAndResetTransformationCount(),
         )
 
         assertEquals(
-            expected = "1",
-            actual = mappedCell.sampleExternally(),
+            expected = "0",
+            actual = mapCell.sampleExternally(),
         )
 
-        // Verify that the value is cached
+        // Verify that the transformation isn't cached
         assertEquals(
-            expected = 0,
-            actual = transformer.getAndResetTransformationCount(),
+            expected = 1,
+            actual = transformationVerifier.getAndResetTransformationCount(),
         )
 
-        mutableCell.setExternally(2)
+        sourceCell.setExternally(
+            newValue = 10,
+        )
 
         assertEquals(
             expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
+            actual = transformationVerifier.getAndResetTransformationCount(),
+        )
+
+        // Verify that the new value was propagated to the observer
+        assertEquals(
+            expected = listOf("10"),
+            actual = cellVerifier1.removeReceivedNewValues(),
         )
 
         assertEquals(
-            expected = "2",
-            actual = mappedCell.sampleExternally(),
+            expected = "10",
+            actual = mapCell.sampleExternally(),
         )
 
-        assertEquals(
-            expected = 0,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-    }
-
-    @Test
-    fun testMap_pinned_observed() {
-        val mutableCell = MutableCell.createExternally(
-            initialValue = 0,
-        )
-
-        val transformer = Transformer()
-
-        val mappedCell = mutableCell.asCell.map(transformer::transform)
-
-        Transaction.propagate { propagationContext ->
-            propagationContext.enqueueRewiring { rewiringContext ->
-                TODO()
-            }
-        }
-
+        // Verify that sampling the value after it was propagated still
+        // results in another transformation function call
         assertEquals(
             expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
+            actual = transformationVerifier.getAndResetTransformationCount(),
         )
 
-        val newValuesVerifier = assertNotNull(
-            actual = mappedCell.updatedValues.verifyResumed(),
+        val cellVerifier2 = assertNotNull(
+            actual = mapCell.verifyActivated(),
         )
 
-        assertTrue(
-            actual = mutableCell.hasObservers,
+        sourceCell.setExternally(
+            newValue = 20,
         )
 
-        assertEquals(
-            expected = 0,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-
-        mutableCell.setExternally(1)
-
-        // Verify that value caching and propagation were based on a single
-        // transformation done up-front
+        // Verify that the transformation function was called only once even
+        // though there are multiple observers
         assertEquals(
             expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
+            actual = transformationVerifier.getAndResetTransformationCount(),
+        )
+
+        // Verify that the new value was propagated to both observers
+
+        assertEquals(
+            expected = listOf("20"),
+            actual = cellVerifier1.removeReceivedNewValues(),
         )
 
         assertEquals(
-            expected = "1",
-            actual = mappedCell.sampleExternally(),
+            expected = listOf("20"),
+            actual = cellVerifier2.removeReceivedNewValues(),
         )
-
-        // Verify that the value is cached
-        assertEquals(
-            expected = 0,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-
-        assertEquals(
-            expected = listOf("1"),
-            actual = newValuesVerifier.removeReceivedEvents(),
-        )
-
-        mutableCell.setExternally(2)
-
-        assertEquals(
-            expected = 1,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-
-        assertEquals(
-            expected = listOf("2"),
-            actual = newValuesVerifier.removeReceivedEvents(),
-        )
-
-        assertEquals(
-            expected = "2",
-            actual = mappedCell.sampleExternally(),
-        )
-
-        assertEquals(
-            expected = 0,
-            actual = transformer.getAndResetTransformationCount(),
-        )
-    }
-
-    private class Transformer {
-        fun transform(
-            value: Int,
-        ): String {
-            ++_transformationCount
-            return value.toString()
-        }
-
-        private var _transformationCount = 0
-
-        fun getAndResetTransformationCount(): Int {
-            val transformationCount = _transformationCount
-
-            _transformationCount = 0
-
-            return transformationCount
-        }
     }
 }

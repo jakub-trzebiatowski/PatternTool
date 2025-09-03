@@ -16,9 +16,7 @@ class EventEmitter<EventT> private constructor(
     private val eventDistributor: EventDistributor<EventT>,
 ) {
     companion object {
-        fun <EventT> createExternally(): EventEmitter<EventT> = EventEmitter(
-            eventDistributor = EventDistributor()
-        )
+        internal fun <EventT> createExternally(): FakeSourceEventStream<EventT> = FakeSourceEventStream()
     }
 
     fun emitExternally(
