@@ -5,5 +5,5 @@ import dev.toolkt.reactive_v3.event_stream.OperatedEventStream
 
 @Suppress("TestFunctionName")
 fun <EventT> FakeEventStreamSource(): EventStream<EventT> = OperatedEventStream(
-    impl = TODO(),
+    TODO(),
 )

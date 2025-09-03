@@ -1,14 +1,14 @@
 package dev.toolkt.reactive_v3.event_stream
 
-import dev.toolkt.reactive_v2.event_stream.impl.TakeEventStreamImpl
 import dev.toolkt.reactive_v3.ExternalEventSink
 import dev.toolkt.reactive_v3.ExternalOperation
 import dev.toolkt.reactive_v3.MomentContext
 import dev.toolkt.reactive_v3.PureOperation
-import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.Cell
 import dev.toolkt.reactive_v3.cell.OperatedCell
-import dev.toolkt.reactive_v3.cell.ValueCell
+import dev.toolkt.reactive_v3.cell.ConstCell
+import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
+import dev.toolkt.reactive_v3.event_stream.vertices.hold
 
 sealed interface EventStream<out EventT> {
     companion object {
@@ -30,26 +30,20 @@ sealed interface EventStream<out EventT> {
             eventStream4: EventStream<EventT4>,
         ): EventStream<ResultT> = TODO()
     }
+
+    val vertex: EventStreamVertex<EventT>
 }
 
 @PureOperation
 fun <EventT, TransformedEventT> EventStream<EventT>.map(
     transform: (EventT) -> TransformedEventT,
-): EventStream<TransformedEventT> = when (this) {
-    NeverEventStream -> NeverEventStream
+): EventStream<TransformedEventT> = vertex.map(
+    transform = transform,
+).wrap()
 
-    is LiveEventStream<EventT> -> OperatedEventStream(
-        TODO(),
-    )
-}
-
-context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.single(): EventStream<EventT> = when (this) {
-    NeverEventStream -> NeverEventStream
-
-    is LiveEventStream<EventT> -> OperatedEventStream(
-        impl = TODO(),
-    )
-}
+context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.single(): EventStream<EventT> = vertex.single(
+    propagationContext = momentContext.propagationContext
+).wrap()
 
 context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.take(
     count: Int,
@@ -58,26 +52,18 @@ context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.take(
 
     count == 0 -> NeverEventStream
 
-    else -> when (this) {
-        NeverEventStream -> NeverEventStream
-
-        is LiveEventStream<EventT> -> OperatedEventStream(
-            TODO()
-        )
-    }
+    else -> vertex.take(
+        propagationContext = momentContext.propagationContext,
+        totalCount = count,
+    ).wrap()
 }
 
 context(momentContext: MomentContext) fun <ValueT> EventStream<ValueT>.hold(
     initialValue: ValueT,
-): Cell<ValueT> = when (this) {
-    NeverEventStream -> ValueCell(
-        constValue = initialValue,
-    )
-
-    is LiveEventStream<ValueT> -> OperatedCell(
-        TODO(),
-    )
-}
+): Cell<ValueT> = vertex.hold(
+    propagationContext = momentContext.propagationContext,
+    initialValue = initialValue,
+).wrap()
 
 @ExternalOperation
 fun <EventT> EventStream<EventT>.pour(

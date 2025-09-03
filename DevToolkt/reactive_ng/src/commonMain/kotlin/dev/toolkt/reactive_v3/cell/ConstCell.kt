@@ -1,5 +1,7 @@
 package dev.toolkt.reactive_v3.cell
 
-internal abstract class ConstCell<out ValueT> : Cell<ValueT> {
-    abstract val constValue: ValueT
-}
+import dev.toolkt.reactive_v3.cell.vertices.InertCellVertex
+
+internal data class ConstCell<ValueT>(
+    override val vertex: InertCellVertex<ValueT>,
+) : Cell<ValueT>

@@ -1,0 +1,82 @@
+package dev.toolkt.reactive_v3.cell.vertices
+
+class Map3DynamicCellVertex<ValueT1, ValueT2, ValueT3, TransformedValueT>(
+    private var sourceCell1: CellVertex<ValueT1>,
+    private var sourceCell2: CellVertex<ValueT2>,
+    private var sourceCell3: CellVertex<ValueT3>,
+    private val transform: (ValueT1, ValueT2, ValueT3) -> TransformedValueT,
+) : DynamicCellVertex<TransformedValueT>() {
+    companion object {
+        fun <ValueT1, ValueT2, ValueT3, TransformedValueT> fresh(
+            uncheckedSourceCell1: CellVertex<ValueT1>,
+            uncheckedSourceCell2: CellVertex<ValueT2>,
+            uncheckedSourceCell3: CellVertex<ValueT3>,
+            transform: (ValueT1, ValueT2, ValueT3) -> TransformedValueT,
+        ): CellVertex<TransformedValueT> {
+            val freshSourceCell1 = uncheckedSourceCell1.ensureFresh()
+            val freshSourceCell2 = uncheckedSourceCell2.ensureFresh()
+            val freshSourceCell3 = uncheckedSourceCell3.ensureFresh()
+
+            if (
+                freshSourceCell1 is InertCellVertex<ValueT1> &&
+                freshSourceCell2 is InertCellVertex<ValueT2> &&
+                freshSourceCell3 is InertCellVertex<ValueT3>
+            ) {
+                return Map3InertCellVertex(
+                    sourceCell1 = freshSourceCell1,
+                    sourceCell2 = freshSourceCell2,
+                    sourceCell3 = freshSourceCell3,
+                    transform = transform,
+                )
+            }
+
+            return Map3DynamicCellVertex(
+                sourceCell1 = freshSourceCell1,
+                sourceCell2 = freshSourceCell2,
+                sourceCell3 = freshSourceCell3,
+                transform = transform,
+            )
+        }
+    }
+
+    override fun refresh(): CellVertex<TransformedValueT> {
+        val freshSourceCell1 = sourceCell1.ensureFresh()
+        val freshSourceCell2 = sourceCell2.ensureFresh()
+        val freshSourceCell3 = sourceCell3.ensureFresh()
+
+        if (
+            freshSourceCell1 is InertCellVertex<ValueT1> &&
+            freshSourceCell2 is InertCellVertex<ValueT2> &&
+            freshSourceCell3 is InertCellVertex<ValueT3>
+        ) {
+            dispose()
+
+            return Map3InertCellVertex(
+                sourceCell1 = freshSourceCell1,
+                sourceCell2 = freshSourceCell2,
+                sourceCell3 = freshSourceCell3,
+                transform = transform,
+            )
+        }
+
+        sourceCell1 = freshSourceCell1
+        sourceCell2 = freshSourceCell2
+        sourceCell3 = freshSourceCell3
+
+        return this
+    }
+
+    override fun activate() {
+        TODO("Not yet implemented")
+    }
+
+    override fun deactivate() {
+        TODO("Not yet implemented")
+    }
+
+    override fun probeValue(): TransformedValueT = transform(
+        sourceCell1.retrieveValue(),
+        sourceCell2.retrieveValue(),
+        sourceCell3.retrieveValue(),
+    )
+}
