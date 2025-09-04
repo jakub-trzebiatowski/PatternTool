@@ -53,7 +53,7 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
         initialVertex = this,
     )
 
-    fun holdAudibly(
+    fun holdEffectively(
         propagationContext: Transaction.PropagationContext,
         initialValue: EventT,
     ): CellVertex<EventT> {

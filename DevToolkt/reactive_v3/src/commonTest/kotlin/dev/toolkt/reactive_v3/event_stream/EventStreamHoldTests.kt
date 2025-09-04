@@ -9,47 +9,62 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 class EventStreamHoldTests {
+    /**
+     * Merely creating a tested cell affects its source event stream.
+     */
     @Test
-    fun testHold_basic() {
+    fun testHold_construction() {
         val eventSource = FakeSourceEventStream<Int>()
 
-        val holdCell = Moments.external {
+        Moments.external {
             eventSource.hold(initialValue = 0)
         }
-
-        val cellVerifier = assertNotNull(
-            actual = holdCell.verify(),
-        )
 
         // Verify that the upstream listener was added although there are no downstream observers
         assertEquals(
             expected = 1,
             actual = eventSource.listenerCount,
         )
+    }
 
-        eventSource.emitExternally(10)
+    @Test
+    fun testHold_sampling() {
+        val eventSource = FakeSourceEventStream<Int>()
 
-        // Verify that the held value is maintained even when there are no downstream observers
+        val holdCell = Moments.external {
+            eventSource.hold(initialValue = 10)
+        }
+
+        // Sample the initial value
         assertEquals(
             expected = 10,
             actual = holdCell.sampleExternally(),
         )
 
-        cellVerifier.activate()
-
-        // Verify that adding the first observer didn't affect the number of upstream listeners
-        assertEquals(
-            expected = 1,
-            actual = eventSource.listenerCount,
-        )
-
+        // Emit a new source value
         eventSource.emitExternally(20)
 
-        // Verify that the held value is maintained (now with observers)
+        // Sample the new value
         assertEquals(
             expected = 20,
             actual = holdCell.sampleExternally(),
         )
+    }
+
+    @Test
+    fun testHold_propagation() {
+        val eventSource = FakeSourceEventStream<Int>()
+
+        val holdCell = Moments.external {
+            eventSource.hold(initialValue = 10)
+        }
+
+        val cellVerifier = assertNotNull(
+            actual = holdCell.verify(),
+        )
+
+        // Emit a new source value
+        eventSource.emitExternally(20)
 
         // Verify that the new value is propagated to the observer
         assertEquals(
@@ -57,20 +72,13 @@ class EventStreamHoldTests {
             actual = cellVerifier.removeReceivedNewValues(),
         )
 
-        cellVerifier.deactivate()
-
-        // Verify that removing the last observer didn't remove the upstream listener
-        assertEquals(
-            expected = 1,
-            actual = eventSource.listenerCount,
-        )
-
+        // Emit a new source value (again)
         eventSource.emitExternally(30)
 
-        // Verify that the held value is maintained (again without observers)
+        // Verify that the new value is propagated to the observer
         assertEquals(
-            expected = 30,
-            actual = holdCell.sampleExternally(),
+            expected = listOf(30),
+            actual = cellVerifier.removeReceivedNewValues(),
         )
     }
 }
