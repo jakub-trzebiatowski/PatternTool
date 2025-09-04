@@ -1,16 +1,19 @@
 package dev.toolkt.reactive_v3.cell
 
 import dev.toolkt.reactive_v3.TransformationVerifier
+import dev.toolkt.reactive_v3.cell.test_utils.FakeSourceCell
 import dev.toolkt.reactive_v3.event_stream.test_utils.MutableCell
-import dev.toolkt.reactive_v3.event_stream.test_utils.verify
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyActivated
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 class CellMapTests {
+    /**
+     * Merely creating a tested cell object shouldn't immediately affect its dependencies.
+     */
     @Test
-    fun testMap_basic() {
+    fun testMap_creation() {
         val sourceCell = MutableCell.createExternally(
             initialValue = 0,
         )
@@ -19,10 +22,12 @@ class CellMapTests {
             "$it"
         }
 
-        val mapCell = sourceCell.map(transformationVerifier::transform)
+        sourceCell.map(transformationVerifier::transform)
 
-        val cellVerifier1 = assertNotNull(
-            actual = mapCell.verify(),
+        // Verify that the source cell isn't probed up front
+        assertEquals(
+            expected = 0,
+            actual = sourceCell.getAndResetProbingCount(),
         )
 
         // Verify that the transformation function isn't called up front
@@ -31,100 +36,276 @@ class CellMapTests {
             actual = transformationVerifier.getAndResetTransformationCount(),
         )
 
-        // Verify that no upstream observers are added when there are no downstream observers
+        // Verify that no upstream observers are added up front
         assertEquals(
             expected = 0,
             actual = sourceCell.observerCount,
         )
+    }
 
-        cellVerifier1.activate()
-
-        // Verify that the transformation function isn't called just because we added an observer
-        assertEquals(
-            expected = 0,
-            actual = transformationVerifier.getAndResetTransformationCount(),
+    /**
+     * When the tested cell vertex is activated, it should add an observer to the source cell.
+     * Activation should happen when the first observer is added.
+     */
+    @Test
+    fun testMap_activation() {
+        val sourceCell = FakeSourceCell(
+            initialValue = 10,
         )
 
-        // Verify that an upstream observer is added when the first downstream observer is added
+        val transformationVerifier = TransformationVerifier { it: Int ->
+            "$it"
+        }
+
+        val mapCell = sourceCell.map(transformationVerifier::transform)
+
+        // Add the first downstream observer
+        assertNotNull(
+            actual = mapCell.verifyActivated(),
+        )
+
+        // Verify that the upstream observers are added when the first downstream observer is added
+
         assertEquals(
             expected = 1,
             actual = sourceCell.observerCount,
         )
 
-        assertEquals(
-            expected = "0",
-            actual = mapCell.sampleExternally(),
+        // Add another downstream observer
+        assertNotNull(
+            actual = mapCell.verifyActivated(),
         )
 
-        // Verify that the transformation function wasn't called more than necessary
-        assertEquals(
-            expected = 1,
-            actual = transformationVerifier.getAndResetTransformationCount(),
-        )
-
-        assertEquals(
-            expected = "0",
-            actual = mapCell.sampleExternally(),
-        )
-
-        // Verify that the transformation isn't cached
-        assertEquals(
-            expected = 1,
-            actual = transformationVerifier.getAndResetTransformationCount(),
-        )
-
-        sourceCell.setExternally(
-            newValue = 10,
-        )
+        // Verify that no extra upstream observers are added when another downstream observer is added
 
         assertEquals(
             expected = 1,
+            actual = sourceCell.observerCount,
+        )
+
+        // Verify that the source cell was not probed once during the activation
+        assertEquals(
+            expected = 0,
+            actual = sourceCell.getAndResetProbingCount(),
+        )
+
+        // Verify that the transformation function wasn't called during the activation
+        assertEquals(
+            expected = 0,
             actual = transformationVerifier.getAndResetTransformationCount(),
         )
+    }
 
-        // Verify that the new value was propagated to the observer
-        assertEquals(
-            expected = listOf("10"),
-            actual = cellVerifier1.removeReceivedNewValues(),
+    /**
+     * When the tested cell vertex is deactivated, it should remove the observer from the source cell.
+     * Deactivation should happen when the last observer is removed.
+     */
+    @Test
+    fun testMap_deactivation() {
+        val sourceCell = FakeSourceCell(
+            initialValue = 10,
         )
 
-        assertEquals(
-            expected = "10",
-            actual = mapCell.sampleExternally(),
+        val transformationVerifier = TransformationVerifier { it: Int ->
+            "$it"
+        }
+
+        val mapCell = sourceCell.map(transformationVerifier::transform)
+
+        // Add the first downstream observer
+        val cellVerifier1 = assertNotNull(
+            actual = mapCell.verifyActivated(),
         )
 
-        // Verify that sampling the value after it was propagated still
-        // results in another transformation function call
-        assertEquals(
-            expected = 1,
-            actual = transformationVerifier.getAndResetTransformationCount(),
-        )
-
+        // Add another downstream observer
         val cellVerifier2 = assertNotNull(
             actual = mapCell.verifyActivated(),
         )
 
-        sourceCell.setExternally(
-            newValue = 20,
-        )
+        // Remove the first observer
+        cellVerifier1.deactivate()
 
-        // Verify that the transformation function was called only once even
-        // though there are multiple observers
+        // Verify that removing a single observer doesn't deactivate the tested cell
         assertEquals(
             expected = 1,
+            actual = sourceCell.observerCount,
+        )
+
+        // Remove the second observer (the last one)
+        cellVerifier2.deactivate()
+
+        // Verify that removing the last observer deactivates the tested cell
+        assertEquals(
+            expected = 0,
+            actual = sourceCell.observerCount,
+        )
+
+        // Verify that the source cell was not probed once during the deactivation
+        assertEquals(
+            expected = 0,
+            actual = sourceCell.getAndResetProbingCount(),
+        )
+
+        // Verify that the transformation function wasn't called during the deactivation
+        assertEquals(
+            expected = 0,
             actual = transformationVerifier.getAndResetTransformationCount(),
         )
+    }
 
-        // Verify that the new value was propagated to both observers
+    /**
+     * When the tested cell is sampled, it should produce the value being a transformation of the current source cell value.
+     * The source cell should be probed minimally, and the transformation function should be called minimally.
+     *
+     * Activation shouldn't affect this behavior. In the current implementation, activation doesn't involve value caching.
+     *
+     * Consecutive sampling shouldn't affect this behavior. There should be no attempt to cache or store the value in
+     * any way, temporarily or long-term.
+     */
+    @Test
+    fun testMap_sampling() {
+        fun testCase(
+            shouldActivate: Boolean,
+        ) {
+            fun testSetup(
+                initialSourceValue: Int,
+                newSourceValue: Int?,
+                expectedSampledValue: String,
+            ) {
+                val sourceCell = FakeSourceCell(
+                    initialValue = initialSourceValue,
+                )
 
-        assertEquals(
-            expected = listOf("20"),
-            actual = cellVerifier1.removeReceivedNewValues(),
+                val transformationVerifier = TransformationVerifier { it: Int ->
+                    "$it"
+                }
+
+                val mapCell = sourceCell.map(transformationVerifier::transform)
+
+                if (shouldActivate) {
+                    mapCell.verifyActivated()
+                } else {
+                    // Sample the initial value. This gives the tested cell a potential to incorrectly store/cache something.
+                    mapCell.sampleExternally()
+
+                    sourceCell.getAndResetProbingCount()
+                }
+
+                if (newSourceValue != null) {
+                    sourceCell.setExternally(
+                        newValue = newSourceValue,
+                    )
+
+                    sourceCell.getAndResetProbingCount()
+                }
+
+                transformationVerifier.getAndResetTransformationCount()
+
+                fun testSampling() {
+                    // Sample the tested cell with the given setup
+                    assertEquals(
+                        expected = expectedSampledValue,
+                        actual = mapCell.sampleExternally(),
+                    )
+
+                    assertEquals(
+                        expected = 1,
+                        actual = sourceCell.getAndResetProbingCount(),
+                    )
+
+                    // Verify that the transformation function was called exactly once
+                    assertEquals(
+                        expected = 1,
+                        actual = transformationVerifier.getAndResetTransformationCount(),
+                    )
+                }
+
+                // Sample the cell multiple times to verify that no caching is attempted
+
+                testSampling()
+
+                testSampling()
+
+                testSampling()
+            }
+
+            testSetup(
+                initialSourceValue = 10,
+                newSourceValue = null,
+                expectedSampledValue = "10",
+            )
+
+            testSetup(
+                initialSourceValue = 10,
+                newSourceValue = 11,
+                expectedSampledValue = "11",
+            )
+        }
+
+        testCase(shouldActivate = false)
+
+        testCase(shouldActivate = true)
+    }
+
+    /**
+     * When the source cell updates, the new transformed value should be propagated to the downstream observers.
+     */
+    @Test
+    fun testMap_propagation() {
+        val sourceCell = FakeSourceCell(
+            initialValue = 10,
         )
 
-        assertEquals(
-            expected = listOf("20"),
-            actual = cellVerifier2.removeReceivedNewValues(),
+        val transformationVerifier = TransformationVerifier { it: Int ->
+            "$it"
+        }
+
+        val mapCell = sourceCell.map(transformationVerifier::transform)
+
+        val cellVerifier = assertNotNull(
+            actual = mapCell.verifyActivated(),
+        )
+
+        fun testPropagation(
+            newSourceValue: Int,
+            expectedNewValue: String,
+        ) {
+            sourceCell.setExternally(
+                newValue = newSourceValue,
+            )
+
+            // Verify that the source cell wasn't probed
+            assertEquals(
+                expected = 0,
+                actual = sourceCell.getAndResetProbingCount(),
+            )
+
+            // Verify that the transformation function was called exactly once
+            assertEquals(
+                expected = 1,
+                actual = transformationVerifier.getAndResetTransformationCount(),
+            )
+
+            // Verify that the transformed value was propagated to the observers
+            assertEquals(
+                expected = listOf(expectedNewValue),
+                actual = cellVerifier.removeReceivedNewValues(),
+            )
+        }
+
+        testPropagation(
+            newSourceValue = 11,
+            expectedNewValue = "11",
+        )
+
+        testPropagation(
+            newSourceValue = 12,
+            expectedNewValue = "12",
+        )
+
+        testPropagation(
+            newSourceValue = 13,
+            expectedNewValue = "13",
         )
     }
 }

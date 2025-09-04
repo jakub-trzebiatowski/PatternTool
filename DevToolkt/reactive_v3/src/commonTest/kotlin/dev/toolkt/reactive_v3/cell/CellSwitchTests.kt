@@ -9,7 +9,7 @@ import kotlin.test.assertNotNull
 // TODO: Succession, diamond propagation
 class CellSwitchTests {
     /**
-     * Merely creating a `switch` cell object shouldn't immediately affect its dependencies.
+     * Merely creating a tested cell object shouldn't immediately affect its dependencies.
      */
     @Test
     fun testSwitch_creation() {
@@ -142,7 +142,7 @@ class CellSwitchTests {
 
     /**
      * When the tested cell vertex is deactivated, it should remove the observers from its (current) dependencies.
-     * Activation should happen when the last observer is removed.
+     * Deactivation should happen when the last observer is removed.
      */
     @Test
     fun testSwitch_deactivation() {
@@ -187,8 +187,7 @@ class CellSwitchTests {
 
             // Reset the probing counts to ignore any probing performed during activation
             outerCell.getAndResetProbingCount()
-            innerCell1.getAndResetProbingCount()
-            innerCell2.getAndResetProbingCount()
+            innerCell.getAndResetProbingCount()
 
             // Remove the first observer
             cellVerifier1.deactivate()
@@ -284,7 +283,6 @@ class CellSwitchTests {
             }
 
             fun testSampling() {
-                // Sample the inactive cell
                 switchCell.sampleExternally()
 
                 assertEquals(
@@ -312,66 +310,6 @@ class CellSwitchTests {
             testSampling()
 
             testSampling()
-        }
-
-        testCase(shouldActivate = false)
-
-        testCase(shouldActivate = true)
-    }
-
-    /**
-     * When the tested cell is sampled consecutively, the dependencies should be probed _exactly_ once. They shouldn't
-     * be probed more to avoid unnecessary computational overhead. They shouldn't be probed less (which would suggest
-     * a caching attempt of some sort) to avoid unnecessary memory overhead.
-     *
-     * Activation shouldn't affect this behavior in a significant manner.
-     */
-    @Test
-    fun testSwitch_sample_computation_consecutive() {
-        fun testCase(
-            shouldActivate: Boolean,
-        ) {
-            val innerCell = FakeSourceCell(
-                initialValue = 10,
-            )
-
-            val outerCell = FakeSourceCell(
-                initialValue = innerCell,
-            )
-
-            val switchCell = Cell.switch(outerCell)
-
-            if (shouldActivate) {
-                switchCell.verifyActivated()
-            }
-
-            // Sample the inactive cell once
-            switchCell.sampleExternally()
-
-            // Reset the probing counts to ignore any probing performed during the first sampling
-            outerCell.getAndResetProbingCount()
-            innerCell.getAndResetProbingCount()
-
-            // Sample the inactive cell again
-
-            switchCell.sampleExternally()
-
-            assertEquals(
-                expected = when {
-                    // If the cell is active, it maintains a fresh inner cell reference, so it doesn't need to probe
-                    // the outer cell. Otherwise, activation shouldn't involve any caching.
-                    shouldActivate -> 0
-
-                    else -> 1
-                },
-                actual = outerCell.getAndResetProbingCount(),
-            )
-
-            // Verify that the inner cell was probed exactly once
-            assertEquals(
-                expected = 1,
-                actual = innerCell.getAndResetProbingCount(),
-            )
         }
 
         testCase(shouldActivate = false)
@@ -438,10 +376,10 @@ class CellSwitchTests {
 
             if (shouldActivate) {
                 switchCell.verifyActivated()
+            } else {
+                // Sample the initial value. This gives the tested cell a potential to incorrectly store/cache something.
+                switchCell.sampleExternally()
             }
-
-            // Sample the initial value. This gives the tested cell a potential to incorrectly store/cache something.
-            switchCell.sampleExternally()
 
             innerCell.setExternally(11)
 
@@ -522,17 +460,41 @@ class CellSwitchTests {
             actual = switchCell.verifyActivated(),
         )
 
-        // Update the inner cell
-        innerCell.setExternally(
-            newValue = 11,
-        )
+        // Reset the probing count to ignore any probing performed during the activation
+        outerCell.getAndResetProbingCount()
 
-        // Verify that the new value was propagated to the observers
+        fun testPropagation(
+            newValue: Int,
+        ) {
+            // Update the inner cell
+            innerCell.setExternally(
+                newValue = newValue,
+            )
 
-        assertEquals(
-            expected = listOf(11),
-            actual = cellVerifier.removeReceivedNewValues(),
-        )
+            // Verify that the dependencies weren't probed
+
+            assertEquals(
+                expected = 0,
+                actual = outerCell.getAndResetProbingCount(),
+            )
+
+            assertEquals(
+                expected = 0,
+                actual = innerCell.getAndResetProbingCount(),
+            )
+
+            // Verify that the new value was propagated to the observers
+            assertEquals(
+                expected = listOf(newValue),
+                actual = cellVerifier.removeReceivedNewValues(),
+            )
+        }
+
+        testPropagation(newValue = 11)
+
+        testPropagation(newValue = 12)
+
+        testPropagation(newValue = 13)
     }
 
     /**
@@ -549,6 +511,10 @@ class CellSwitchTests {
             initialValue = 20,
         )
 
+        val innerCell3 = FakeSourceCell(
+            initialValue = 30,
+        )
+
         val outerCell = FakeSourceCell(
             initialValue = innerCell1,
         )
@@ -559,16 +525,54 @@ class CellSwitchTests {
             actual = switchCell.verifyActivated(),
         )
 
-        // Update the inner cell
-        outerCell.setExternally(
-            newValue = innerCell2,
+        // Reset the probing count to ignore any probing performed during the activation
+        outerCell.getAndResetProbingCount()
+
+        fun testPropagation(
+            oldInnerCell: FakeSourceCell<Int>,
+            newInnerCell: FakeSourceCell<Int>,
+            expectedNewValue: Int,
+        ) {
+            // Update the inner cell
+            outerCell.setExternally(
+                newValue = newInnerCell,
+            )
+
+            // Verify that the outer cell wasn't probed
+            assertEquals(
+                expected = 0,
+                actual = outerCell.getAndResetProbingCount(),
+            )
+
+            // Verify that the old inner cell wasn't probed
+            assertEquals(
+                expected = 0,
+                actual = oldInnerCell.getAndResetProbingCount(),
+            )
+
+            // Verify that the new inner cell was probed once to learn its current value
+            assertEquals(
+                expected = 1,
+                actual = newInnerCell.getAndResetProbingCount(),
+            )
+
+            // Verify that the current value of the new inner cell was propagated to the observers
+            assertEquals(
+                expected = listOf(expectedNewValue),
+                actual = cellVerifier.removeReceivedNewValues(),
+            )
+        }
+
+        testPropagation(
+            oldInnerCell = innerCell1,
+            newInnerCell = innerCell2,
+            expectedNewValue = 20,
         )
 
-        // Verify that the current value of the new inner cell was propagated to the observers
-
-        assertEquals(
-            expected = listOf(20),
-            actual = cellVerifier.removeReceivedNewValues(),
+        testPropagation(
+            oldInnerCell = innerCell2,
+            newInnerCell = innerCell3,
+            expectedNewValue = 30,
         )
     }
 
@@ -600,19 +604,50 @@ class CellSwitchTests {
             newValue = innerCell2,
         )
 
+        // Reset the probing counts to ignore any probing performed during the activation / outer cell update
+        outerCell.getAndResetProbingCount()
+        innerCell2.getAndResetProbingCount()
+
         // Ignore the propagation of the new inner cell's current value
         cellVerifier.removeReceivedNewValues()
 
-        // Update the new inner cell
-        innerCell2.setExternally(
-            newValue = 21,
-        )
+        fun testPropagation(
+            newValue: Int,
+        ) {
+            // Update the new inner cell
+            innerCell2.setExternally(
+                newValue = newValue,
+            )
 
-        // Verify that the new value of the new inner cell was propagated to the observers
-        assertEquals(
-            expected = listOf(21),
-            actual = cellVerifier.removeReceivedNewValues(),
-        )
+            // Verify that the dependency cells weren't probed
+
+            assertEquals(
+                expected = 0,
+                actual = outerCell.getAndResetProbingCount(),
+            )
+
+            assertEquals(
+                expected = 0,
+                actual = innerCell1.getAndResetProbingCount(),
+            )
+
+            assertEquals(
+                expected = 0,
+                actual = innerCell2.getAndResetProbingCount(),
+            )
+
+            // Verify that the new value of the new inner cell was propagated to the observers
+            assertEquals(
+                expected = listOf(newValue),
+                actual = cellVerifier.removeReceivedNewValues(),
+            )
+        }
+
+        testPropagation(newValue = 21)
+
+        testPropagation(newValue = 22)
+
+        testPropagation(newValue = 23)
     }
 
     /**
@@ -644,12 +679,33 @@ class CellSwitchTests {
             newValue = innerCell2,
         )
 
+        // Reset the probing counts to ignore any probing performed during the activation / outer cell update
+        outerCell.getAndResetProbingCount()
+        innerCell2.getAndResetProbingCount()
+
         // Ignore the propagation of the new inner cell's current value
         cellVerifier.removeReceivedNewValues()
 
         // Update the old inner cell
         innerCell1.setExternally(
             newValue = 11,
+        )
+
+        // Verify that the dependency cells weren't probed
+
+        assertEquals(
+            expected = 0,
+            actual = outerCell.getAndResetProbingCount(),
+        )
+
+        assertEquals(
+            expected = 0,
+            actual = innerCell1.getAndResetProbingCount(),
+        )
+
+        assertEquals(
+            expected = 0,
+            actual = innerCell2.getAndResetProbingCount(),
         )
 
         // Verify that no value was propagated to the observers
