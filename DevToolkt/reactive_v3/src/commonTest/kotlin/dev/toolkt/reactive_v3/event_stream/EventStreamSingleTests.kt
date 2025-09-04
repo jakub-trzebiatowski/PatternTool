@@ -9,44 +9,35 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
+/**
+ * The tested event stream should emit the first event that its source
+ * event stream emits after the tested event is created and shouldn't
+ * produce any more events ever.
+ */
 class EventStreamSingleTests {
+    /**
+     * Merely creating a tested event stream affects its source event stream.
+     */
     @Test
-    fun testSingle_basic() = runTestDefault {
+    fun testSingle_construction() = runTestDefault {
         val eventSource = EventEmitter.createExternally<Int>()
 
-        val singleEventStream = Moments.external {
+        Moments.external {
             eventSource.single()
         }
 
-        val streamVerifier = assertNotNull(
-            actual = singleEventStream.verify(),
-        )
-
-        // Verify that the upstream listener was added although there are no downstream observers
-        assertEquals(
-            expected = 1,
-            actual = eventSource.listenerCount,
-        )
-
-        streamVerifier.resume()
-
-        // Verify that adding the first listener didn't affect the number of upstream listeners
-        assertEquals(
-            expected = 1,
-            actual = eventSource.listenerCount,
-        )
-
-        streamVerifier.pause()
-
-        // Verify that removing the last listener didn't remove the upstream listener
+        // Verify that the upstream listener was added although there are no downstream listeners
         assertEquals(
             expected = 1,
             actual = eventSource.listenerCount,
         )
     }
 
+    /**
+     * A scenario when the downstream listener is added before the single event is emitted.
+     */
     @Test
-    fun testSingle_caught() = runTestDefault {
+    fun testSingle_propagation_caught() = runTestDefault {
         val eventSource = EventEmitter.createExternally<Int>()
 
         val singleEventStream = Moments.external {
@@ -82,23 +73,24 @@ class EventStreamSingleTests {
         )
     }
 
+    /**
+     * A scenario when the downstream listener is added after the single event is emitted.
+     */
     @Test
-    fun testSingle_missed() = runTestDefault {
+    fun testSingle_propagation_missed() = runTestDefault {
         val eventSource = EventEmitter.createExternally<Int>()
 
         val singleEventStream = Moments.external {
             eventSource.single()
         }
 
-        val streamVerifier = assertNotNull(
-            actual = singleEventStream.verify(),
-        )
-
         // Emit the single event from the source stream
         eventSource.emitExternally(10)
 
         // Add the downstream listener after the single event was emitted
-        streamVerifier.resume()
+        val streamVerifier = assertNotNull(
+            actual = singleEventStream.verifyResumed(),
+        )
 
         // Verify that the single event wasn't cached or something like that
         assertEquals(

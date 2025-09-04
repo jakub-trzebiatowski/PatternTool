@@ -1,6 +1,5 @@
 package dev.toolkt.reactive_v3.event_stream
 
-import dev.toolkt.reactive_v3.ExternalOperation
 import dev.toolkt.reactive_v3.MomentContext
 import dev.toolkt.reactive_v3.PureOperation
 import dev.toolkt.reactive_v3.cell.Cell
@@ -52,6 +51,8 @@ context(momentContext: MomentContext) fun <EventT> EventStream<EventT>.take(
     count < 0 -> throw IllegalArgumentException("Count must be non-negative")
 
     count == 0 -> NeverEventStream
+
+    count == 1 -> single()
 
     else -> vertex.take(
         propagationContext = momentContext.propagationContext,
