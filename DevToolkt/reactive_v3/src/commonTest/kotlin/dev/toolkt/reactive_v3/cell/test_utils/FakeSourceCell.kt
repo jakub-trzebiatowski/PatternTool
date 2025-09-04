@@ -35,15 +35,27 @@ internal class FakeSourceCell<ValueT>(
         override fun deactivate() {
         }
 
-        fun setExternally(newValue: ValueT) {
+        fun setExternally(
+            propagationContext: Transaction.PropagationContext,
+            newValue: ValueT,
+        ) {
+            propagateNewValue(
+                newValue = newValue,
+            )
+
+            propagationContext.enqueueMutation {
+                mutableValue = newValue
+            }
+        }
+
+        fun setExternally(
+            newValue: ValueT,
+        ) {
             Transaction.propagate { propagationContext ->
-                propagateNewValue(
+                setExternally(
+                    propagationContext = propagationContext,
                     newValue = newValue,
                 )
-
-                propagationContext.enqueueMutation {
-                    mutableValue = newValue
-                }
             }
         }
     }
@@ -54,6 +66,20 @@ internal class FakeSourceCell<ValueT>(
 
     override val vertex: CellVertex<ValueT>
         get() = fakeVertex
+
+
+    /**
+     * Use with care!
+     */
+    fun setExternally(
+        newValue: ValueT,
+        propagationContext: Transaction.PropagationContext,
+    ) {
+        fakeVertex.setExternally(
+            propagationContext = propagationContext,
+            newValue = newValue,
+        )
+    }
 
     fun setExternally(
         newValue: ValueT,

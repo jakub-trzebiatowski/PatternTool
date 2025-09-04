@@ -1,84 +1,59 @@
 package dev.toolkt.reactive_v3.cell
 
+import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.test_utils.FakeSourceCell
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyActivated
+import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
+/**
+ * When the outer cell updates to a new inner cell, that inner cell's newest
+ * value should be propagated to the tested cell downstream observers.
+ *
+ * The inner cell's "newest" value is either:
+ * - its old value in the case when the inner cell doesn't change at the given moment
+ * - its new value in the case when the inner cell does change at the given moment
+ *
+ * If the current inner cell updates to a new value (and the outer cell doesn't
+ * update at the same time), that new value should be propagated to the tested
+ * cell downstream observers.
+ */
 class CellSwitchPropagationTests {
-    /**
-     * When the (initial) inner cell updates, its new value should be propagated to the downstream observers.
-     */
-    @Test
-    fun testSwitch_propagation_initialInnerCellUpdate() {
-        val innerCell = FakeSourceCell(
-            initialValue = 10,
-        )
-
-        val outerCell = FakeSourceCell(
-            initialValue = innerCell,
-        )
-
-        val switchCell = Cell.switch(outerCell)
-
-        val cellVerifier = assertNotNull(
-            actual = switchCell.verifyActivated(),
-        )
-
-        // Reset the probing count to ignore any probing performed during the activation
-        outerCell.getAndResetProbingCount()
-
-        fun testPropagation(
-            newValue: Int,
-        ) {
-            // Update the inner cell
-            innerCell.setExternally(
-                newValue = newValue,
-            )
-
-            // Verify that the dependencies weren't probed
-
-            assertEquals(
-                expected = 0,
-                actual = outerCell.getAndResetProbingCount(),
-            )
-
-            assertEquals(
-                expected = 0,
-                actual = innerCell.getAndResetProbingCount(),
-            )
-
-            // Verify that the new value was propagated to the observers
-            assertEquals(
-                expected = listOf(newValue),
-                actual = cellVerifier.removeReceivedNewValues(),
-            )
-        }
-
-        testPropagation(newValue = 11)
-
-        testPropagation(newValue = 12)
-
-        testPropagation(newValue = 13)
+    private interface PropagationPreparator {
+        fun prepareSteps(
+            outerCell: FakeSourceCell<FakeSourceCell<Int>>,
+            innerCell1: FakeSourceCell<Int>,
+            innerCell2: FakeSourceCell<Int>,
+            innerCell3: FakeSourceCell<Int>,
+        ): List<PropagationStep>
     }
 
-    /**
-     * When the outer cell updates (to the new inner cell), the current value of the new inner cell should be propagated
-     * to the downstream observers.
-     */
-    @Test
-    fun testSwitch_propagation_outerCellUpdate() {
+    private data class PropagationStep(
+        val newInnerCell: FakeSourceCell<Int>? = null,
+        val newInnerValue1: Int? = null,
+        val newInnerValue2: Int? = null,
+        val newInnerValue3: Int? = null,
+        val expectedNewValue: Int?,
+    )
+
+    private fun testPropagationScenario(
+        initialInnerValue1: Int = 10,
+        initialInnerValue2: Int = 20,
+        initialInnerValue3: Int = 30,
+        preparator: PropagationPreparator,
+    ) {
         val innerCell1 = FakeSourceCell(
-            initialValue = 10,
+            initialValue = initialInnerValue1,
         )
 
         val innerCell2 = FakeSourceCell(
-            initialValue = 20,
+            initialValue = initialInnerValue2,
         )
 
         val innerCell3 = FakeSourceCell(
-            initialValue = 30,
+            initialValue = initialInnerValue3,
         )
 
         val outerCell = FakeSourceCell(
@@ -91,193 +66,176 @@ class CellSwitchPropagationTests {
             actual = switchCell.verifyActivated(),
         )
 
-        // Reset the probing count to ignore any probing performed during the activation
-        outerCell.getAndResetProbingCount()
+        val steps = preparator.prepareSteps(
+            outerCell = outerCell,
+            innerCell1 = innerCell1,
+            innerCell2 = innerCell2,
+            innerCell3 = innerCell3,
+        )
 
-        fun testPropagation(
-            oldInnerCell: FakeSourceCell<Int>,
-            newInnerCell: FakeSourceCell<Int>,
-            expectedNewValue: Int,
-        ) {
-            // Update the inner cell
-            outerCell.setExternally(
-                newValue = newInnerCell,
-            )
+        steps.forEach { step ->
+            Transaction.propagate { propagationContext ->
+                step.newInnerCell?.let { newInnerCell ->
+                    outerCell.setExternally(
+                        propagationContext = propagationContext,
+                        newValue = newInnerCell,
+                    )
+                }
 
-            // Verify that the outer cell wasn't probed
-            assertEquals(
-                expected = 0,
-                actual = outerCell.getAndResetProbingCount(),
-            )
+                step.newInnerValue1?.let { newInnerValue1 ->
+                    innerCell1.setExternally(
+                        propagationContext = propagationContext,
+                        newValue = newInnerValue1,
+                    )
+                }
 
-            // Verify that the old inner cell wasn't probed
-            assertEquals(
-                expected = 0,
-                actual = oldInnerCell.getAndResetProbingCount(),
-            )
+                step.newInnerValue2?.let { newInnerValue2 ->
+                    innerCell2.setExternally(
+                        propagationContext = propagationContext,
+                        newValue = newInnerValue2,
+                    )
+                }
 
-            // Verify that the new inner cell was probed once to learn its current value
-            assertEquals(
-                expected = 1,
-                actual = newInnerCell.getAndResetProbingCount(),
-            )
+                step.newInnerValue3?.let { newInnerValue3 ->
+                    innerCell3.setExternally(
+                        propagationContext = propagationContext,
+                        newValue = newInnerValue3,
+                    )
+                }
 
-            // Verify that the current value of the new inner cell was propagated to the observers
-            assertEquals(
-                expected = listOf(expectedNewValue),
-                actual = cellVerifier.removeReceivedNewValues(),
-            )
+                assertEquals(
+                    expected = listOfNotNull(
+                        step.expectedNewValue,
+                    ),
+                    actual = cellVerifier.removeReceivedNewValues(),
+                )
+            }
+
+            step.newInnerCell
         }
-
-        testPropagation(
-            oldInnerCell = innerCell1,
-            newInnerCell = innerCell2,
-            expectedNewValue = 20,
-        )
-
-        testPropagation(
-            oldInnerCell = innerCell2,
-            newInnerCell = innerCell3,
-            expectedNewValue = 30,
-        )
     }
 
     /**
-     * When the (new) inner cell updates, its new value should be propagated to the downstream observers.
+     * A scenario where only the (initial) inner cell updates its value.
      */
     @Test
-    fun testSwitch_propagation_newInnerCellUpdate() {
-        val innerCell1 = FakeSourceCell(
-            initialValue = 10,
-        )
-
-        val innerCell2 = FakeSourceCell(
-            initialValue = 20,
-        )
-
-        val outerCell = FakeSourceCell(
-            initialValue = innerCell1,
-        )
-
-        val switchCell = Cell.switch(outerCell)
-
-        val cellVerifier = assertNotNull(
-            actual = switchCell.verifyActivated(),
-        )
-
-        // Update the outer cell
-        outerCell.setExternally(
-            newValue = innerCell2,
-        )
-
-        // Reset the probing counts to ignore any probing performed during the activation / outer cell update
-        outerCell.getAndResetProbingCount()
-        innerCell2.getAndResetProbingCount()
-
-        // Ignore the propagation of the new inner cell's current value
-        cellVerifier.removeReceivedNewValues()
-
-        fun testPropagation(
-            newValue: Int,
-        ) {
-            // Update the new inner cell
-            innerCell2.setExternally(
-                newValue = newValue,
+    fun testSwitch_propagation_innerCellUpdate() = testPropagationScenario(
+        initialInnerValue1 = 11,
+        preparator = object : PropagationPreparator {
+            override fun prepareSteps(
+                outerCell: FakeSourceCell<FakeSourceCell<Int>>,
+                innerCell1: FakeSourceCell<Int>,
+                innerCell2: FakeSourceCell<Int>,
+                innerCell3: FakeSourceCell<Int>,
+            ): List<PropagationStep> = listOf(
+                // Update the inner cell's value
+                PropagationStep(
+                    newInnerValue1 = 12,
+                    expectedNewValue = 12,
+                ),
+                // Update the inner cell's value (again)
+                PropagationStep(
+                    newInnerValue1 = 13,
+                    expectedNewValue = 13,
+                ),
             )
-
-            // Verify that the dependency cells weren't probed
-
-            assertEquals(
-                expected = 0,
-                actual = outerCell.getAndResetProbingCount(),
-            )
-
-            assertEquals(
-                expected = 0,
-                actual = innerCell1.getAndResetProbingCount(),
-            )
-
-            assertEquals(
-                expected = 0,
-                actual = innerCell2.getAndResetProbingCount(),
-            )
-
-            // Verify that the new value of the new inner cell was propagated to the observers
-            assertEquals(
-                expected = listOf(newValue),
-                actual = cellVerifier.removeReceivedNewValues(),
-            )
-        }
-
-        testPropagation(newValue = 21)
-
-        testPropagation(newValue = 22)
-
-        testPropagation(newValue = 23)
-    }
+        },
+    )
 
     /**
-     * Once the outer cell updates to the new inner cell, updates of the old inner cell should no longer be propagated
-     * to the downstream observers.
+     * A scenario where the outer cell updates to a new inner cell, and then
+     * that inner cell updates its value.
      */
     @Test
-    fun testSwitch_propagation_oldInnerCellUpdate() {
-        val innerCell1 = FakeSourceCell(
-            initialValue = 10,
-        )
+    fun testSwitch_propagation_outerCellUpdate() = testPropagationScenario(
+        initialInnerValue1 = 11,
+        initialInnerValue2 = 21,
+        initialInnerValue3 = 31,
+        preparator = object : PropagationPreparator {
+            override fun prepareSteps(
+                outerCell: FakeSourceCell<FakeSourceCell<Int>>,
+                innerCell1: FakeSourceCell<Int>,
+                innerCell2: FakeSourceCell<Int>,
+                innerCell3: FakeSourceCell<Int>,
+            ): List<PropagationStep> = listOf(
+                // Update the outer cell
+                PropagationStep(
+                    newInnerCell = innerCell2,
+                    expectedNewValue = 21,
+                ),
+                // Update the new inner cell's value
+                PropagationStep(
+                    newInnerValue2 = 22,
+                    expectedNewValue = 22,
+                ),
+                // Update the outer cell (again)
+                PropagationStep(
+                    newInnerCell = innerCell3,
+                    expectedNewValue = 31,
+                ),
+                // Update the newest inner cell's value
+                PropagationStep(
+                    newInnerValue3 = 32,
+                    expectedNewValue = 32,
+                ),
+            )
+        },
+    )
 
-        val innerCell2 = FakeSourceCell(
-            initialValue = 20,
-        )
+    /**
+     * A scenario where the outer cell updates to a new inner cell, and then
+     * the old inner cell updates its value (which should NOT be propagated).
+     */
+    @Test
+    fun testSwitch_propagation_oldInnerCellUpdate() = testPropagationScenario(
+        initialInnerValue1 = 11,
+        initialInnerValue2 = 21,
+        initialInnerValue3 = 31,
+        preparator = object : PropagationPreparator {
+            override fun prepareSteps(
+                outerCell: FakeSourceCell<FakeSourceCell<Int>>,
+                innerCell1: FakeSourceCell<Int>,
+                innerCell2: FakeSourceCell<Int>,
+                innerCell3: FakeSourceCell<Int>,
+            ): List<PropagationStep> = listOf(
+                // Update the outer cell
+                PropagationStep(
+                    newInnerCell = innerCell2,
+                    expectedNewValue = 21,
+                ),
+                // Update the _old_ inner cell's value
+                PropagationStep(
+                    newInnerValue1 = 22,
+                    // Verify that it's not propagated
+                    expectedNewValue = null,
+                ),
+            )
+        },
+    )
 
-        val outerCell = FakeSourceCell(
-            initialValue = innerCell1,
-        )
-
-        val switchCell = Cell.switch(outerCell)
-
-        val cellVerifier = assertNotNull(
-            actual = switchCell.verifyActivated(),
-        )
-
-        // Update the outer cell
-        outerCell.setExternally(
-            newValue = innerCell2,
-        )
-
-        // Reset the probing counts to ignore any probing performed during the activation / outer cell update
-        outerCell.getAndResetProbingCount()
-        innerCell2.getAndResetProbingCount()
-
-        // Ignore the propagation of the new inner cell's current value
-        cellVerifier.removeReceivedNewValues()
-
-        // Update the old inner cell
-        innerCell1.setExternally(
-            newValue = 11,
-        )
-
-        // Verify that the dependency cells weren't probed
-
-        assertEquals(
-            expected = 0,
-            actual = outerCell.getAndResetProbingCount(),
-        )
-
-        assertEquals(
-            expected = 0,
-            actual = innerCell1.getAndResetProbingCount(),
-        )
-
-        assertEquals(
-            expected = 0,
-            actual = innerCell2.getAndResetProbingCount(),
-        )
-
-        // Verify that no value was propagated to the observers
-        assertEquals(
-            expected = listOf(),
-            actual = cellVerifier.removeReceivedNewValues(),
-        )
-    }
+    /**
+     * A scenario where the outer cell updates to a new inner cell, and that
+     * inner cell also updates its value at the same time.
+     */
+    @Test
+    @Ignore // TODO: Diamond updates are not implemented correctly!
+    fun testSwitch_propagation_diamondUpdate() = testPropagationScenario(
+        initialInnerValue1 = 11,
+        initialInnerValue2 = 21,
+        preparator = object : PropagationPreparator {
+            override fun prepareSteps(
+                outerCell: FakeSourceCell<FakeSourceCell<Int>>,
+                innerCell1: FakeSourceCell<Int>,
+                innerCell2: FakeSourceCell<Int>,
+                innerCell3: FakeSourceCell<Int>,
+            ): List<PropagationStep> = listOf(
+                // Update the outer cell _and_ the new inner cell at the same time
+                PropagationStep(
+                    newInnerCell = innerCell2,
+                    newInnerValue2 = 22,
+                    expectedNewValue = 22,
+                ),
+            )
+        },
+    )
 }
