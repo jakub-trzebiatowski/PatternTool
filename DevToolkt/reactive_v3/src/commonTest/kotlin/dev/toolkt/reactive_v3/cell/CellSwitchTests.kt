@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-// TODO: Succession, diamond propagation
+// TODO: Succession
 class CellSwitchTests {
     /**
      * Merely creating a tested cell object shouldn't immediately affect its dependencies.

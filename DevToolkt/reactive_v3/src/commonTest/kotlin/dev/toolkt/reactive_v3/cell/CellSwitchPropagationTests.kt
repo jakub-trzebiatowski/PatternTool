@@ -1,6 +1,5 @@
 package dev.toolkt.reactive_v3.cell
 
-import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.test_utils.FakeSourceCell
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyActivated
 import kotlin.test.Ignore
@@ -9,8 +8,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * When the outer cell updates to a new inner cell, that inner cell's newest
- * value should be propagated to the tested cell downstream observers.
+ * When the outer cell updates to a new inner cell at some moment, that inner
+ * cell's newest value should be propagated to the tested cell downstream observers.
  *
  * The inner cell's "newest" value is either:
  * - its old value in the case when the inner cell doesn't change at the given moment
@@ -36,7 +35,39 @@ class CellSwitchPropagationTests {
         val newInnerValue2: Int? = null,
         val newInnerValue3: Int? = null,
         val expectedNewValue: Int?,
-    )
+    ) {
+        fun buildUpdates(
+            outerCell: FakeSourceCell<FakeSourceCell<Int>>,
+            innerCell1: FakeSourceCell<Int>,
+            innerCell2: FakeSourceCell<Int>,
+            innerCell3: FakeSourceCell<Int>,
+        ): List<FakeSourceCell.FakeExternalUpdate<*>> = listOfNotNull(
+            this.newInnerCell?.let { newInnerCell ->
+                FakeSourceCell.FakeExternalUpdate(
+                    sourceCell = outerCell,
+                    newValue = newInnerCell,
+                )
+            },
+            this.newInnerValue1?.let { newInnerValue1 ->
+                FakeSourceCell.FakeExternalUpdate(
+                    sourceCell = innerCell1,
+                    newValue = newInnerValue1,
+                )
+            },
+            this.newInnerValue2?.let { newInnerValue2 ->
+                FakeSourceCell.FakeExternalUpdate(
+                    sourceCell = innerCell2,
+                    newValue = newInnerValue2,
+                )
+            },
+            this.newInnerValue3?.let { newInnerValue3 ->
+                FakeSourceCell.FakeExternalUpdate(
+                    sourceCell = innerCell3,
+                    newValue = newInnerValue3,
+                )
+            },
+        )
+    }
 
     private fun testPropagationScenario(
         initialInnerValue1: Int = 10,
@@ -74,44 +105,21 @@ class CellSwitchPropagationTests {
         )
 
         steps.forEach { step ->
-            Transaction.propagate { propagationContext ->
-                step.newInnerCell?.let { newInnerCell ->
-                    outerCell.setExternally(
-                        propagationContext = propagationContext,
-                        newValue = newInnerCell,
-                    )
-                }
+            FakeSourceCell.setMultipleExternally(
+                updates = step.buildUpdates(
+                    outerCell = outerCell,
+                    innerCell1 = innerCell1,
+                    innerCell2 = innerCell2,
+                    innerCell3 = innerCell3,
+                ),
+            )
 
-                step.newInnerValue1?.let { newInnerValue1 ->
-                    innerCell1.setExternally(
-                        propagationContext = propagationContext,
-                        newValue = newInnerValue1,
-                    )
-                }
-
-                step.newInnerValue2?.let { newInnerValue2 ->
-                    innerCell2.setExternally(
-                        propagationContext = propagationContext,
-                        newValue = newInnerValue2,
-                    )
-                }
-
-                step.newInnerValue3?.let { newInnerValue3 ->
-                    innerCell3.setExternally(
-                        propagationContext = propagationContext,
-                        newValue = newInnerValue3,
-                    )
-                }
-
-                assertEquals(
-                    expected = listOfNotNull(
-                        step.expectedNewValue,
-                    ),
-                    actual = cellVerifier.removeReceivedNewValues(),
-                )
-            }
-
-            step.newInnerCell
+            assertEquals(
+                expected = listOfNotNull(
+                    step.expectedNewValue,
+                ),
+                actual = cellVerifier.removeReceivedNewValues(),
+            )
         }
     }
 

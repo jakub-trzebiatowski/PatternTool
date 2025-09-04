@@ -8,6 +8,34 @@ import dev.toolkt.reactive_v3.cell.vertices.DynamicCellVertex
 internal class FakeSourceCell<ValueT>(
     initialValue: ValueT,
 ) : LiveCell<ValueT>() {
+    class FakeExternalUpdate<ValueT>(
+        val sourceCell: FakeSourceCell<ValueT>,
+        val newValue: ValueT,
+    ) {
+        fun execute(
+            propagationContext: Transaction.PropagationContext,
+        ) {
+            sourceCell.fakeVertex.setExternally(
+                propagationContext = propagationContext,
+                newValue = newValue,
+            )
+        }
+    }
+
+    companion object {
+        fun setMultipleExternally(
+            updates: Iterable<FakeExternalUpdate<*>>,
+        ) {
+            Transaction.propagate { propagationContext ->
+                updates.forEach { update ->
+                    update.execute(
+                        propagationContext = propagationContext,
+                    )
+                }
+            }
+        }
+    }
+
     private inner class FakeSourceCellVertex(
         initialValue: ValueT,
     ) : DynamicCellVertex<ValueT>() {
@@ -66,20 +94,6 @@ internal class FakeSourceCell<ValueT>(
 
     override val vertex: CellVertex<ValueT>
         get() = fakeVertex
-
-
-    /**
-     * Use with care!
-     */
-    fun setExternally(
-        newValue: ValueT,
-        propagationContext: Transaction.PropagationContext,
-    ) {
-        fakeVertex.setExternally(
-            propagationContext = propagationContext,
-            newValue = newValue,
-        )
-    }
 
     fun setExternally(
         newValue: ValueT,
