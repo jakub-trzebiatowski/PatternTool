@@ -13,7 +13,19 @@ internal class FakeSourceCell<ValueT>(
     ) : DynamicCellVertex<ValueT>() {
         private var mutableValue: ValueT = initialValue
 
-        override fun probeValue(): ValueT = mutableValue
+        private var mutableProbingCount = 0
+
+        val probingCount: Int
+            get() = mutableProbingCount
+
+        fun resetProbingCount() {
+            mutableProbingCount = 0
+        }
+
+        override fun probeValue(): ValueT {
+            ++mutableProbingCount
+            return mutableValue
+        }
 
         override fun refresh(): CellVertex<ValueT> = this
 
@@ -49,6 +61,10 @@ internal class FakeSourceCell<ValueT>(
         fakeVertex.setExternally(
             newValue = newValue,
         )
+    }
+
+    fun getAndResetProbingCount(): Int = fakeVertex.probingCount.also {
+        fakeVertex.resetProbingCount()
     }
 
     val observerCount: Int
