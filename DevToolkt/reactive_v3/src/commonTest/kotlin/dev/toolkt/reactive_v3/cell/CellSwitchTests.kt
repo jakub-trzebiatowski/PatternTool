@@ -663,4 +663,59 @@ class CellSwitchTests {
 
         testCase(shouldActivate = true)
     }
+
+    /**
+     * When the tested cell is sampled at the same moment when the outer and/or inner cell updates, the sampled value
+     * should be based on the old outer/inner cells.
+     */
+    @Test
+    fun testSwitch_atomicity() {
+        val innerCell1 = FakeSourceCell(
+            initialValue = 10,
+        )
+
+        val innerCell2 = FakeSourceCell(
+            initialValue = 20,
+        )
+
+        val outerCell = FakeSourceCell(
+            initialValue = innerCell1,
+        )
+
+        val switchCell = Cell.switch(outerCell)
+
+        switchCell.verifyActivated()
+
+        val sampledValue1 = innerCell1.setExternally(
+            newValue = 11,
+        ) {
+            switchCell.sample()
+        }
+
+        assertEquals(
+            expected = 10,
+            actual = sampledValue1,
+        )
+
+        assertEquals(
+            expected = 11,
+            actual = switchCell.sampleExternally(),
+        )
+
+        val sampledValue2 = outerCell.setExternally(
+            newValue = innerCell2,
+        ) {
+            switchCell.sample()
+        }
+
+        assertEquals(
+            expected = 11,
+            actual = sampledValue2,
+        )
+
+        assertEquals(
+            expected = 20,
+            actual = switchCell.sampleExternally(),
+        )
+    }
 }

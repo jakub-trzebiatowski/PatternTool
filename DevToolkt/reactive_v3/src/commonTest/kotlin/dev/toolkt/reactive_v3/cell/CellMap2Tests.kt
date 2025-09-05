@@ -1,7 +1,6 @@
 package dev.toolkt.reactive_v3.cell
 
-import dev.toolkt.reactive_v3.TransformationVerifier2
-import dev.toolkt.reactive_v3.cell.test_utils.FakeSourceCell
+import dev.toolkt.reactive_v3.test_utils.TransformationVerifier2
 import dev.toolkt.reactive_v3.event_stream.test_utils.MutableCell
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyActivated
 import kotlin.test.Test
@@ -308,5 +307,61 @@ class CellMap2Tests {
         testCase(shouldActivate = false)
 
         testCase(shouldActivate = true)
+    }
+
+    /**
+     * When the tested cell is sampled at the same moment when the source cell(s) updates, the sampled value should be a
+     * transformation of the old source values.
+     */
+    @Test
+    fun testMap2_atomicity() {
+        val sourceCell1 = MutableCell.createExternally(
+            initialValue = 10,
+        )
+
+        val sourceCell2 = MutableCell.createExternally(
+            initialValue = 'A',
+        )
+
+        val map2Cell = Cell.map2(
+            cell1 = sourceCell1,
+            cell2 = sourceCell2,
+        ) { a, b ->
+            "$a:$b"
+        }
+
+        map2Cell.verifyActivated()
+
+        val sampledValue1 = sourceCell1.setExternally(
+            newValue = 11,
+        ) {
+            map2Cell.sample()
+        }
+
+        assertEquals(
+            expected = "10:A",
+            actual = sampledValue1,
+        )
+
+        assertEquals(
+            expected = "11:A",
+            actual = map2Cell.sampleExternally(),
+        )
+
+        val sampledValue2 = sourceCell2.setExternally(
+            newValue = 'B',
+        ) {
+            map2Cell.sample()
+        }
+
+        assertEquals(
+            expected = "11:A",
+            actual = sampledValue2,
+        )
+
+        assertEquals(
+            expected = "11:B",
+            actual = map2Cell.sampleExternally(),
+        )
     }
 }

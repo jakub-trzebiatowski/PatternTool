@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v3.cell.test_utils
 
+import dev.toolkt.reactive_v3.MomentContext
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.LiveCell
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
@@ -15,7 +16,7 @@ internal class FakeSourceCell<ValueT>(
         fun execute(
             propagationContext: Transaction.PropagationContext,
         ) {
-            sourceCell.fakeVertex.setExternally(
+            sourceCell.fakeVertex.process(
                 propagationContext = propagationContext,
                 newValue = newValue,
             )
@@ -63,7 +64,7 @@ internal class FakeSourceCell<ValueT>(
         override fun deactivate() {
         }
 
-        fun setExternally(
+        fun process(
             propagationContext: Transaction.PropagationContext,
             newValue: ValueT,
         ) {
@@ -75,17 +76,6 @@ internal class FakeSourceCell<ValueT>(
                 mutableValue = newValue
             }
         }
-
-        fun setExternally(
-            newValue: ValueT,
-        ) {
-            Transaction.propagate { propagationContext ->
-                setExternally(
-                    propagationContext = propagationContext,
-                    newValue = newValue,
-                )
-            }
-        }
     }
 
     private val fakeVertex = FakeSourceCellVertex(
@@ -95,12 +85,37 @@ internal class FakeSourceCell<ValueT>(
     override val vertex: CellVertex<ValueT>
         get() = fakeVertex
 
+    /**
+     * Set the cell's value inside a transaction.
+     */
     fun setExternally(
         newValue: ValueT,
     ) {
-        fakeVertex.setExternally(
+        Transaction.propagate { propagationContext ->
+            fakeVertex.process(
+                propagationContext = propagationContext,
+                newValue = newValue,
+            )
+        }
+    }
+
+    /**
+     * Set the cell's value inside a transaction, and run the given block at the end of that transaction.
+     */
+    fun <ResultT> setExternally(
+        newValue: ValueT,
+        block: context(MomentContext) () -> ResultT,
+    ): ResultT = Transaction.propagate { propagationContext ->
+        fakeVertex.process(
+            propagationContext = propagationContext,
             newValue = newValue,
         )
+
+        with(
+            MomentContext(propagationContext = propagationContext),
+        ) {
+            block()
+        }
     }
 
     fun getAndResetProbingCount(): Int = fakeVertex.probingCount.also {

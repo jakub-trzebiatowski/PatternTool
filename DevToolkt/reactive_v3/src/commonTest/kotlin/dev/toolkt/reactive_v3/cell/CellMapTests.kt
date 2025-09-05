@@ -1,6 +1,6 @@
 package dev.toolkt.reactive_v3.cell
 
-import dev.toolkt.reactive_v3.TransformationVerifier
+import dev.toolkt.reactive_v3.test_utils.TransformationVerifier
 import dev.toolkt.reactive_v3.cell.test_utils.FakeSourceCell
 import dev.toolkt.reactive_v3.event_stream.test_utils.MutableCell
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyActivated
@@ -245,6 +245,37 @@ class CellMapTests {
         testCase(shouldActivate = false)
 
         testCase(shouldActivate = true)
+    }
+
+    /**
+     * When the tested cell is sampled at the same moment when the source cell updates, the sampled value should be a
+     * transformation of the old source value.
+     */
+    @Test
+    fun testMap_atomicity() {
+        val sourceCell = FakeSourceCell(
+            initialValue = 10,
+        )
+
+        val mapCell = sourceCell.map { it.toString() }
+
+        mapCell.verifyActivated()
+
+        val sampledValue = sourceCell.setExternally(
+            newValue = 20,
+        ) {
+            mapCell.sample()
+        }
+
+        assertEquals(
+            expected = "10",
+            actual = sampledValue,
+        )
+
+        assertEquals(
+            expected = "20",
+            actual = mapCell.sampleExternally(),
+        )
     }
 
     /**

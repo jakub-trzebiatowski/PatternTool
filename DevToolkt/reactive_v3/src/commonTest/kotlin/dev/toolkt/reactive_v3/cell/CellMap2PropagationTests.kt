@@ -1,6 +1,6 @@
 package dev.toolkt.reactive_v3.cell
 
-import dev.toolkt.reactive_v3.TransformationVerifier2
+import dev.toolkt.reactive_v3.test_utils.TransformationVerifier2
 import dev.toolkt.reactive_v3.cell.test_utils.FakeSourceCell
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyActivated
 import kotlin.test.Ignore

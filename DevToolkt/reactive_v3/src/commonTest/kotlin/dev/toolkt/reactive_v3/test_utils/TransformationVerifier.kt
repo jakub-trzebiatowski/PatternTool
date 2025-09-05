@@ -1,17 +1,16 @@
-package dev.toolkt.reactive_v3
+package dev.toolkt.reactive_v3.test_utils
 
-class TransformationVerifier2<SourceT1, SourceT2, TransformedT>(
-    private val transformDirectly: (SourceT1, SourceT2) -> TransformedT,
+class TransformationVerifier<SourceT, TransformedT>(
+    private val transformDirectly: (SourceT) -> TransformedT,
 ) {
     private var transformationCount = 0
 
     fun transform(
-        source1: SourceT1,
-        source2: SourceT2,
+        source: SourceT,
     ): TransformedT {
         ++transformationCount
 
-        return transformDirectly(source1, source2)
+        return transformDirectly(source)
     }
 
     /**

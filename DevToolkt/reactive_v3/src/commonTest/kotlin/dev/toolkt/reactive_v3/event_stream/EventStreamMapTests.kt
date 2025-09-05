@@ -1,6 +1,6 @@
 package dev.toolkt.reactive_v3.event_stream
 
-import dev.toolkt.reactive_v3.TransformationVerifier
+import dev.toolkt.reactive_v3.test_utils.TransformationVerifier
 import dev.toolkt.reactive_v3.event_stream.test_utils.FakeSourceEventStream
 import dev.toolkt.reactive_v3.event_stream.test_utils.verify
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyResumed
