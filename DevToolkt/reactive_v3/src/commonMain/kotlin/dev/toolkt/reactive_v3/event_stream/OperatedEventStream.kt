@@ -1,10 +1,10 @@
 package dev.toolkt.reactive_v3.event_stream
 
-import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertexBase
+import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 
 internal class OperatedEventStream<EventT>(
-    initialVertex: AudibleEventStreamVertexBase<EventT>,
+    initialVertex: AudibleEventStreamVertex<EventT>,
 ) : LiveEventStream<EventT>() {
     private var currentVertex: EventStreamVertex<EventT> = initialVertex
 

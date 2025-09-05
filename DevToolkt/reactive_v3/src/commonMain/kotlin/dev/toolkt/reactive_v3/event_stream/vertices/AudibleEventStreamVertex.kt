@@ -9,7 +9,7 @@ import dev.toolkt.reactive_v3.event_stream.EventStream
 import dev.toolkt.reactive_v3.event_stream.OperatedEventStream
 
 // TODO: Rename
-internal abstract class AudibleEventStreamVertexBase<EventT> : EventStreamVertex<EventT>() {
+internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<EventT>() {
     interface Listener<in EventT> {
         // propagation phase
         fun handleEvent(

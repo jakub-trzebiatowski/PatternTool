@@ -29,7 +29,7 @@ internal fun <EventT, SubEventT : EventT> EventStreamVertex<EventT>.hold(
     propagationContext: Transaction.PropagationContext,
     initialValue: SubEventT,
 ): CellVertex<EventT> = when (this) {
-    is AudibleEventStreamVertexBase<EventT> -> this.holdEffectively(
+    is AudibleEventStreamVertex<EventT> -> this.holdEffectively(
         propagationContext = propagationContext,
         initialValue = initialValue,
     )

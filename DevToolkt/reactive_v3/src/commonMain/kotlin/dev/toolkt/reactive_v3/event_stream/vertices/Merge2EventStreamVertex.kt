@@ -3,8 +3,8 @@ package dev.toolkt.reactive_v3.event_stream.vertices
 import dev.toolkt.reactive_v3.Transaction
 
 internal class Merge2EventStreamVertex<EventT> private constructor(
-    initialSourceEventStream1: AudibleEventStreamVertexBase<EventT>,
-    initialSourceEventStream2: AudibleEventStreamVertexBase<EventT>,
+    initialSourceEventStream1: AudibleEventStreamVertex<EventT>,
+    initialSourceEventStream2: AudibleEventStreamVertex<EventT>,
 ) : StatelessEventStreamVertex<EventT>() {
     private var sourceEventStream1: EventStreamVertex<EventT> = initialSourceEventStream1
     private var sourceEventStream2: EventStreamVertex<EventT> = initialSourceEventStream2
@@ -16,7 +16,7 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
         ): EventStreamVertex<EventT> {
             val freshSourceEventStream1 =
                 when (val freshSourceEventStream = uncheckedSourceEventStream1.ensureFresh()) {
-                    is AudibleEventStreamVertexBase<EventT> -> freshSourceEventStream
+                    is AudibleEventStreamVertex<EventT> -> freshSourceEventStream
 
                     SilentEventStreamVertex -> return uncheckedSourceEventStream2.ensureFresh()
                 }
@@ -28,12 +28,12 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
         }
 
         fun <EventT> fresh(
-            freshSourceEventStream1: AudibleEventStreamVertexBase<EventT>,
+            freshSourceEventStream1: AudibleEventStreamVertex<EventT>,
             uncheckedSourceEventStream2: EventStreamVertex<EventT>,
-        ): AudibleEventStreamVertexBase<EventT> {
+        ): AudibleEventStreamVertex<EventT> {
             val freshSourceEventStream2 =
                 when (val freshSourceEventStream = uncheckedSourceEventStream2.ensureFresh()) {
-                    is AudibleEventStreamVertexBase<EventT> -> freshSourceEventStream
+                    is AudibleEventStreamVertex<EventT> -> freshSourceEventStream
 
                     SilentEventStreamVertex -> return freshSourceEventStream1
                 }
@@ -45,8 +45,8 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
         }
 
         fun <EventT> fresh(
-            freshSourceEventStream1: AudibleEventStreamVertexBase<EventT>,
-            freshSourceEventStream2: AudibleEventStreamVertexBase<EventT>,
+            freshSourceEventStream1: AudibleEventStreamVertex<EventT>,
+            freshSourceEventStream2: AudibleEventStreamVertex<EventT>,
         ): Merge2EventStreamVertex<EventT> = Merge2EventStreamVertex(
             initialSourceEventStream1 = freshSourceEventStream1,
             initialSourceEventStream2 = freshSourceEventStream2,
@@ -104,7 +104,7 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
 
     override fun refresh(): EventStreamVertex<EventT> {
         val freshSourceEventStream1 = when (val freshSourceEventStream = sourceEventStream1.ensureFresh()) {
-            is AudibleEventStreamVertexBase<EventT> -> freshSourceEventStream
+            is AudibleEventStreamVertex<EventT> -> freshSourceEventStream
 
             SilentEventStreamVertex -> {
                 dispose()
@@ -114,7 +114,7 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
         }
 
         val freshSourceEventStream2 = when (val freshSourceEventStream = sourceEventStream2.ensureFresh()) {
-            is AudibleEventStreamVertexBase<EventT> -> freshSourceEventStream
+            is AudibleEventStreamVertex<EventT> -> freshSourceEventStream
 
             SilentEventStreamVertex -> {
                 dispose()
@@ -131,7 +131,7 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
 
     override fun resume() {
         when (val sourceEventStream = this.sourceEventStream1) {
-            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.addListener(
+            is AudibleEventStreamVertex<EventT> -> sourceEventStream.addListener(
                 listener = this.sourceListener1,
             )
 
@@ -139,7 +139,7 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
         }
 
         when (val sourceEventStream = this.sourceEventStream2) {
-            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.addListener(
+            is AudibleEventStreamVertex<EventT> -> sourceEventStream.addListener(
                 listener = this.sourceListener2,
             )
 
@@ -149,7 +149,7 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
 
     override fun pause() {
         when (val sourceEventStream = this.sourceEventStream1) {
-            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.removeListener(
+            is AudibleEventStreamVertex<EventT> -> sourceEventStream.removeListener(
                 listener = this.sourceListener1,
             )
 
@@ -157,7 +157,7 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
         }
 
         when (val sourceEventStream = this.sourceEventStream2) {
-            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.removeListener(
+            is AudibleEventStreamVertex<EventT> -> sourceEventStream.removeListener(
                 listener = this.sourceListener2,
             )
 

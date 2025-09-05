@@ -1,6 +1,6 @@
 package dev.toolkt.reactive_v3.event_stream.vertices
 
-internal abstract class StatelessEventStreamVertex<EventT> : AudibleEventStreamVertexBase<EventT>() {
+internal abstract class StatelessEventStreamVertex<EventT> : AudibleEventStreamVertex<EventT>() {
     enum class Mode {
         Paused, Resumed,
     }

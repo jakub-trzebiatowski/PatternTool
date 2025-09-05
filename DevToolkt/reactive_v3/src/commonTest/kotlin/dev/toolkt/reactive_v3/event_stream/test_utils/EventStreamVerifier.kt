@@ -2,13 +2,13 @@ package dev.toolkt.reactive_v3.event_stream.test_utils
 
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.event_stream.EventStream
-import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertexBase
+import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.StatelessEventStreamVertex
-import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertexBase.Listener
+import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex.Listener
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 
 class EventStreamVerifier<EventT> internal constructor(
-    initialSourceEventStream: AudibleEventStreamVertexBase<EventT>,
+    initialSourceEventStream: AudibleEventStreamVertex<EventT>,
 ) {
     private var sourceEventStream: EventStreamVertex<EventT> = initialSourceEventStream
 
