@@ -32,11 +32,9 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
             propagationContext: Transaction.PropagationContext,
             event: EventT,
         ) {
-            val target = targetWeakRef.get() ?: return
-
-            handleEvent(
+            handleEventWeak(
                 propagationContext = propagationContext,
-                target = target,
+                target = targetWeakRef.get(),
                 event = event,
             )
         }
@@ -44,21 +42,58 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
         final override fun handleRedirection(
             targetEventStream: EventStreamVertex<EventT>,
         ) {
-            val target = targetWeakRef.get() ?: return
-
-            handleRedirection(
-                target = target,
+            handleRedirectionWeak(
+                target = targetWeakRef.get(),
                 targetEventStream = targetEventStream,
             )
         }
 
-        abstract fun handleEvent(
+        abstract fun handleEventWeak(
+            propagationContext: Transaction.PropagationContext,
+            target: TargetT?,
+            event: EventT,
+        )
+
+        abstract fun handleRedirectionWeak(
+            target: TargetT?,
+            targetEventStream: EventStreamVertex<EventT>,
+        )
+    }
+
+    abstract class ReachingWeakListener<TargetT : Any, in EventT>(
+        target: TargetT,
+    ) : WeakListener<TargetT, EventT>(
+        target = target,
+    ) {
+        override fun handleEventWeak(
+            propagationContext: Transaction.PropagationContext,
+            target: TargetT?,
+            event: EventT,
+        ) {
+            handleEventWeakReaching(
+                propagationContext = propagationContext,
+                target = target ?: return,
+                event = event,
+            )
+        }
+
+        override fun handleRedirectionWeak(
+            target: TargetT?,
+            targetEventStream: EventStreamVertex<EventT>,
+        ) {
+            handleRedirectionWeakReaching(
+                target = target ?: return,
+                targetEventStream = targetEventStream,
+            )
+        }
+
+        abstract fun handleEventWeakReaching(
             propagationContext: Transaction.PropagationContext,
             target: TargetT,
             event: EventT,
         )
 
-        abstract fun handleRedirection(
+        abstract fun handleRedirectionWeakReaching(
             target: TargetT,
             targetEventStream: EventStreamVertex<EventT>,
         )
@@ -73,9 +108,10 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
 
     final override fun single(
         propagationContext: Transaction.PropagationContext,
-    ): EventStreamVertex<EventT> {
-        TODO("Not yet implemented")
-    }
+    ): EventStreamVertex<EventT> = SingleEventStreamVertex.fresh(
+        propagationContext = propagationContext,
+        uncheckedSourceEventStream = this,
+    )
 
     final override fun take(
         propagationContext: Transaction.PropagationContext,
@@ -94,7 +130,7 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
     ): CellVertex<EventT> = StatefulCellVertex.construct(
         propagationContext = propagationContext,
         initialValue = initialValue,
-        takenValues = this,
+        initialTakenValues = this,
     )
 
     fun addListener(

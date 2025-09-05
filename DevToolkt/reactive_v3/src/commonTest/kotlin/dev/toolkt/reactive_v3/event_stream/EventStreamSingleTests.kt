@@ -16,6 +16,7 @@ import kotlin.test.assertNotNull
  *
  * TODO:
  * - Source event stream termination test
+ * - Source (divert) event stream succession, verify that no reference is kept to the initial vertex
  */
 class EventStreamSingleTests {
     /**

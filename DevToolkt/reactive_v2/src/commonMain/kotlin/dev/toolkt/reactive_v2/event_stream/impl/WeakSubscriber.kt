@@ -8,7 +8,8 @@ internal abstract class WeakSubscriber<TargetT : Any, in EventT>(
 ) : Subscriber<EventT>() {
     private val targetWeakRef = PlatformWeakReference(target)
 
-    final override fun handleEvent(
+
+     override fun handleEvent(
         propagationContext: Transaction.PropagationContext,
         eventOccurrence: EventStreamImpl.EventOccurrence<EventT>?,
         isTerminating: Boolean

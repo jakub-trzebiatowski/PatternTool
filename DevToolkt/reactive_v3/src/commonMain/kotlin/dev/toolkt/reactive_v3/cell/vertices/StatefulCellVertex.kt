@@ -2,86 +2,105 @@ package dev.toolkt.reactive_v3.cell.vertices
 
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
-import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex.WeakListener
+import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex.ReachingWeakListener
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.SilentEventStreamVertex
 import dev.toolkt.reactive_v3.globalFinalizationRegistry
 
 internal class StatefulCellVertex<ValueT> private constructor(
     initialValue: ValueT,
-    initialTakenValues: AudibleEventStreamVertex<ValueT>,
+    private val takenValuesBox: TakenValuesBox<ValueT>,
 ) : DynamicCellVertex<ValueT>() {
-    private var takenValues: EventStreamVertex<ValueT> = initialTakenValues
+    private class TakenValuesBox<ValueT>(
+        var takenValues: EventStreamVertex<ValueT>,
+    )
 
     companion object {
         fun <ValueT> construct(
             propagationContext: Transaction.PropagationContext,
             initialValue: ValueT,
-            takenValues: AudibleEventStreamVertex<ValueT>,
-        ): StatefulCellVertex<ValueT> = StatefulCellVertex(
-            initialValue = initialValue,
-            initialTakenValues = takenValues,
-        ).apply {
-            val weakListener = object : WeakListener<StatefulCellVertex<ValueT>, ValueT>(
-                target = this,
-            ) {
-                override fun handleEvent(
-                    propagationContext: Transaction.PropagationContext,
-                    target: StatefulCellVertex<ValueT>,
-                    event: ValueT,
-                ) {
-                    val self = target
-                    val newValue = event
+            initialTakenValues: AudibleEventStreamVertex<ValueT>,
+        ): StatefulCellVertex<ValueT> {
+            val takenValuesBox = TakenValuesBox(
+                takenValues = initialTakenValues,
+            )
 
-                    self.propagateNewValue(
-                        newValue = newValue,
-                    )
-
-                    propagationContext.enqueueMutation {
-                        mutableCurrentValue = newValue
-                    }
-                }
-
-                override fun handleRedirection(
-                    target: StatefulCellVertex<ValueT>,
-                    targetEventStream: EventStreamVertex<ValueT>,
-                ) {
-                    val self = target
-
-                    self.takenValues = targetEventStream
-
-                    if (targetEventStream is SilentEventStreamVertex) {
-                        self.freeze(
-                            // FIXME: Atomicity? What if the source event stream updates and terminates at the same time?
-                            ConstCellVertex(
-                                constValue = mutableCurrentValue,
-                            )
-                        )
-                    }
-                }
-            }
-
-            propagationContext.enqueueRewiring { rewiringContext ->
-                takenValues.addListener(
-                    listener = weakListener,
-                )
-
-                // TODO: Unregister when terminated?
-                globalFinalizationRegistry.register(
+            return StatefulCellVertex(
+                initialValue = initialValue,
+                takenValuesBox = takenValuesBox,
+            ).apply {
+                val weakListener = object : ReachingWeakListener<StatefulCellVertex<ValueT>, ValueT>(
                     target = this,
                 ) {
-                    // Do we need a full-blown transaction? Can rewiring cause observable mutations / follow-ups?
-                    Transaction.propagate { propagationContext ->
-                        propagationContext.enqueueRewiring { rewiringContext ->
-                            takenValues.removeListener(
-                                listener = weakListener,
+                    override fun handleEventWeakReaching(
+                        propagationContext: Transaction.PropagationContext,
+                        target: StatefulCellVertex<ValueT>,
+                        event: ValueT,
+                    ) {
+                        val self = target
+                        val newValue = event
+
+                        self.propagateNewValue(
+                            newValue = newValue,
+                        )
+
+                        propagationContext.enqueueMutation {
+                            mutableCurrentValue = newValue
+                        }
+                    }
+
+                    override fun handleRedirectionWeakReaching(
+                        target: StatefulCellVertex<ValueT>,
+                        targetEventStream: EventStreamVertex<ValueT>,
+                    ) {
+                        val self = target
+
+                        takenValuesBox.takenValues = targetEventStream
+
+                        if (targetEventStream is SilentEventStreamVertex) {
+                            self.freeze(
+                                // FIXME: Atomicity? What if the source event stream updates and terminates at the same time?
+                                ConstCellVertex(
+                                    constValue = mutableCurrentValue,
+                                )
                             )
+                        }
+                    }
+                }
+
+                propagationContext.enqueueRewiring { rewiringContext ->
+                    initialTakenValues.addListener(
+                        listener = weakListener,
+                    )
+
+                    // TODO: Unregister when terminated?
+                    val cleanable = globalFinalizationRegistry.register(
+                        target = this,
+                    ) {
+                        // Do we need a full-blown transaction? Can rewiring cause observable mutations / follow-ups?
+                        Transaction.propagate { propagationContext ->
+                            propagationContext.enqueueRewiring { rewiringContext ->
+                                when (val takenValues = takenValuesBox.takenValues) {
+                                    is AudibleEventStreamVertex -> {
+                                        takenValues.removeListener(
+                                            listener = weakListener,
+                                        )
+                                    }
+
+                                    SilentEventStreamVertex -> {
+                                        throw IllegalStateException("The taken values event stream is already silent")
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
+
+    private val takenValues: EventStreamVertex<ValueT>
+        get() = takenValuesBox.takenValues
 
     private var mutableCurrentValue: ValueT = initialValue
 

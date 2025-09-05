@@ -6,6 +6,7 @@ import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.StatelessEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex.Listener
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
+import dev.toolkt.reactive_v3.event_stream.vertices.SilentEventStreamVertex
 
 class EventStreamVerifier<EventT> internal constructor(
     initialSourceEventStream: AudibleEventStreamVertex<EventT>,
@@ -38,24 +39,39 @@ class EventStreamVerifier<EventT> internal constructor(
     }
 
     fun resume() {
-        (sourceEventStream as? StatelessEventStreamVertex<EventT>)?.addListener(
-            listener = listener,
-        )
+        when (val sourceEventStream = this.sourceEventStream) {
+            is AudibleEventStreamVertex -> {
+                sourceEventStream.addListener(
+                    listener = listener,
+                )
+            }
+
+            SilentEventStreamVertex -> {}
+        }
     }
 
     fun pause() {
-        (sourceEventStream as? StatelessEventStreamVertex<EventT>)?.removeListener(
-            listener = listener,
-        )
+        when (val sourceEventStream = this.sourceEventStream) {
+            is AudibleEventStreamVertex -> {
+                sourceEventStream.removeListener(
+                    listener = listener,
+                )
+            }
+
+            SilentEventStreamVertex -> {}
+        }
     }
 }
 
-fun <EventT> EventStream<EventT>.verify(): EventStreamVerifier<EventT>? =
-    (this.vertex as? StatelessEventStreamVertex<EventT>)?.let {
+fun <EventT> EventStream<EventT>.verify(): EventStreamVerifier<EventT>? = when (val vertex = this.vertex) {
+    is AudibleEventStreamVertex -> {
         EventStreamVerifier(
-            initialSourceEventStream = it,
+            initialSourceEventStream = vertex,
         )
     }
+
+    SilentEventStreamVertex -> null
+}
 
 fun <EventT> EventStream<EventT>.verifyResumed(): EventStreamVerifier<EventT>? = verify()?.apply {
     resume()

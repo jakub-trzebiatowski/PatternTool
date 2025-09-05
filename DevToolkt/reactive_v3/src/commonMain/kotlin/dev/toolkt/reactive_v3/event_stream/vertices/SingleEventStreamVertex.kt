@@ -1,76 +1,131 @@
 package dev.toolkt.reactive_v3.event_stream.vertices
 
 import dev.toolkt.reactive_v3.Transaction
+import dev.toolkt.reactive_v3.globalFinalizationRegistry
 
 internal class SingleEventStreamVertex<EventT> private constructor(
-    initialSourceEventStream: AudibleEventStreamVertex<EventT>,
-) : StatelessEventStreamVertex<EventT>() {
-    private var sourceEventStream: EventStreamVertex<EventT> = initialSourceEventStream
+    initialSourceEventStreamBox: SourceEventStreamBox<EventT>,
+) : AudibleEventStreamVertex<EventT>() {
+    private class SourceEventStreamBox<ValueT>(
+        var sourceEventStream: EventStreamVertex<ValueT>,
+    )
+
+    private var sourceEventStreamBox: SourceEventStreamBox<EventT>? = initialSourceEventStreamBox
+
+    private val sourceEventStream: EventStreamVertex<EventT>?
+        get() = sourceEventStreamBox?.sourceEventStream
 
     companion object {
         fun <EventT> fresh(
+            propagationContext: Transaction.PropagationContext,
             uncheckedSourceEventStream: EventStreamVertex<EventT>,
         ): EventStreamVertex<EventT> {
+            // FIXME: `as? StatelessEventStreamVertex` should be changed to `as? AudibleEventStreamVertex`
+            // (here an in other places)
             val freshSourceEventStream = uncheckedSourceEventStream.ensureFresh() as? StatelessEventStreamVertex<EventT>
                 ?: return SilentEventStreamVertex
 
-            return fresh(
-                freshSourceEventStream = freshSourceEventStream,
-            )
-        }
-
-        fun <EventT> fresh(
-            freshSourceEventStream: StatelessEventStreamVertex<EventT>,
-        ): StatelessEventStreamVertex<EventT> = SingleEventStreamVertex(
-            initialSourceEventStream = freshSourceEventStream,
-        )
-    }
-
-    private val sourceListener = object : Listener<EventT> {
-        override fun handleEvent(
-            propagationContext: Transaction.PropagationContext,
-            event: EventT,
-        ) {
-            propagateEvent(
+            return construct(
                 propagationContext = propagationContext,
-                event = event,
+                initialSourceEventStream = freshSourceEventStream,
             )
-
-            // TODO: Set some flag
         }
 
-        override fun handleRedirection(
-            targetEventStream: EventStreamVertex<EventT>,
-        ) {
-            sourceEventStream = targetEventStream
+        fun <EventT> construct(
+            propagationContext: Transaction.PropagationContext,
+            initialSourceEventStream: StatelessEventStreamVertex<EventT>,
+        ): SingleEventStreamVertex<EventT> {
+            val sourceEventStreamBox: SourceEventStreamBox<EventT> = SourceEventStreamBox(
+                sourceEventStream = initialSourceEventStream,
+            )
 
-            if (targetEventStream is SilentEventStreamVertex) {
-                terminate()
+            return SingleEventStreamVertex(
+                initialSourceEventStreamBox = sourceEventStreamBox,
+            ).apply {
+                val sourceWeakListener = object : WeakListener<SingleEventStreamVertex<EventT>, EventT>(
+                    target = this,
+                ) {
+                    override fun handleEventWeak(
+                        propagationContext: Transaction.PropagationContext,
+                        target: SingleEventStreamVertex<EventT>?,
+                        event: EventT,
+                    ) {
+                        val self = target
+
+                        self?.propagateEvent(
+                            propagationContext = propagationContext,
+                            event = event,
+                        )
+
+                        propagationContext.enqueueRewiring {
+                            when (val sourceEventStream = sourceEventStreamBox.sourceEventStream) {
+                                is AudibleEventStreamVertex -> {
+                                    sourceEventStream.removeListener(
+                                        listener = this,
+                                    )
+                                }
+
+                                SilentEventStreamVertex -> {
+                                    throw IllegalStateException("The source event stream is already silent")
+                                }
+                            }
+                        }
+                    }
+
+                    override fun handleRedirectionWeak(
+                        target: SingleEventStreamVertex<EventT>?,
+                        targetEventStream: EventStreamVertex<EventT>,
+                    ) {
+                        val self = target
+
+                        sourceEventStreamBox.sourceEventStream = targetEventStream
+
+                        if (targetEventStream is SilentEventStreamVertex) {
+                            self?.terminate()
+                        }
+                    }
+                }
+
+                propagationContext.enqueueRewiring { rewiringContext ->
+                    initialSourceEventStream.addListener(
+                        listener = sourceWeakListener,
+                    )
+
+                    // TODO: Unregister when terminated?
+                    val cleanable = globalFinalizationRegistry.register(
+                        target = this,
+                    ) {
+                        // Do we need a full-blown transaction? Can rewiring cause observable mutations / follow-ups?
+                        Transaction.propagate { propagationContext ->
+                            propagationContext.enqueueRewiring { rewiringContext ->
+                                when (val sourceEventStream = sourceEventStreamBox.sourceEventStream) {
+                                    is AudibleEventStreamVertex -> {
+                                        sourceEventStream.removeListener(
+                                            listener = sourceWeakListener,
+                                        )
+                                    }
+
+                                    SilentEventStreamVertex -> {
+                                        throw IllegalStateException("The source event stream is already silent")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 
-    override fun refresh(): EventStreamVertex<EventT> {
-        val freshSourceEventStream =
-            sourceEventStream.ensureFresh() as? StatelessEventStreamVertex<EventT> ?: return SilentEventStreamVertex
-
-        sourceEventStream = freshSourceEventStream
-
-        return this
+    override fun onFirstListenerAdded() {
     }
 
-    override fun resume() {
-        val dynamicEventStream = sourceEventStream as? StatelessEventStreamVertex<EventT>
-            ?: throw IllegalStateException("Cannot resume a mapped event stream with a silent source")
-
-        dynamicEventStream.addListener(
-            listener = sourceListener,
-        )
+    override fun onLastListenerRemoved() {
     }
 
-    override fun pause() {
-        (sourceEventStream as? StatelessEventStreamVertex<EventT>)?.removeListener(
-            listener = sourceListener,
-        )
+    override fun ensureFresh(): EventStreamVertex<EventT> = when (sourceEventStream) {
+        null, SilentEventStreamVertex -> SilentEventStreamVertex
+
+        is AudibleEventStreamVertex -> this
     }
 }
