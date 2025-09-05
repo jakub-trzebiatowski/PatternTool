@@ -1,7 +1,6 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
 import dev.toolkt.reactive_v3.Transaction
-import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertexBase
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertexBase.WeakListener
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex

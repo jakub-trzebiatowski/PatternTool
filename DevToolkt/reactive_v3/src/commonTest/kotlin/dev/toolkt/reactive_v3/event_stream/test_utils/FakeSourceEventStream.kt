@@ -3,12 +3,12 @@ package dev.toolkt.reactive_v3.event_stream.test_utils
 import dev.toolkt.reactive_v3.MomentContext
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.event_stream.LiveEventStream
-import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
+import dev.toolkt.reactive_v3.event_stream.vertices.StatelessEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 
 // TODO: Rename some variables using this class
 internal class FakeSourceEventStream<EventT> : LiveEventStream<EventT>() {
-    private inner class FakeSourceEventStreamVertex : AudibleEventStreamVertex<EventT>() {
+    private inner class FakeSourceEventStreamVertex : StatelessEventStreamVertex<EventT>() {
         override fun refresh(): EventStreamVertex<EventT> = this
 
         override fun resume() {

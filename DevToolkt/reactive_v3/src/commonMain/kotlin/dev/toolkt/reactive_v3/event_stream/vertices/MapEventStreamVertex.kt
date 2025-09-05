@@ -5,7 +5,7 @@ import dev.toolkt.reactive_v3.Transaction
 internal class MapEventStreamVertex<EventT, TransformedEventT> private constructor(
     initialSourceEventStream: AudibleEventStreamVertexBase<EventT>,
     private val transform: (EventT) -> TransformedEventT,
-) : AudibleEventStreamVertex<TransformedEventT>() {
+) : StatelessEventStreamVertex<TransformedEventT>() {
     private var sourceEventStream: EventStreamVertex<EventT> = initialSourceEventStream
 
     companion object {
@@ -13,7 +13,7 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
             uncheckedSourceEventStream: EventStreamVertex<EventT>,
             transform: (EventT) -> TransformedEventT,
         ): EventStreamVertex<TransformedEventT> {
-            val freshSourceEventStream = uncheckedSourceEventStream.ensureFresh() as? AudibleEventStreamVertex<EventT>
+            val freshSourceEventStream = uncheckedSourceEventStream.ensureFresh() as? StatelessEventStreamVertex<EventT>
                 ?: return SilentEventStreamVertex
 
             return fresh(
@@ -25,7 +25,7 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
         fun <EventT, TransformedEventT> fresh(
             freshSourceEventStream: AudibleEventStreamVertexBase<EventT>,
             transform: (EventT) -> TransformedEventT,
-        ): AudibleEventStreamVertex<TransformedEventT> = MapEventStreamVertex(
+        ): StatelessEventStreamVertex<TransformedEventT> = MapEventStreamVertex(
             initialSourceEventStream = freshSourceEventStream,
             transform = transform,
         )
@@ -55,7 +55,7 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
 
     override fun refresh(): EventStreamVertex<TransformedEventT> {
         val freshSourceEventStream =
-            sourceEventStream.ensureFresh() as? AudibleEventStreamVertex<EventT> ?: return SilentEventStreamVertex
+            sourceEventStream.ensureFresh() as? StatelessEventStreamVertex<EventT> ?: return SilentEventStreamVertex
 
         sourceEventStream = freshSourceEventStream
 
@@ -63,7 +63,7 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
     }
 
     override fun resume() {
-        val dynamicEventStream = sourceEventStream as? AudibleEventStreamVertex<EventT>
+        val dynamicEventStream = sourceEventStream as? StatelessEventStreamVertex<EventT>
             ?: throw IllegalStateException("Cannot resume a mapped event stream with a silent source")
 
         dynamicEventStream.addListener(
@@ -72,7 +72,7 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
     }
 
     override fun pause() {
-        (sourceEventStream as? AudibleEventStreamVertex<EventT>)?.removeListener(
+        (sourceEventStream as? StatelessEventStreamVertex<EventT>)?.removeListener(
             listener = sourceListener,
         )
     }

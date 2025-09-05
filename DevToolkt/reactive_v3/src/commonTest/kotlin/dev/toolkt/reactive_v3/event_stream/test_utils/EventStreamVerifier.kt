@@ -2,13 +2,12 @@ package dev.toolkt.reactive_v3.event_stream.test_utils
 
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.event_stream.EventStream
-import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
-import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertexBase
+import dev.toolkt.reactive_v3.event_stream.vertices.StatelessEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertexBase.Listener
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 
 class EventStreamVerifier<EventT> internal constructor(
-    initialSourceEventStream: AudibleEventStreamVertex<EventT>,
+    initialSourceEventStream: StatelessEventStreamVertex<EventT>,
 ) {
     private var sourceEventStream: EventStreamVertex<EventT> = initialSourceEventStream
 
@@ -38,20 +37,20 @@ class EventStreamVerifier<EventT> internal constructor(
     }
 
     fun resume() {
-        (sourceEventStream as? AudibleEventStreamVertex<EventT>)?.addListener(
+        (sourceEventStream as? StatelessEventStreamVertex<EventT>)?.addListener(
             listener = listener,
         )
     }
 
     fun pause() {
-        (sourceEventStream as? AudibleEventStreamVertex<EventT>)?.removeListener(
+        (sourceEventStream as? StatelessEventStreamVertex<EventT>)?.removeListener(
             listener = listener,
         )
     }
 }
 
 fun <EventT> EventStream<EventT>.verify(): EventStreamVerifier<EventT>? =
-    (this.vertex as? AudibleEventStreamVertex<EventT>)?.let {
+    (this.vertex as? StatelessEventStreamVertex<EventT>)?.let {
         EventStreamVerifier(
             initialSourceEventStream = it,
         )
