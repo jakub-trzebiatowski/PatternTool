@@ -1,6 +1,7 @@
 package dev.toolkt.reactive_v3
 
 import dev.toolkt.core.async_tests.GarbageCollectionPressureTestSuite
+import dev.toolkt.core.async_tests.runTestAsyncSuite
 import dev.toolkt.core.platform.test_utils.runTestDefault
 import dev.toolkt.reactive_v3.cell.CellSwitchTests
 import dev.toolkt.reactive_v3.event_stream.EventStreamHoldTests
@@ -19,9 +20,7 @@ class MemoryUtilizationTests {
     }
 
     @Test
-    fun testMemoryUtilization() = runTestDefault(
-        timeout = 15.seconds,
-    ) {
-        TestSuite.execute()
-    }
+    fun testMemoryUtilization() = runTestAsyncSuite(
+        suite = TestSuite,
+    )
 }

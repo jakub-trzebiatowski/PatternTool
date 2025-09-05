@@ -30,6 +30,10 @@ actual object PlatformSystem {
     actual fun log(value: Any?) {
         console.log(value)
     }
+
+    actual fun logError(value: Any?) {
+        console.error(value)
+    }
 }
 
 private class DummyGarbage(

@@ -1,6 +1,7 @@
 package dev.toolkt.reactive
 
 import dev.toolkt.core.async_tests.GarbageCollectionPressureTestSuite
+import dev.toolkt.core.async_tests.runTestAsyncSuite
 import dev.toolkt.core.platform.test_utils.runTestDefault
 import dev.toolkt.reactive.effect.EffectGarbageCollectionTestGroup
 import dev.toolkt.reactive.event_stream.EventStreamHoldGarbageCollectionTestGroup
@@ -23,9 +24,7 @@ data object ReactiveGarbageCollectionTestSuite : GarbageCollectionPressureTestSu
 
 class GarbageCollectionTests {
     @Test
-    fun testGarbageCollection() = runTestDefault(
-        timeout = 15.seconds,
-    ) {
-        ReactiveGarbageCollectionTestSuite.execute()
-    }
+    fun testGarbageCollection() = runTestAsyncSuite(
+        suite = ReactiveGarbageCollectionTestSuite,
+    )
 }

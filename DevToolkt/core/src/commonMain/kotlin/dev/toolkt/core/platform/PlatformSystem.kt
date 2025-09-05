@@ -17,4 +17,6 @@ expect object PlatformSystem {
      * Logs a value to the platform-specific console (or the standard output).
      */
     fun log(value: Any?)
+
+    fun logError(value: Any?)
 }

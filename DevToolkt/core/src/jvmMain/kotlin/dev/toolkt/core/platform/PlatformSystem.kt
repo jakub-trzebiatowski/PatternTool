@@ -14,6 +14,10 @@ actual object PlatformSystem {
     }
 
     actual fun log(value: Any?) {
-        println(value)
+        System.console().writer().print(value)
+    }
+
+    actual fun logError(value: Any?) {
+        System.err.print(value)
     }
 }
