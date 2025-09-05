@@ -1,9 +1,9 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
 class Map3DynamicCellVertex<ValueT1, ValueT2, ValueT3, TransformedValueT>(
-    private var sourceCell1: CellVertex<ValueT1>,
-    private var sourceCell2: CellVertex<ValueT2>,
-    private var sourceCell3: CellVertex<ValueT3>,
+    initialSourceCell1: CellVertex<ValueT1>,
+    initialSourceCell2: CellVertex<ValueT2>,
+    initialSourceCell3: CellVertex<ValueT3>,
     private val transform: (ValueT1, ValueT2, ValueT3) -> TransformedValueT,
 ) : StatelessCellVertex<TransformedValueT>() {
     companion object {
@@ -31,13 +31,29 @@ class Map3DynamicCellVertex<ValueT1, ValueT2, ValueT3, TransformedValueT>(
             }
 
             return Map3DynamicCellVertex(
-                sourceCell1 = freshSourceCell1,
-                sourceCell2 = freshSourceCell2,
-                sourceCell3 = freshSourceCell3,
+                initialSourceCell1 = freshSourceCell1,
+                initialSourceCell2 = freshSourceCell2,
+                initialSourceCell3 = freshSourceCell3,
                 transform = transform,
             )
         }
     }
+
+    init {
+        require(
+            initialSourceCell1 is DynamicCellVertex<ValueT1> ||
+                    initialSourceCell2 is DynamicCellVertex<ValueT2> ||
+                    initialSourceCell3 is DynamicCellVertex<ValueT3>
+        ) {
+            "At least one of the initial source cells must be dynamic."
+        }
+    }
+
+    private var sourceCell1: CellVertex<ValueT1> = initialSourceCell1
+
+    private var sourceCell2: CellVertex<ValueT2> = initialSourceCell2
+
+    private var sourceCell3: CellVertex<ValueT3> = initialSourceCell3
 
     override fun refresh(): CellVertex<TransformedValueT> {
         val freshSourceCell1 = sourceCell1.ensureFresh()

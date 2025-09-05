@@ -1,8 +1,8 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
 class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
-    private var sourceCell1: CellVertex<ValueT1>,
-    private var sourceCell2: CellVertex<ValueT2>,
+    initialSourceCell1: CellVertex<ValueT1>,
+    initialSourceCell2: CellVertex<ValueT2>,
     private val transform: (ValueT1, ValueT2) -> TransformedValueT,
 ) : StatelessCellVertex<TransformedValueT>() {
     companion object {
@@ -24,12 +24,22 @@ class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
             }
 
             return Map2DynamicCellVertex(
-                sourceCell1 = freshSourceCell1,
-                sourceCell2 = freshSourceCell2,
+                initialSourceCell1 = freshSourceCell1,
+                initialSourceCell2 = freshSourceCell2,
                 transform = transform,
             )
         }
     }
+
+    init {
+        require(initialSourceCell1 is DynamicCellVertex<ValueT1> || initialSourceCell2 is DynamicCellVertex<ValueT2>) {
+            "At least one of the initial source cells must be dynamic."
+        }
+    }
+
+    private var sourceCell1: CellVertex<ValueT1> = initialSourceCell1
+
+    private var sourceCell2: CellVertex<ValueT2> = initialSourceCell2
 
     private val observer1 = object : Observer<ValueT1> {
         override fun handleNewValue(
@@ -38,7 +48,7 @@ class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
             propagateNewValue(
                 newValue = transform(
                     newValue,
-                    sourceCell2.retrieveValue(),
+                    initialSourceCell2.retrieveValue(),
                 ),
             )
         }
@@ -58,7 +68,7 @@ class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
         ) {
             propagateNewValue(
                 newValue = transform(
-                    sourceCell1.retrieveValue(),
+                    initialSourceCell1.retrieveValue(),
                     newValue,
                 ),
             )
@@ -77,10 +87,7 @@ class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
         val sourceCell1 = this.sourceCell1
         val sourceCell2 = this.sourceCell2
 
-        if (
-            sourceCell1 is InertCellVertex<ValueT1> &&
-            sourceCell2 is InertCellVertex<ValueT2>
-        ) {
+        if (sourceCell1 is InertCellVertex<ValueT1> && sourceCell2 is InertCellVertex<ValueT2>) {
             freeze(
                 frozenCell = Map2InertCellVertex(
                     sourceCell1 = sourceCell1,
@@ -112,23 +119,63 @@ class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
     }
 
     override fun activate() {
-        (sourceCell1 as? StatelessCellVertex<ValueT1>)?.addObserver(
-            observer = observer1,
-        )
+        if (sourceCell1 is InertCellVertex<ValueT1> && sourceCell2 is InertCellVertex<ValueT2>) {
+            throw IllegalStateException("At least one of the source cells must be dynamic during activation.")
+        }
 
-        (sourceCell2 as? StatelessCellVertex<ValueT2>)?.addObserver(
-            observer = observer2,
-        )
+        when (val sourceCell = sourceCell1) {
+            is DynamicCellVertex<ValueT1> -> {
+                sourceCell.addObserver(
+                    observer = observer1,
+                )
+            }
+
+            is InertCellVertex<ValueT1> -> {
+                // The first source cell already froze
+            }
+        }
+
+        when (val sourceCell = sourceCell2) {
+            is DynamicCellVertex<ValueT2> -> {
+                sourceCell.addObserver(
+                    observer = observer2,
+                )
+            }
+
+            is InertCellVertex<ValueT2> -> {
+                // The second source cell already froze
+            }
+        }
     }
 
     override fun deactivate() {
-        (sourceCell1 as? StatelessCellVertex<ValueT1>)?.removeObserver(
-            observer = observer1,
-        )
+        if (sourceCell1 is InertCellVertex<ValueT1> && sourceCell2 is InertCellVertex<ValueT2>) {
+            throw IllegalStateException("At least one of the source cells must be dynamic during deactivation.")
+        }
 
-        (sourceCell2 as? StatelessCellVertex<ValueT2>)?.removeObserver(
-            observer = observer2,
-        )
+        when (val sourceCell = sourceCell1) {
+            is DynamicCellVertex<ValueT1> -> {
+                sourceCell.removeObserver(
+                    observer = observer1,
+                )
+            }
+
+            is InertCellVertex<ValueT1> -> {
+                // The first source cell already froze
+            }
+        }
+
+        when (val sourceCell = sourceCell2) {
+            is DynamicCellVertex<ValueT2> -> {
+                sourceCell.removeObserver(
+                    observer = observer2,
+                )
+            }
+
+            is InertCellVertex<ValueT2> -> {
+                // The second source cell already froze
+            }
+        }
     }
 
     override fun probeValue(): TransformedValueT = transform(

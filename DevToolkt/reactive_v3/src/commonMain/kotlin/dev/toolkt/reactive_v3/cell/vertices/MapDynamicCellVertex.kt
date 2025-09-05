@@ -70,21 +70,31 @@ class MapDynamicCellVertex<ValueT, TransformedValueT> private constructor(
     }
 
     override fun activate() {
-        val dynamicSourceCell = sourceCell as? StatelessCellVertex<ValueT>
-            ?: throw IllegalStateException("Cannot activate a mapped cell with an inert source")
+        when (val sourceCell = this.sourceCell) {
+            is DynamicCellVertex<ValueT> -> {
+                sourceCell.addObserver(
+                    observer = observer,
+                )
+            }
 
-        dynamicSourceCell.addObserver(
-            observer = observer,
-        )
+            is InertCellVertex<ValueT> -> {
+                throw IllegalStateException("Cannot activate a mapped cell with an inert source")
+            }
+        }
     }
 
     override fun deactivate() {
-        val dynamicSourceCell = sourceCell as? StatelessCellVertex<ValueT>
-            ?: throw IllegalStateException("Cannot deactivate a mapped cell with an inert source")
+        when (val sourceCell = this.sourceCell) {
+            is DynamicCellVertex<ValueT> -> {
+                sourceCell.removeObserver(
+                    observer = observer,
+                )
+            }
 
-        dynamicSourceCell.removeObserver(
-            observer = observer,
-        )
+            is InertCellVertex<ValueT> -> {
+                throw IllegalStateException("Cannot deactivate a mapped cell with an inert source")
+            }
+        }
     }
 
     override fun probeValue(): TransformedValueT = transform(

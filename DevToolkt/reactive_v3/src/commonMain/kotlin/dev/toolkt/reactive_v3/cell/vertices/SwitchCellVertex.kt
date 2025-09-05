@@ -33,15 +33,34 @@ class SwitchCellVertex<ValueT> private constructor(
             )
 
             // TODO: Add/remove observers in the rewiring phase
+            // This should be caught by tests ^
 
-            (oldInnerCell as? StatelessCellVertex<ValueT>)?.removeObserver(
-                observer = innerObserver,
-            )
+            when (oldInnerCell) {
+                is DynamicCellVertex<ValueT> -> {
+                    oldInnerCell.removeObserver(
+                        observer = innerObserver,
+                    )
+                }
 
-            (newInnerCell as? StatelessCellVertex<ValueT>)?.addObserver(
-                observer = innerObserver,
-            )
+                is InertCellVertex<ValueT> -> {
+                    // The old inner cell already froze
+                }
+            }
 
+            when (newInnerCell) {
+                is DynamicCellVertex<ValueT> -> {
+                    newInnerCell.addObserver(
+                        observer = innerObserver,
+                    )
+                }
+
+                is InertCellVertex<ValueT> -> {
+                    // The new inner cell is already inert. We don't need to observe it, but we also don't need to do
+                    // anything special.
+                }
+            }
+
+            // FIXME: This shouldn't happen now
             innerCell = newInnerCell
         }
 
@@ -102,8 +121,13 @@ class SwitchCellVertex<ValueT> private constructor(
     }
 
     override fun activate() {
-        val dynamicOuterCell = outerCell as? StatelessCellVertex<Cell<ValueT>>
-            ?: throw IllegalStateException("Cannot activate a switched cell with an inert outer cell")
+        val dynamicOuterCell = when (val outerCell = this.outerCell) {
+            is DynamicCellVertex -> outerCell
+
+            is InertCellVertex -> {
+                throw IllegalStateException("Cannot activate a switched cell with an inert outer cell")
+            }
+        }
 
         // If the outer cell is known to be inert, it should have been refreshed to the inner cell. It should never
         // be activated again.
@@ -120,24 +144,46 @@ class SwitchCellVertex<ValueT> private constructor(
             observer = outerObserver,
         )
 
-        // The current inner cell can be either dynamic or inert. Even if it's inert, we activate normally, as one of
-        // the next inner cells can be dynamic.
-        (currentInnerCell as? StatelessCellVertex<ValueT>)?.addObserver(
-            observer = innerObserver,
-        )
+        when (currentInnerCell) {
+            is DynamicCellVertex -> {
+                currentInnerCell.addObserver(
+                    observer = innerObserver,
+                )
+            }
+
+            is InertCellVertex -> {
+                // Even if the inner cell is inert, we activate normally, as one of the next inner cells can be dynamic.
+            }
+        }
     }
 
     override fun deactivate() {
-        (outerCell as? StatelessCellVertex<Cell<ValueT>>)?.removeObserver(
-            observer = outerObserver,
-        )
+        when (val outerCell = this.outerCell) {
+            is DynamicCellVertex -> {
+                outerCell.removeObserver(
+                    observer = outerObserver,
+                )
+            }
+
+            is InertCellVertex -> {
+                throw IllegalStateException("Cannot deactivate a switched cell with an inert outer cell")
+            }
+        }
 
         val innerCell = this.innerCell
             ?: throw IllegalStateException("Cannot deactivate a switched cell without an observed inner cell")
 
-        (innerCell as? StatelessCellVertex<ValueT>)?.removeObserver(
-            observer = innerObserver,
-        )
+        when (innerCell) {
+            is DynamicCellVertex -> {
+                innerCell.removeObserver(
+                    observer = innerObserver,
+                )
+            }
+
+            is InertCellVertex -> {
+                // The inner cell might've become inert since this cell activated, or it might've always been inert
+            }
+        }
 
         this.innerCell = null
     }
