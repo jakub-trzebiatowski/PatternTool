@@ -9,16 +9,23 @@ abstract class AsyncTestGroup {
         val group: AsyncTestGroup,
         val testResults: List<AsyncTest.Result>,
     ) {
+        fun print() {
+            println("> Group ${this::class.qualifiedName}")
+            println()
+
+            testResults.forEach { testResult ->
+                testResult.print()
+            }
+        }
+
         val didSucceed: Boolean
             get() = testResults.all { testResult ->
-                testResult.status is AsyncTest.Passed
+                testResult.didSucceed
             }
     }
 
     suspend fun run(): Result = coroutineScope {
         val testResults = tests.map { test ->
-            println(">>> Executing async test ${test::class.qualifiedName}...")
-
             async {
                 test.run()
             }

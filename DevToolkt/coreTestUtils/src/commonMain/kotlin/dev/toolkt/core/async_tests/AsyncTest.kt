@@ -4,7 +4,23 @@ abstract class AsyncTest {
     data class Result(
         val test: AsyncTest,
         val status: Status,
-    )
+    ) {
+        fun print() {
+            println(">> Test ${this::class.qualifiedName}")
+            println()
+
+            println("Status: ${status.toPrintableString()}")
+
+            (status as? AsyncTest.Failed)?.let { failedStatus ->
+                println()
+                failedStatus.throwable.printStackTrace()
+                println()
+            }
+        }
+
+        val didSucceed: Boolean
+            get() = status is AsyncTest.Passed
+    }
 
     sealed interface Status {
         fun toPrintableString(): String

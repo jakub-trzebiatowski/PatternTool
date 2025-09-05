@@ -20,21 +20,7 @@ abstract class AsyncTestSuite {
     ) {
         fun print() {
             groupResults.forEach { groupResult ->
-                println("> Group ${groupResult.group::class.qualifiedName}")
-                println()
-
-                groupResult.testResults.forEach { testResult ->
-                    println(">> Test ${testResult.test::class.qualifiedName}")
-                    println()
-
-                    println("Status: ${testResult.status.toPrintableString()}")
-
-                    (testResult.status as? AsyncTest.Failed)?.let { failedStatus ->
-                        println()
-                        failedStatus.throwable.printStackTrace()
-                        println()
-                    }
-                }
+                groupResult.print()
             }
         }
 
@@ -47,15 +33,11 @@ abstract class AsyncTestSuite {
     protected abstract val groups: List<AsyncTestGroup>
 
     suspend fun run(): Result = coroutineScope {
-        println("> Executing async test suite ${this@AsyncTestSuite::class.qualifiedName}...")
-
         val backgroundJob = launch { runInBackground() }
 
         try {
             val groupResults = withTimeout(timeout = timeout) {
                 groups.map { group ->
-                    println(">> Executing async test group ${group::class.qualifiedName}...")
-
                     async {
                         group.run()
                     }
@@ -67,8 +49,6 @@ abstract class AsyncTestSuite {
                 groupResults = groupResults,
             )
         } catch (_: TimeoutCancellationException) {
-            println("Async test suite timed out! ❌")
-
             throw AssertionError("Async test suite timed out")
         } finally {
             backgroundJob.cancel()
