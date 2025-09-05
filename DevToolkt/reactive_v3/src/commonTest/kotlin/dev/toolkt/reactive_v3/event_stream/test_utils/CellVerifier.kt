@@ -36,15 +36,33 @@ class CellVerifier<ValueT> internal constructor(
     }
 
     fun activate() {
-        (sourceCell as? DynamicCellVertex<ValueT>)?.addObserver(
-            observer = observer,
-        )
+        when (val sourceCell = this.sourceCell) {
+            is DynamicCellVertexBase<ValueT> -> {
+                sourceCell.addObserver(
+                    observer = observer,
+                )
+            }
+
+            is InertCellVertex<ValueT> -> {
+                // The cell is already frozen, activation does nothing
+            }
+        }
     }
 
     fun deactivate() {
-        (sourceCell as? DynamicCellVertex<ValueT>)?.removeObserver(
-            observer = observer,
-        )
+        when (val sourceCell = this.sourceCell) {
+            is DynamicCellVertexBase<ValueT> -> {
+                sourceCell.removeObserver(
+                    observer = observer,
+                )
+            }
+
+            is InertCellVertex<ValueT> -> {
+                // The cell is already frozen, deactivation does nothing
+                // Possibly the cell was succeeded by an inert cell since
+                // its effective activation
+            }
+        }
     }
 }
 
