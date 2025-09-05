@@ -15,17 +15,17 @@ abstract class AsyncTestSuite {
     abstract val groups: List<AsyncTestGroup>
 
     suspend fun execute() = coroutineScope {
-        println("> Executing async test suite ${this::class.simpleName}...")
+        println("> Executing async test suite ${this@AsyncTestSuite::class.qualifiedName}...")
 
         val backgroundJob = launch { runInBackground() }
 
         try {
             withTimeout(timeout = timeout) {
                 groups.flatMap { group ->
-                    println(">> Executing async test group ${group::class.simpleName}...")
+                    println(">> Executing async test group ${group::class.qualifiedName}...")
 
                     group.tests.map { test ->
-                        println(">>> Executing async test ${test::class.simpleName}...")
+                        println(">>> Executing async test ${test::class.qualifiedName}...")
 
                         async {
                             test.execute()

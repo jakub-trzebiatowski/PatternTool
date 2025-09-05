@@ -1,13 +1,236 @@
 package dev.toolkt.reactive_v3.cell
 
+import dev.toolkt.core.async_tests.AsyncTest
+import dev.toolkt.core.async_tests.AsyncTestGroup
+import dev.toolkt.core.platform.PlatformWeakReference
+import dev.toolkt.core.platform.test_utils.awaitCollection
+import dev.toolkt.reactive_v3.Moments
 import dev.toolkt.reactive_v3.cell.test_utils.FakeSourceCell
+import dev.toolkt.reactive_v3.event_stream.EventStream
+import dev.toolkt.reactive_v3.event_stream.hold
+import dev.toolkt.reactive_v3.event_stream.map
+import dev.toolkt.reactive_v3.event_stream.single
+import dev.toolkt.reactive_v3.event_stream.test_utils.FakeSourceEventStream
+import dev.toolkt.reactive_v3.event_stream.test_utils.verify
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyActivated
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-// TODO: Succession
 class CellSwitchTests {
+    data object MemoryUtilizationTestGroup : AsyncTestGroup() {
+        override val tests: List<AsyncTest> = listOf(
+            FreezingOuterCellTest,
+            FreezingOuterCellStackTest,
+        )
+
+        private data object FreezingOuterCellTest : AsyncTest() {
+            private data class Setup(
+                val initialInnerCellWeakRef: PlatformWeakReference<Cell<Int>>,
+                val outerCellWeakRef: PlatformWeakReference<Cell<Cell<Int>>>,
+                val switchCell: Cell<Int>,
+            )
+
+            override suspend fun execute() {
+                val tickEventStream = FakeSourceEventStream<Unit>()
+
+                val targetInnerCell = FakeSourceCell(
+                    initialValue = 20,
+                )
+
+                val setup = run {
+                    val initialInnerCell = FakeSourceCell(
+                        initialValue = 10,
+                    )
+
+                    val outerCell = Moments.external {
+                        tickEventStream.single().map {
+                            targetInnerCell
+                        }.hold(
+                            initialValue = initialInnerCell,
+                        )
+                    }
+
+                    val switchCell = Cell.switch(outerCell)
+
+                    Setup(
+                        initialInnerCellWeakRef = PlatformWeakReference(initialInnerCell),
+                        outerCellWeakRef = PlatformWeakReference(outerCell),
+                        switchCell = switchCell,
+                    )
+                }
+
+                val switchCell = setup.switchCell
+
+                val cellVerifier = assertNotNull(
+                    actual = switchCell.verify(),
+                )
+
+                tickEventStream.emitExternally(Unit)
+
+                assertEquals(
+                    expected = listOf(20),
+                    actual = cellVerifier.removeReceivedNewValues(),
+                )
+
+                setup.initialInnerCellWeakRef.awaitCollection(
+                    tag = "${FreezingOuterCellTest::class.simpleName}/initialInnerCell",
+                )
+
+                setup.outerCellWeakRef.awaitCollection(
+                    tag = "${FreezingOuterCellTest::class.simpleName}/outerCell",
+                )
+
+                assertEquals(
+                    expected = 0,
+                    actual = tickEventStream.listenerCount,
+                )
+
+                assertEquals(
+                    expected = 20,
+                    actual = switchCell.sampleExternally(),
+                )
+
+                targetInnerCell.setExternally(21)
+
+                assertEquals(
+                    expected = listOf(21),
+                    actual = cellVerifier.removeReceivedNewValues(),
+                )
+
+                assertEquals(
+                    expected = 21,
+                    actual = switchCell.sampleExternally(),
+                )
+            }
+        }
+
+        private data object FreezingOuterCellStackTest : AsyncTest() {
+            private data class Setup(
+                val initialInnerCell1WeakRef: PlatformWeakReference<Cell<Int>>,
+                val intermediateSwitchCell1WeakRef: PlatformWeakReference<Cell<Int>>,
+                val initialInnerCell2WeakRef: PlatformWeakReference<Cell<Int>>,
+                val intermediateSwitchCell2WeakRef: PlatformWeakReference<Cell<Int>>,
+                val initialInnerCell3WeakRef: PlatformWeakReference<Cell<Int>>,
+                val finalSwitchCell: Cell<Int>,
+            )
+
+            private fun buildSwitchCell(
+                tickEventStream: EventStream<Unit>,
+                initialInnerCell: Cell<Int>,
+                targetInnerCell: Cell<Int>,
+            ): Cell<Int> {
+                val outerCell = Moments.external {
+                    tickEventStream.single().map {
+                        targetInnerCell
+                    }.hold(
+                        initialValue = initialInnerCell,
+                    )
+                }
+
+                return Cell.switch(outerCell)
+            }
+
+            override suspend fun execute() {
+                val tickEventStream1 = FakeSourceEventStream<Unit>()
+                val tickEventStream2 = FakeSourceEventStream<Unit>()
+                val tickEventStream3 = FakeSourceEventStream<Unit>()
+
+                val targetInnerCell = FakeSourceCell(
+                    initialValue = 0,
+                )
+
+                val setup = run {
+                    val initialInnerCell1 = FakeSourceCell(
+                        initialValue = 10,
+                    )
+
+                    val intermediateSwitchCell1 = buildSwitchCell(
+                        tickEventStream = tickEventStream1,
+                        initialInnerCell = initialInnerCell1,
+                        targetInnerCell = targetInnerCell,
+                    )
+
+                    val initialInnerCell2 = FakeSourceCell(
+                        initialValue = 20,
+                    )
+
+                    val intermediateSwitchCel2 = buildSwitchCell(
+                        tickEventStream = tickEventStream2,
+                        initialInnerCell = initialInnerCell2,
+                        targetInnerCell = intermediateSwitchCell1,
+                    )
+
+                    val initialInnerCell3 = FakeSourceCell(
+                        initialValue = 30,
+                    )
+
+                    val finalSwitchCell = buildSwitchCell(
+                        tickEventStream = tickEventStream3,
+                        initialInnerCell = initialInnerCell3,
+                        targetInnerCell = intermediateSwitchCel2,
+                    )
+
+                    Setup(
+                        initialInnerCell1WeakRef = PlatformWeakReference(initialInnerCell1),
+                        intermediateSwitchCell1WeakRef = PlatformWeakReference(intermediateSwitchCell1),
+                        initialInnerCell2WeakRef = PlatformWeakReference(initialInnerCell2),
+                        intermediateSwitchCell2WeakRef = PlatformWeakReference(intermediateSwitchCel2),
+                        initialInnerCell3WeakRef = PlatformWeakReference(initialInnerCell3),
+                        finalSwitchCell = finalSwitchCell,
+                    )
+                }
+
+                val finalSwitchCell = setup.finalSwitchCell
+
+                val cellVerifier = assertNotNull(
+                    actual = finalSwitchCell.verify(),
+                )
+
+                tickEventStream3.emitExternally(Unit)
+
+                assertEquals(
+                    expected = listOf(20),
+                    actual = cellVerifier.removeReceivedNewValues(),
+                )
+
+                setup.initialInnerCell3WeakRef.awaitCollection(
+                    tag = "${FreezingOuterCellStackTest::class.simpleName}/initialInnerCell3",
+                )
+
+                tickEventStream2.emitExternally(Unit)
+
+                assertEquals(
+                    expected = listOf(10),
+                    actual = cellVerifier.removeReceivedNewValues(),
+                )
+
+                setup.initialInnerCell2WeakRef.awaitCollection(
+                    tag = "${FreezingOuterCellStackTest::class.simpleName}/initialInnerCell2",
+                )
+
+                setup.intermediateSwitchCell2WeakRef.awaitCollection(
+                    tag = "${FreezingOuterCellStackTest::class.simpleName}/intermediateSwitchCell2",
+                )
+
+                tickEventStream1.emitExternally(Unit)
+
+                assertEquals(
+                    expected = listOf(0),
+                    actual = cellVerifier.removeReceivedNewValues(),
+                )
+
+                setup.initialInnerCell1WeakRef.awaitCollection(
+                    tag = "${FreezingOuterCellStackTest::class.simpleName}/initialInnerCell1",
+                )
+
+                setup.intermediateSwitchCell1WeakRef.awaitCollection(
+                    tag = "${FreezingOuterCellStackTest::class.simpleName}/intermediateSwitchCell1",
+                )
+            }
+        }
+    }
+
     /**
      * Merely creating a tested cell object shouldn't immediately affect its dependencies.
      */

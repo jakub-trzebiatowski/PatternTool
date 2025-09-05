@@ -3,7 +3,7 @@ package dev.toolkt.core.async_tests
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
-abstract class GarbageCollectionTestSuite : AsyncTestSuite() {
+abstract class GarbageCollectionPressureTestSuite : AsyncTestSuite() {
     /**
      * Put stress on the garbage collector by continuously allocating memory.
      * If we didn't do this, the garbage collector might not run at all during

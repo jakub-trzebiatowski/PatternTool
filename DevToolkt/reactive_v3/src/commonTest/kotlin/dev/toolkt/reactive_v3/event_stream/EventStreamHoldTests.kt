@@ -1,14 +1,89 @@
 package dev.toolkt.reactive_v3.event_stream
 
+import dev.toolkt.core.async_tests.AsyncTest
+import dev.toolkt.core.async_tests.AsyncTestGroup
+import dev.toolkt.core.platform.PlatformWeakReference
+import dev.toolkt.core.platform.test_utils.awaitCollection
 import dev.toolkt.reactive_v3.Moments
+import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.sampleExternally
 import dev.toolkt.reactive_v3.event_stream.test_utils.FakeSourceEventStream
 import dev.toolkt.reactive_v3.event_stream.test_utils.verify
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class EventStreamHoldTests {
+    data object MemoryUtilizationTestGroup : AsyncTestGroup() {
+        override val tests: List<AsyncTest> = listOf(
+            NonListenedTest,
+            TerminatedSourceEventStreamTest,
+        )
+
+        private data object NonListenedTest : AsyncTest() {
+            override suspend fun execute() {
+                val sourceEventStream = FakeSourceEventStream<Int>()
+
+                // Create a `hold` cell that will not have any listeners at all
+                val unlistenedHoldCellWeakRef = PlatformWeakReference(
+                    Transaction.execute {
+                        sourceEventStream.hold(1)
+                    },
+                )
+
+                assertEquals(
+                    expected = 1,
+                    actual = sourceEventStream.listenerCount,
+                )
+
+                // Verify that the tested cell is not kept alive indefinitely by the upstream listener
+                unlistenedHoldCellWeakRef.awaitCollection(
+                    tag = "${NonListenedTest::class.simpleName}/unlistenedHoldCell",
+                )
+
+                assertNull(
+                    actual = unlistenedHoldCellWeakRef.get(),
+                )
+
+                assertEquals(
+                    expected = 0,
+                    actual = sourceEventStream.listenerCount,
+                )
+            }
+        }
+
+        private data object TerminatedSourceEventStreamTest : AsyncTest() {
+            override suspend fun execute() {
+                val sourceEventStream = FakeSourceEventStream<Int>()
+
+                // Create a `hold` cell that will not have any listeners at all
+                val (intermediateEventStreamWeakRef, _) = Transaction.execute {
+                    val intermediateEventStream = sourceEventStream.map { it.toString() }
+                    val singleEventStream = sourceEventStream.single()
+
+                    Pair(
+                        PlatformWeakReference(intermediateEventStream),
+                        singleEventStream.hold(1),
+                    )
+                }
+
+                // Emit the single event from the source stream
+                sourceEventStream.emitExternally(10)
+
+                // Verify that the intermediate event stream is not kept alive after the single event was emitted
+                intermediateEventStreamWeakRef.awaitCollection(
+                    tag = "${TerminatedSourceEventStreamTest::class.simpleName}/intermediateEventStream",
+                )
+
+                assertEquals(
+                    expected = 0,
+                    actual = sourceEventStream.listenerCount,
+                )
+            }
+        }
+    }
+
     /**
      * Merely creating a tested cell affects its source event stream.
      */
