@@ -17,6 +17,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
+/**
+ * TODO:
+ * - Outer / inner cell succession test
+ */
 class CellSwitchTests {
     data object MemoryUtilizationTestGroup : AsyncTestGroup() {
         override val tests: List<AsyncTest> = listOf(

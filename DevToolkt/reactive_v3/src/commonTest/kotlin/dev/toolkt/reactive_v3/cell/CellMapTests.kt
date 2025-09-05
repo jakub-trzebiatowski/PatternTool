@@ -8,6 +8,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
+/**
+ * TODO:
+ * - New values test (it should not add observers to the source map/hold cell)
+ * - Source succession test
+ */
 class CellMapTests {
     /**
      * Merely creating a tested cell object shouldn't immediately affect its dependencies.

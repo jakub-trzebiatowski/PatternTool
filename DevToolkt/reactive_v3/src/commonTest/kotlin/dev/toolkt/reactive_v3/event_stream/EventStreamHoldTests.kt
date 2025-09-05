@@ -15,6 +15,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
+/**
+ * TODO:
+ * - Source event stream termination test
+ * - New values test (it should not add observers to the source map/hold cell)
+ */
 class EventStreamHoldTests {
     data object MemoryUtilizationTestGroup : AsyncTestGroup() {
         override val tests: List<AsyncTest> = listOf(

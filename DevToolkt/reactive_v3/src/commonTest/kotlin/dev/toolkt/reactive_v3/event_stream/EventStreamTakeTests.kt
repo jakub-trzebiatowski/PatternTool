@@ -15,6 +15,9 @@ import kotlin.test.assertNull
  * The tested event stream should emit the given number of events that its source
  * event stream emits after the tested event is created and shouldn't
  * produce any more events ever.
+ *
+ * TODO:
+ * - Source event stream termination test
  */
 class EventStreamTakeTests {
     /**

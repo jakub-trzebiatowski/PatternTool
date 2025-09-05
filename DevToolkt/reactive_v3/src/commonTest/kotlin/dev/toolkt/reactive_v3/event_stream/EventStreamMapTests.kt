@@ -8,6 +8,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
+/**
+ * TODO:
+ * - Source event stream termination test
+ */
 class EventStreamMapTests {
     @Test
     fun testMap_basic() {

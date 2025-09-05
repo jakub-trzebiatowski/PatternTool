@@ -13,6 +13,9 @@ import kotlin.test.assertNotNull
  * The tested event stream should emit the first event that its source
  * event stream emits after the tested event is created and shouldn't
  * produce any more events ever.
+ *
+ * TODO:
+ * - Source event stream termination test
  */
 class EventStreamSingleTests {
     /**

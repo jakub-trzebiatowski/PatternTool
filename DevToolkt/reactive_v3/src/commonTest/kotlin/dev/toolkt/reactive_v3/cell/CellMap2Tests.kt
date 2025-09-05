@@ -7,6 +7,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
+/**
+ * TODO:
+ * - Source(s) succession test (single / both)
+ */
 class CellMap2Tests {
     /**
      * Merely creating a tested cell shouldn't immediately affect its dependencies.
