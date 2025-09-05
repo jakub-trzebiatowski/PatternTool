@@ -10,6 +10,7 @@ import dev.toolkt.reactive_v3.cell.sample
 import dev.toolkt.reactive_v3.cell.sampleExternally
 import dev.toolkt.reactive_v3.event_stream.test_utils.FakeSourceEventStream
 import dev.toolkt.reactive_v3.event_stream.test_utils.verify
+import dev.toolkt.reactive_v3.event_stream.test_utils.verifyActivated
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -171,18 +172,20 @@ class EventStreamHoldTests {
      */
     @Test
     fun testHold_propagation() {
-        val eventSource = FakeSourceEventStream<Int>()
+        val sourceEventStream = FakeSourceEventStream<Int>()
 
         val holdCell = Moments.external {
-            eventSource.hold(initialValue = 10)
+            sourceEventStream.hold(initialValue = 10)
         }
 
         val cellVerifier = assertNotNull(
-            actual = holdCell.verify(),
+            actual = holdCell.verifyActivated(),
         )
 
         // Emit a new source value
-        eventSource.emitExternally(20)
+        sourceEventStream.emitExternally(
+            event = 20,
+        )
 
         // Verify that the new value is propagated to the observer
         assertEquals(
@@ -191,7 +194,9 @@ class EventStreamHoldTests {
         )
 
         // Emit a new source value (again)
-        eventSource.emitExternally(30)
+        sourceEventStream.emitExternally(
+            event = 30,
+        )
 
         // Verify that the new value is propagated to the observer
         assertEquals(

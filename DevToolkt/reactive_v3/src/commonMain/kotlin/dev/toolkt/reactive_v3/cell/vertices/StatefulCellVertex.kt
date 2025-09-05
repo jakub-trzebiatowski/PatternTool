@@ -31,12 +31,15 @@ internal class StatefulCellVertex<ValueT> private constructor(
                     event: ValueT,
                 ) {
                     val self = target
+                    val newValue = event
 
                     self.propagateNewValue(
-                        newValue = event,
+                        newValue = newValue,
                     )
 
-                    // TODO: Store value
+                    propagationContext.enqueueMutation {
+                        mutableCurrentValue = newValue
+                    }
                 }
 
                 override fun handleRedirection(

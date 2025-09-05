@@ -4,6 +4,7 @@ import dev.toolkt.core.platform.PlatformWeakReference
 import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
+import dev.toolkt.reactive_v3.cell.vertices.StatefulCellVertex
 import dev.toolkt.reactive_v3.event_stream.EventStream
 import dev.toolkt.reactive_v3.event_stream.OperatedEventStream
 
@@ -99,9 +100,11 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
     fun holdEffectively(
         propagationContext: Transaction.PropagationContext,
         initialValue: EventT,
-    ): CellVertex<EventT> {
-        TODO("Not yet implemented")
-    }
+    ): CellVertex<EventT> = StatefulCellVertex.construct(
+        propagationContext = propagationContext,
+        initialValue = initialValue,
+        takenValues = this,
+    )
 
     fun addListener(
         listener: Listener<EventT>,

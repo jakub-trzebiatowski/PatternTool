@@ -3,9 +3,11 @@ package dev.toolkt.reactive_v3.event_stream.test_utils
 import dev.toolkt.reactive_v3.cell.Cell
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
 import dev.toolkt.reactive_v3.cell.vertices.DynamicCellVertex
+import dev.toolkt.reactive_v3.cell.vertices.DynamicCellVertexBase
+import dev.toolkt.reactive_v3.cell.vertices.InertCellVertex
 
 class CellVerifier<ValueT> internal constructor(
-    initialSourceCell: DynamicCellVertex<ValueT>,
+    initialSourceCell: DynamicCellVertexBase<ValueT>,
 ) {
     private var sourceCell: CellVertex<ValueT> = initialSourceCell
 
@@ -46,10 +48,12 @@ class CellVerifier<ValueT> internal constructor(
     }
 }
 
-fun <EventT> Cell<EventT>.verify(): CellVerifier<EventT>? = (this.vertex as? DynamicCellVertex<EventT>)?.let {
-    CellVerifier(
-        initialSourceCell = it,
+fun <EventT> Cell<EventT>.verify(): CellVerifier<EventT>? = when (val vertex = this.vertex) {
+    is DynamicCellVertexBase<EventT> -> CellVerifier(
+        initialSourceCell = vertex,
     )
+
+    is InertCellVertex<EventT> -> null
 }
 
 fun <EventT> Cell<EventT>.verifyActivated(): CellVerifier<EventT>? = verify()?.apply {
