@@ -13,8 +13,13 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
             uncheckedSourceEventStream: EventStreamVertex<EventT>,
             transform: (EventT) -> TransformedEventT,
         ): EventStreamVertex<TransformedEventT> {
-            val freshSourceEventStream = uncheckedSourceEventStream.ensureFresh() as? StatelessEventStreamVertex<EventT>
-                ?: return SilentEventStreamVertex
+            val freshSourceEventStream = when (val freshEventStream = uncheckedSourceEventStream.ensureFresh()) {
+                is AudibleEventStreamVertex -> freshEventStream
+
+                SilentEventStreamVertex -> {
+                    return SilentEventStreamVertex
+                }
+            }
 
             return fresh(
                 freshSourceEventStream = freshSourceEventStream,
@@ -43,19 +48,27 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
         }
 
         override fun handleRedirection(
+            rewiringContext: Transaction.RewiringContext,
             targetEventStream: EventStreamVertex<EventT>,
         ) {
             sourceEventStream = targetEventStream
 
             if (targetEventStream is SilentEventStreamVertex) {
-                terminate()
+                terminate(rewiringContext)
             }
         }
     }
 
     override fun refresh(): EventStreamVertex<TransformedEventT> {
-        val freshSourceEventStream =
-            sourceEventStream.ensureFresh() as? StatelessEventStreamVertex<EventT> ?: return SilentEventStreamVertex
+        val freshSourceEventStream = when (val freshEventStream = sourceEventStream.ensureFresh()) {
+            is AudibleEventStreamVertex<EventT> -> freshEventStream
+
+            SilentEventStreamVertex -> {
+                dispose()
+
+                return SilentEventStreamVertex
+            }
+        }
 
         sourceEventStream = freshSourceEventStream
 
@@ -63,17 +76,22 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
     }
 
     override fun resume() {
-        val dynamicEventStream = sourceEventStream as? StatelessEventStreamVertex<EventT>
-            ?: throw IllegalStateException("Cannot resume a mapped event stream with a silent source")
+        when (val sourceEventStream = this.sourceEventStream) {
+            is AudibleEventStreamVertex<EventT> -> sourceEventStream.addListener(
+                listener = this.sourceListener,
+            )
 
-        dynamicEventStream.addListener(
-            listener = sourceListener,
-        )
+            SilentEventStreamVertex -> throw IllegalStateException("The source event stream is already silent")
+        }
     }
 
     override fun pause() {
-        (sourceEventStream as? StatelessEventStreamVertex<EventT>)?.removeListener(
-            listener = sourceListener,
-        )
+        when (val sourceEventStream = this.sourceEventStream) {
+            is AudibleEventStreamVertex<EventT> -> sourceEventStream.removeListener(
+                listener = this.sourceListener,
+            )
+
+            SilentEventStreamVertex -> throw IllegalStateException("The source event stream is already silent")
+        }
     }
 }

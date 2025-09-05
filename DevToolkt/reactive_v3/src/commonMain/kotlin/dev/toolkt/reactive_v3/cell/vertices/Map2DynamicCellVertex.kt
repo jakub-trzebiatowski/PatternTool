@@ -1,6 +1,8 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
-class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
+import dev.toolkt.reactive_v3.Transaction
+
+internal class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
     initialSourceCell1: CellVertex<ValueT1>,
     initialSourceCell2: CellVertex<ValueT2>,
     private val transform: (ValueT1, ValueT2) -> TransformedValueT,
@@ -43,9 +45,11 @@ class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
 
     private val observer1 = object : Observer<ValueT1> {
         override fun handleNewValue(
+            propagationContext: Transaction.PropagationContext,
             newValue: ValueT1,
         ) {
             propagateNewValue(
+                propagationContext = propagationContext,
                 newValue = transform(
                     newValue,
                     initialSourceCell2.retrieveValue(),
@@ -64,9 +68,11 @@ class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
 
     private val observer2 = object : Observer<ValueT2> {
         override fun handleNewValue(
+            propagationContext: Transaction.PropagationContext,
             newValue: ValueT2,
         ) {
             propagateNewValue(
+                propagationContext = propagationContext,
                 newValue = transform(
                     initialSourceCell1.retrieveValue(),
                     newValue,
@@ -182,4 +188,5 @@ class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
         sourceCell1.retrieveValue(),
         sourceCell2.retrieveValue(),
     )
+
 }

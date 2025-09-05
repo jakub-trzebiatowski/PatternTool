@@ -1,6 +1,6 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
-class Map3DynamicCellVertex<ValueT1, ValueT2, ValueT3, TransformedValueT>(
+internal class Map3DynamicCellVertex<ValueT1, ValueT2, ValueT3, TransformedValueT>(
     initialSourceCell1: CellVertex<ValueT1>,
     initialSourceCell2: CellVertex<ValueT2>,
     initialSourceCell3: CellVertex<ValueT3>,

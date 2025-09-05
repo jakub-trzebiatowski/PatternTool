@@ -6,7 +6,7 @@ abstract class AsyncTest {
         val status: Status,
     ) {
         fun print() {
-            println(">> Test ${this::class.qualifiedName}")
+            println(">> Test ${this::class.simpleName}")
             println()
 
             println("Status: ${status.toPrintableString()}")

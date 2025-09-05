@@ -10,7 +10,7 @@ abstract class AsyncTestGroup {
         val testResults: List<AsyncTest.Result>,
     ) {
         fun print() {
-            println("> Group ${this::class.qualifiedName}")
+            println("> Group ${this::class.simpleName}")
             println()
 
             testResults.forEach { testResult ->

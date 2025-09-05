@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v3.event_stream.test_utils
 
+import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.Cell
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
 import dev.toolkt.reactive_v3.cell.vertices.StatelessCellVertex
@@ -15,6 +16,7 @@ class CellVerifier<ValueT> internal constructor(
 
     private val observer = object : StatelessCellVertex.Observer<ValueT> {
         override fun handleNewValue(
+            propagationContext: Transaction.PropagationContext,
             newValue: ValueT,
         ) {
             receivedNewValues.add(newValue)

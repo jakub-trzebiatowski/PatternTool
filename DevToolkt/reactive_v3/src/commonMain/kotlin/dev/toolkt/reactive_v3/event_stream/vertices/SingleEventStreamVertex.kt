@@ -20,10 +20,13 @@ internal class SingleEventStreamVertex<EventT> private constructor(
             propagationContext: Transaction.PropagationContext,
             uncheckedSourceEventStream: EventStreamVertex<EventT>,
         ): EventStreamVertex<EventT> {
-            // FIXME: `as? StatelessEventStreamVertex` should be changed to `as? AudibleEventStreamVertex`
-            // (here an in other places)
-            val freshSourceEventStream = uncheckedSourceEventStream.ensureFresh() as? StatelessEventStreamVertex<EventT>
-                ?: return SilentEventStreamVertex
+            val freshSourceEventStream = when (val freshEventStream = uncheckedSourceEventStream.ensureFresh()) {
+                is AudibleEventStreamVertex<EventT> -> freshEventStream
+
+                SilentEventStreamVertex -> {
+                    return SilentEventStreamVertex
+                }
+            }
 
             return construct(
                 propagationContext = propagationContext,
@@ -33,7 +36,7 @@ internal class SingleEventStreamVertex<EventT> private constructor(
 
         fun <EventT> construct(
             propagationContext: Transaction.PropagationContext,
-            initialSourceEventStream: StatelessEventStreamVertex<EventT>,
+            initialSourceEventStream: AudibleEventStreamVertex<EventT>,
         ): SingleEventStreamVertex<EventT> {
             val sourceEventStreamBox: SourceEventStreamBox<EventT> = SourceEventStreamBox(
                 sourceEventStream = initialSourceEventStream,
@@ -57,7 +60,7 @@ internal class SingleEventStreamVertex<EventT> private constructor(
                             event = event,
                         )
 
-                        propagationContext.enqueueRewiring {
+                        propagationContext.enqueueRewiring { rewiringContext ->
                             when (val sourceEventStream = sourceEventStreamBox.sourceEventStream) {
                                 is AudibleEventStreamVertex -> {
                                     sourceEventStream.removeListener(
@@ -69,10 +72,15 @@ internal class SingleEventStreamVertex<EventT> private constructor(
                                     throw IllegalStateException("The source event stream is already silent")
                                 }
                             }
+
+                            terminate(
+                                rewiringContext = rewiringContext,
+                            )
                         }
                     }
 
                     override fun handleRedirectionWeak(
+                        rewiringContext: Transaction.RewiringContext,
                         target: SingleEventStreamVertex<EventT>?,
                         targetEventStream: EventStreamVertex<EventT>,
                     ) {
@@ -81,7 +89,7 @@ internal class SingleEventStreamVertex<EventT> private constructor(
                         sourceEventStreamBox.sourceEventStream = targetEventStream
 
                         if (targetEventStream is SilentEventStreamVertex) {
-                            self?.terminate()
+                            self?.terminate(rewiringContext)
                         }
                     }
                 }

@@ -1,12 +1,14 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
+import dev.toolkt.core.platform.addAll
 import dev.toolkt.core.platform.platformNativeSetOf
+import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.Cell
 import dev.toolkt.reactive_v3.cell.OperatedCell
 import dev.toolkt.reactive_v3.cell.vertices.StatelessCellVertex.Observer
 
 // TODO: Rename
-abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
+internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     private val observers = platformNativeSetOf<Observer<ValueT>>()
 
     val observerCount: Int
@@ -42,10 +44,12 @@ abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     }
 
     protected fun propagateNewValue(
+        propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
     ) {
         observers.forEach { observer ->
             observer.handleNewValue(
+                propagationContext = propagationContext,
                 newValue = newValue,
             )
         }
@@ -54,13 +58,27 @@ abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     protected fun freeze(
         frozenCell: InertCellVertex<ValueT>,
     ) {
-        TODO()
+        observers.forEach {
+            it.handleSuccession(
+                successorCell = frozenCell,
+            )
+        }
+
+        observers.clear()
     }
 
     protected fun migrate(
         targetCell: DynamicCellVertex<ValueT>,
     ) {
-        TODO()
+        targetCell.observers.addAll(observers)
+
+        observers.forEach {
+            it.handleSuccession(
+                successorCell = targetCell,
+            )
+        }
+
+        observers.clear()
     }
 
     protected abstract fun onFirstObserverAdded()

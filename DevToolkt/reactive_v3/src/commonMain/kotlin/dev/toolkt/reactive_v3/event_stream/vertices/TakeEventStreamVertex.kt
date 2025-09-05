@@ -20,10 +20,13 @@ internal class TakeEventStreamVertex<EventT> private constructor(
             uncheckedSourceEventStream: EventStreamVertex<EventT>,
             totalCount: Int,
         ): EventStreamVertex<EventT> {
-            // FIXME: `as? StatelessEventStreamVertex` should be changed to `as? AudibleEventStreamVertex`
-            // (here an in other places)
-            val freshSourceEventStream = uncheckedSourceEventStream.ensureFresh() as? StatelessEventStreamVertex<EventT>
-                ?: return SilentEventStreamVertex
+            val freshSourceEventStream = when (val freshEventStream = uncheckedSourceEventStream.ensureFresh()) {
+                is AudibleEventStreamVertex<EventT> -> freshEventStream
+
+                SilentEventStreamVertex -> {
+                    return SilentEventStreamVertex
+                }
+            }
 
             return construct(
                 propagationContext = propagationContext,
@@ -34,7 +37,7 @@ internal class TakeEventStreamVertex<EventT> private constructor(
 
         fun <EventT> construct(
             propagationContext: Transaction.PropagationContext,
-            initialSourceEventStream: StatelessEventStreamVertex<EventT>,
+            initialSourceEventStream: AudibleEventStreamVertex<EventT>,
             totalCount: Int,
         ): TakeEventStreamVertex<EventT> {
             val boxedState: BoxedState<EventT> = BoxedState(
@@ -86,6 +89,7 @@ internal class TakeEventStreamVertex<EventT> private constructor(
                     }
 
                     override fun handleRedirectionWeak(
+                        rewiringContext: Transaction.RewiringContext,
                         target: TakeEventStreamVertex<EventT>?,
                         targetEventStream: EventStreamVertex<EventT>,
                     ) {
@@ -94,7 +98,7 @@ internal class TakeEventStreamVertex<EventT> private constructor(
                         boxedState.sourceEventStream = targetEventStream
 
                         if (targetEventStream is SilentEventStreamVertex) {
-                            self?.terminate()
+                            self?.terminate(rewiringContext)
                         }
                     }
                 }

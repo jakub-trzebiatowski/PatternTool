@@ -1,13 +1,16 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
-abstract class StatelessCellVertex<ValueT> : DynamicCellVertex<ValueT>() {
+import dev.toolkt.reactive_v3.Transaction
+
+internal abstract class StatelessCellVertex<ValueT> : DynamicCellVertex<ValueT>() {
     enum class Mode {
         Inactive, Active,
     }
 
-    interface Observer<ValueT> {
+    internal interface Observer<ValueT> {
         // propagation phase
         fun handleNewValue(
+            propagationContext: Transaction.PropagationContext,
             newValue: ValueT,
         )
 

@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
+import dev.toolkt.core.platform.PlatformSystem
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex.ReachingWeakListener
@@ -41,11 +42,12 @@ internal class StatefulCellVertex<ValueT> private constructor(
                         val newValue = event
 
                         self.propagateNewValue(
+                            propagationContext = propagationContext,
                             newValue = newValue,
                         )
 
                         propagationContext.enqueueMutation {
-                            mutableCurrentValue = newValue
+                            self.mutableCurrentValue = newValue
                         }
                     }
 
@@ -61,7 +63,7 @@ internal class StatefulCellVertex<ValueT> private constructor(
                             self.freeze(
                                 // FIXME: Atomicity? What if the source event stream updates and terminates at the same time?
                                 ConstCellVertex(
-                                    constValue = mutableCurrentValue,
+                                    constValue = self.mutableCurrentValue,
                                 )
                             )
                         }
@@ -72,8 +74,8 @@ internal class StatefulCellVertex<ValueT> private constructor(
                     initialTakenValues.addListener(
                         listener = weakListener,
                     )
-
                     // TODO: Unregister when terminated?
+
                     val cleanable = globalFinalizationRegistry.register(
                         target = this,
                     ) {

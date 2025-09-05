@@ -19,6 +19,7 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
 
         // rewiring phase
         fun handleRedirection(
+            rewiringContext: Transaction.RewiringContext,
             targetEventStream: EventStreamVertex<EventT>,
         )
     }
@@ -40,9 +41,11 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
         }
 
         final override fun handleRedirection(
+            rewiringContext: Transaction.RewiringContext,
             targetEventStream: EventStreamVertex<EventT>,
         ) {
             handleRedirectionWeak(
+                rewiringContext = rewiringContext,
                 target = targetWeakRef.get(),
                 targetEventStream = targetEventStream,
             )
@@ -55,6 +58,7 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
         )
 
         abstract fun handleRedirectionWeak(
+            rewiringContext: Transaction.RewiringContext,
             target: TargetT?,
             targetEventStream: EventStreamVertex<EventT>,
         )
@@ -78,6 +82,7 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
         }
 
         override fun handleRedirectionWeak(
+            rewiringContext: Transaction.RewiringContext,
             target: TargetT?,
             targetEventStream: EventStreamVertex<EventT>,
         ) {
@@ -102,7 +107,7 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
     final override fun <TransformedEventT> map(
         transform: (EventT) -> TransformedEventT,
     ): EventStreamVertex<TransformedEventT> = MapEventStreamVertex.fresh(
-        freshSourceEventStream = this,
+        uncheckedSourceEventStream = this,
         transform = transform,
     )
 
@@ -180,10 +185,18 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
         }
     }
 
-    protected fun terminate() {
-        TODO()
-    }
+    protected fun terminate(
+        rewiringContext: Transaction.RewiringContext,
+    ) {
+        listeners.forEach { listener ->
+            listener.handleRedirection(
+                rewiringContext = rewiringContext,
+                targetEventStream = SilentEventStreamVertex,
+            )
+        }
 
+        listeners.clear()
+    }
 
     protected fun dispose() {
         TODO()

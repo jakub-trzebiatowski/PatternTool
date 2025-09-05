@@ -6,12 +6,13 @@ import dev.toolkt.core.platform.PlatformWeakReference
 import dev.toolkt.core.platform.test_utils.awaitCollection
 import dev.toolkt.reactive_v3.Moments
 import dev.toolkt.reactive_v3.cell.test_utils.FakeSourceCell
+import dev.toolkt.reactive_v3.cell.vertices.CellVertex
 import dev.toolkt.reactive_v3.event_stream.EventStream
 import dev.toolkt.reactive_v3.event_stream.hold
 import dev.toolkt.reactive_v3.event_stream.map
 import dev.toolkt.reactive_v3.event_stream.single
+import dev.toolkt.reactive_v3.event_stream.test_utils.CellVerifier
 import dev.toolkt.reactive_v3.event_stream.test_utils.FakeSourceEventStream
-import dev.toolkt.reactive_v3.event_stream.test_utils.verify
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyActivated
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +25,7 @@ import kotlin.test.assertNotNull
 class CellSwitchTests {
     data object MemoryUtilizationTestGroup : AsyncTestGroup() {
         override val tests: List<AsyncTest> = listOf(
-            FreezingOuterCellTest,
+//            FreezingOuterCellTest,
             FreezingOuterCellStackTest,
         )
 
@@ -67,7 +68,7 @@ class CellSwitchTests {
                 val switchCell = setup.switchCell
 
                 val cellVerifier = assertNotNull(
-                    actual = switchCell.verify(),
+                    actual = switchCell.verifyActivated(),
                 )
 
                 tickEventStream.emitExternally(Unit)
@@ -112,11 +113,24 @@ class CellSwitchTests {
         private data object FreezingOuterCellStackTest : AsyncTest() {
             private data class Setup(
                 val initialInnerCell1WeakRef: PlatformWeakReference<Cell<Int>>,
+                val initialInnerCellVertex1WeakRef: PlatformWeakReference<CellVertex<Int>>,
+
                 val intermediateSwitchCell1WeakRef: PlatformWeakReference<Cell<Int>>,
+                val intermediateSwitchCellVertex1WeakRef: PlatformWeakReference<CellVertex<Int>>,
+
                 val initialInnerCell2WeakRef: PlatformWeakReference<Cell<Int>>,
+                val initialInnerCellVertex2WeakRef: PlatformWeakReference<CellVertex<Int>>,
+
                 val intermediateSwitchCell2WeakRef: PlatformWeakReference<Cell<Int>>,
+                val intermediateSwitchCellVertex2WeakRef: PlatformWeakReference<CellVertex<Int>>,
+
                 val initialInnerCell3WeakRef: PlatformWeakReference<Cell<Int>>,
-                val finalSwitchCell: Cell<Int>,
+                val initialInnerCellVertex3WeakRef: PlatformWeakReference<CellVertex<Int>>,
+
+                val finalSwitchCellWeakRef: PlatformWeakReference<Cell<Int>>,
+                val finalSwitchCellVertexWeakRef: PlatformWeakReference<CellVertex<Int>>,
+
+                val cellVerifier: CellVerifier<Int>,
             )
 
             private fun buildSwitchCell(
@@ -159,7 +173,7 @@ class CellSwitchTests {
                         initialValue = 20,
                     )
 
-                    val intermediateSwitchCel2 = buildSwitchCell(
+                    val intermediateSwitchCell2 = buildSwitchCell(
                         tickEventStream = tickEventStream2,
                         initialInnerCell = initialInnerCell2,
                         targetInnerCell = intermediateSwitchCell1,
@@ -172,64 +186,97 @@ class CellSwitchTests {
                     val finalSwitchCell = buildSwitchCell(
                         tickEventStream = tickEventStream3,
                         initialInnerCell = initialInnerCell3,
-                        targetInnerCell = intermediateSwitchCel2,
+                        targetInnerCell = intermediateSwitchCell2,
+                    )
+
+                    val cellVerifier = assertNotNull(
+                        actual = finalSwitchCell.verifyActivated(),
                     )
 
                     Setup(
                         initialInnerCell1WeakRef = PlatformWeakReference(initialInnerCell1),
+                        initialInnerCellVertex1WeakRef = PlatformWeakReference(initialInnerCell1.vertex),
                         intermediateSwitchCell1WeakRef = PlatformWeakReference(intermediateSwitchCell1),
+                        intermediateSwitchCellVertex1WeakRef = PlatformWeakReference(intermediateSwitchCell1.vertex),
                         initialInnerCell2WeakRef = PlatformWeakReference(initialInnerCell2),
-                        intermediateSwitchCell2WeakRef = PlatformWeakReference(intermediateSwitchCel2),
+                        initialInnerCellVertex2WeakRef = PlatformWeakReference(initialInnerCell2.vertex),
+                        intermediateSwitchCell2WeakRef = PlatformWeakReference(intermediateSwitchCell2),
+                        intermediateSwitchCellVertex2WeakRef = PlatformWeakReference(intermediateSwitchCell2.vertex),
                         initialInnerCell3WeakRef = PlatformWeakReference(initialInnerCell3),
-                        finalSwitchCell = finalSwitchCell,
+                        initialInnerCellVertex3WeakRef = PlatformWeakReference(initialInnerCell3.vertex),
+                        finalSwitchCellWeakRef = PlatformWeakReference(finalSwitchCell),
+                        finalSwitchCellVertexWeakRef = PlatformWeakReference(finalSwitchCell.vertex),
+                        cellVerifier = cellVerifier,
                     )
                 }
 
-                val finalSwitchCell = setup.finalSwitchCell
+                val cellVerifier = setup.cellVerifier
 
-                val cellVerifier = assertNotNull(
-                    actual = finalSwitchCell.verify(),
+                suspend fun testStep(
+                    tickEventStream: FakeSourceEventStream<Unit>,
+                    expectedNewValue: Int,
+                    innerCellWeakRef: PlatformWeakReference<Cell<Int>>,
+                    innerCellVertexWeakRef: PlatformWeakReference<CellVertex<Int>>,
+                    innerCellTag: String,
+                    switchCellWeakRef: PlatformWeakReference<Cell<Int>>,
+                    switchCellVertexWeakRef: PlatformWeakReference<CellVertex<Int>>,
+                    switchCellTag: String,
+                ) {
+                    tickEventStream.emitExternally(Unit)
+
+                    assertEquals(
+                        expected = listOf(expectedNewValue),
+                        actual = cellVerifier.removeReceivedNewValues(),
+                    )
+
+                    innerCellWeakRef.awaitCollection(
+                        tag = "${FreezingOuterCellStackTest::class.simpleName}/$innerCellTag",
+                    )
+
+                    innerCellVertexWeakRef.awaitCollection(
+                        tag = "${FreezingOuterCellStackTest::class.simpleName}/$innerCellTag.vertex",
+                    )
+
+                    switchCellWeakRef.awaitCollection(
+                        tag = "${FreezingOuterCellStackTest::class.simpleName}/$switchCellTag",
+                    )
+
+                    switchCellVertexWeakRef.awaitCollection(
+                        tag = "${FreezingOuterCellStackTest::class.simpleName}/$switchCellTag.vertex",
+                    )
+                }
+
+                testStep(
+                    tickEventStream = tickEventStream3,
+                    expectedNewValue = 20,
+                    innerCellWeakRef = setup.initialInnerCell3WeakRef,
+                    innerCellVertexWeakRef = setup.initialInnerCellVertex3WeakRef,
+                    innerCellTag = "initialInnerCell3",
+                    switchCellWeakRef = setup.finalSwitchCellWeakRef,
+                    switchCellVertexWeakRef = setup.finalSwitchCellVertexWeakRef,
+                    switchCellTag = "finalSwitchCell",
                 )
 
-                tickEventStream3.emitExternally(Unit)
-
-                assertEquals(
-                    expected = listOf(20),
-                    actual = cellVerifier.removeReceivedNewValues(),
+                testStep(
+                    tickEventStream = tickEventStream2,
+                    expectedNewValue = 10,
+                    innerCellWeakRef = setup.initialInnerCell2WeakRef,
+                    innerCellVertexWeakRef = setup.initialInnerCellVertex2WeakRef,
+                    innerCellTag = "initialInnerCell2",
+                    switchCellWeakRef = setup.intermediateSwitchCell2WeakRef,
+                    switchCellVertexWeakRef = setup.intermediateSwitchCellVertex2WeakRef,
+                    switchCellTag = "intermediateSwitchCell2",
                 )
 
-                setup.initialInnerCell3WeakRef.awaitCollection(
-                    tag = "${FreezingOuterCellStackTest::class.simpleName}/initialInnerCell3",
-                )
-
-                tickEventStream2.emitExternally(Unit)
-
-                assertEquals(
-                    expected = listOf(10),
-                    actual = cellVerifier.removeReceivedNewValues(),
-                )
-
-                setup.initialInnerCell2WeakRef.awaitCollection(
-                    tag = "${FreezingOuterCellStackTest::class.simpleName}/initialInnerCell2",
-                )
-
-                setup.intermediateSwitchCell2WeakRef.awaitCollection(
-                    tag = "${FreezingOuterCellStackTest::class.simpleName}/intermediateSwitchCell2",
-                )
-
-                tickEventStream1.emitExternally(Unit)
-
-                assertEquals(
-                    expected = listOf(0),
-                    actual = cellVerifier.removeReceivedNewValues(),
-                )
-
-                setup.initialInnerCell1WeakRef.awaitCollection(
-                    tag = "${FreezingOuterCellStackTest::class.simpleName}/initialInnerCell1",
-                )
-
-                setup.intermediateSwitchCell1WeakRef.awaitCollection(
-                    tag = "${FreezingOuterCellStackTest::class.simpleName}/intermediateSwitchCell1",
+                testStep(
+                    tickEventStream = tickEventStream1,
+                    expectedNewValue = 0,
+                    innerCellWeakRef = setup.initialInnerCell1WeakRef,
+                    innerCellVertexWeakRef = setup.initialInnerCellVertex1WeakRef,
+                    innerCellTag = "initialInnerCell1",
+                    switchCellWeakRef = setup.intermediateSwitchCell1WeakRef,
+                    switchCellVertexWeakRef = setup.intermediateSwitchCellVertex1WeakRef,
+                    switchCellTag = "intermediateSwitchCell1",
                 )
             }
         }

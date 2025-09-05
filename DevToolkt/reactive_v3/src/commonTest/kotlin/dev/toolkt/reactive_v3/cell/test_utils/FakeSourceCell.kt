@@ -69,6 +69,7 @@ internal class FakeSourceCell<ValueT>(
             newValue: ValueT,
         ) {
             propagateNewValue(
+                propagationContext = propagationContext,
                 newValue = newValue,
             )
 

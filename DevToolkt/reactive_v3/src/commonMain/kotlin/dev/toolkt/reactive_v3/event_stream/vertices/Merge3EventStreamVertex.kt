@@ -103,11 +103,14 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
         }
 
         override fun handleRedirection(
+            rewiringContext: Transaction.RewiringContext,
             targetEventStream: EventStreamVertex<EventT>,
         ) {
             sourceEventStream1 = targetEventStream
 
-            terminateIfAppropriate()
+            terminateIfAppropriate(
+                rewiringContext = rewiringContext
+            )
         }
     }
 
@@ -123,11 +126,14 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
         }
 
         override fun handleRedirection(
+            rewiringContext: Transaction.RewiringContext,
             targetEventStream: EventStreamVertex<EventT>,
         ) {
             sourceEventStream2 = targetEventStream
 
-            terminateIfAppropriate()
+            terminateIfAppropriate(
+                rewiringContext = rewiringContext
+            )
         }
     }
 
@@ -144,21 +150,28 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
         }
 
         override fun handleRedirection(
+            rewiringContext: Transaction.RewiringContext,
             targetEventStream: EventStreamVertex<EventT>,
         ) {
             sourceEventStream3 = targetEventStream
 
-            terminateIfAppropriate()
+            terminateIfAppropriate(
+                rewiringContext = rewiringContext
+            )
         }
     }
 
-    private fun terminateIfAppropriate() {
+    private fun terminateIfAppropriate(
+        rewiringContext: Transaction.RewiringContext,
+    ) {
         val sourceEventStream1 = this.sourceEventStream1
         val sourceEventStream2 = this.sourceEventStream2
         val sourceEventStream3 = this.sourceEventStream3
 
         if (sourceEventStream1 is SilentEventStreamVertex && sourceEventStream2 is SilentEventStreamVertex && sourceEventStream3 is SilentEventStreamVertex) {
-            terminate()
+            terminate(
+                rewiringContext = rewiringContext,
+            )
         }
     }
 

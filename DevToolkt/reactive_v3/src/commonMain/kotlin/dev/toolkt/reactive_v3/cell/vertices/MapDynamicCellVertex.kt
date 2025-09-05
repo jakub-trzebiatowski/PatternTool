@@ -1,6 +1,8 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
-class MapDynamicCellVertex<ValueT, TransformedValueT> private constructor(
+import dev.toolkt.reactive_v3.Transaction
+
+internal class MapDynamicCellVertex<ValueT, TransformedValueT> private constructor(
     private var sourceCell: CellVertex<ValueT>,
     private val transform: (ValueT) -> TransformedValueT,
 ) : StatelessCellVertex<TransformedValueT>() {
@@ -23,9 +25,11 @@ class MapDynamicCellVertex<ValueT, TransformedValueT> private constructor(
 
     private val observer = object : Observer<ValueT> {
         override fun handleNewValue(
+            propagationContext: Transaction.PropagationContext,
             newValue: ValueT,
         ) {
             propagateNewValue(
+                propagationContext = propagationContext,
                 newValue = transform(newValue),
             )
         }

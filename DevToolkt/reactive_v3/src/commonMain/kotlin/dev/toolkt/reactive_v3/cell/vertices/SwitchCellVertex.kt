@@ -1,8 +1,9 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
+import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.Cell
 
-class SwitchCellVertex<ValueT> private constructor(
+internal class SwitchCellVertex<ValueT> private constructor(
     private var outerCell: CellVertex<Cell<ValueT>>,
     private var innerCell: CellVertex<ValueT>?,
 ) : StatelessCellVertex<ValueT>() {
@@ -21,47 +22,48 @@ class SwitchCellVertex<ValueT> private constructor(
 
     private val outerObserver = object : Observer<Cell<ValueT>> {
         override fun handleNewValue(
+            propagationContext: Transaction.PropagationContext,
             newValue: Cell<ValueT>,
         ) {
-            val oldInnerCell = innerCell
-                ?: throw IllegalStateException("Cannot switch inner cell without an existing observed inner cell")
-
             val newInnerCell = newValue.vertex
 
             propagateNewValue(
+                propagationContext = propagationContext,
                 newValue = newInnerCell.retrieveValue(),
             )
 
-            // TODO: Add/remove observers in the rewiring phase
-            // This should be caught by tests ^
+            propagationContext.enqueueRewiring {
+                val oldInnerCell = innerCell
+                    ?: throw IllegalStateException("Cannot switch inner cell without an existing observed inner cell")
 
-            when (oldInnerCell) {
-                is DynamicCellVertex<ValueT> -> {
-                    oldInnerCell.removeObserver(
-                        observer = innerObserver,
-                    )
+                when (oldInnerCell) {
+                    is DynamicCellVertex<ValueT> -> {
+                        oldInnerCell.removeObserver(
+                            observer = innerObserver,
+                        )
+                    }
+
+                    is InertCellVertex<ValueT> -> {
+                        // The old inner cell already froze
+                    }
                 }
 
-                is InertCellVertex<ValueT> -> {
-                    // The old inner cell already froze
+                // What if the new cell succeeds at the moment when the outer cell updates to it?
+                when (newInnerCell) {
+                    is DynamicCellVertex<ValueT> -> {
+                        newInnerCell.addObserver(
+                            observer = innerObserver,
+                        )
+                    }
+
+                    is InertCellVertex<ValueT> -> {
+                        // The new inner cell is already inert. We don't need to observe it, but we also don't need to do
+                        // anything special.
+                    }
                 }
+
+                innerCell = newInnerCell
             }
-
-            when (newInnerCell) {
-                is DynamicCellVertex<ValueT> -> {
-                    newInnerCell.addObserver(
-                        observer = innerObserver,
-                    )
-                }
-
-                is InertCellVertex<ValueT> -> {
-                    // The new inner cell is already inert. We don't need to observe it, but we also don't need to do
-                    // anything special.
-                }
-            }
-
-            // FIXME: This shouldn't happen now
-            innerCell = newInnerCell
         }
 
         override fun handleSuccession(
@@ -80,7 +82,7 @@ class SwitchCellVertex<ValueT> private constructor(
                     }
 
                     is InertCellVertex<ValueT> -> freeze(
-                        frozenCell = innerSuccessorCell
+                        frozenCell = innerSuccessorCell,
                     )
                 }
             }
@@ -89,9 +91,11 @@ class SwitchCellVertex<ValueT> private constructor(
 
     private val innerObserver = object : Observer<ValueT> {
         override fun handleNewValue(
+            propagationContext: Transaction.PropagationContext,
             newValue: ValueT,
         ) {
             propagateNewValue(
+                propagationContext = propagationContext,
                 newValue = newValue,
             )
         }

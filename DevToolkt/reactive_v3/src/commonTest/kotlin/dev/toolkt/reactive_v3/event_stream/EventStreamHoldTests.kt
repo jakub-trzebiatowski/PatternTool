@@ -11,10 +11,13 @@ import dev.toolkt.reactive_v3.cell.sampleExternally
 import dev.toolkt.reactive_v3.event_stream.test_utils.FakeSourceEventStream
 import dev.toolkt.reactive_v3.event_stream.test_utils.verify
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyActivated
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * TODO:
@@ -33,18 +36,22 @@ class EventStreamHoldTests {
                 val sourceEventStream = FakeSourceEventStream<Int>()
 
                 // Create a `hold` cell that will not have any observers at all
-                val holdCellWeakRef = PlatformWeakReference(
-                    Transaction.execute {
-                        sourceEventStream.hold(1)
-                    },
-                )
+                val (holdCellWeakRef, holdCellVertexWeakRef) = Transaction.execute {
+                    sourceEventStream.hold(1)
+                }.let { holdCell ->
+                    Pair(
+                        PlatformWeakReference(holdCell),
+                        PlatformWeakReference(holdCell.vertex),
+                    )
+                }
+
 
                 assertEquals(
                     expected = 1,
                     actual = sourceEventStream.listenerCount,
                 )
 
-                // Verify that the tested cell is not kept alive indefinitely by the upstream listener
+                // Verify that the tested cell object is not kept alive indefinitely
                 holdCellWeakRef.awaitCollection(
                     tag = "${NonObservedTest::class.simpleName}/holdCell",
                 )
@@ -52,6 +59,17 @@ class EventStreamHoldTests {
                 assertNull(
                     actual = holdCellWeakRef.get(),
                 )
+
+                // Verify that the tested cell vertex is not kept alive indefinitely
+                holdCellVertexWeakRef.awaitCollection(
+                    tag = "${NonObservedTest::class.simpleName}/holdCellVertex",
+                )
+
+                assertNull(
+                    actual = holdCellVertexWeakRef.get(),
+                )
+
+                delay(100.milliseconds)
 
                 assertEquals(
                     expected = 0,

@@ -3,7 +3,6 @@ package dev.toolkt.reactive_v3.event_stream.test_utils
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.event_stream.EventStream
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
-import dev.toolkt.reactive_v3.event_stream.vertices.StatelessEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex.Listener
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.SilentEventStreamVertex
@@ -24,6 +23,7 @@ class EventStreamVerifier<EventT> internal constructor(
         }
 
         override fun handleRedirection(
+            rewiringContext: Transaction.RewiringContext,
             targetEventStream: EventStreamVertex<EventT>,
         ) {
             sourceEventStream = targetEventStream
