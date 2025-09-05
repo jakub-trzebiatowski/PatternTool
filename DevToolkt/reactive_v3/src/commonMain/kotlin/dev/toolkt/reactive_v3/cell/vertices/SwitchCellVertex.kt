@@ -10,7 +10,7 @@ class SwitchCellVertex<ValueT> private constructor(
         fun <ValueT> fresh(
             uncheckedOuterCell: CellVertex<Cell<ValueT>>,
         ): CellVertex<ValueT> = when (val freshOuterCell = uncheckedOuterCell.ensureFresh()) {
-            is DynamicCellVertex<Cell<ValueT>> -> SwitchCellVertex(
+            is DynamicCellVertexBase<Cell<ValueT>> -> SwitchCellVertex(
                 outerCell = freshOuterCell,
                 innerCell = null,
             )
@@ -54,7 +54,7 @@ class SwitchCellVertex<ValueT> private constructor(
 
             if (outerSuccessorCell is InertCellVertex<Cell<ValueT>>) {
                 when (val innerSuccessorCell = outerSuccessorCell.retrieveValue().vertex) {
-                    is DynamicCellVertex<ValueT> -> {
+                    is DynamicCellVertexBase<ValueT> -> {
                         migrate(
                             targetCell = innerSuccessorCell,
                         )
@@ -89,7 +89,7 @@ class SwitchCellVertex<ValueT> private constructor(
 
     override fun refresh(): CellVertex<ValueT> {
         val freshSourceCell = when (val freshSourceCell = outerCell.ensureFresh()) {
-            is DynamicCellVertex<Cell<ValueT>> -> freshSourceCell
+            is DynamicCellVertexBase<Cell<ValueT>> -> freshSourceCell
 
             is InertCellVertex<Cell<ValueT>> -> {
                 return freshSourceCell.retrieveValue().vertex

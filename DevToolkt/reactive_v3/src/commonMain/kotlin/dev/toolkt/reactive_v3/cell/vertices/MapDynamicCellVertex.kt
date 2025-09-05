@@ -6,10 +6,10 @@ class MapDynamicCellVertex<ValueT, TransformedValueT> private constructor(
 ) : DynamicCellVertex<TransformedValueT>() {
     companion object {
         fun <ValueT, TransformedValueT> fresh(
-            uncheckedSourceCell: CellVertex<ValueT>,
+            uncheckedSourceCell: DynamicCellVertexBase<ValueT>,
             transform: (ValueT) -> TransformedValueT,
         ): CellVertex<TransformedValueT> = when (val freshSourceCell = uncheckedSourceCell.ensureFresh()) {
-            is DynamicCellVertex<ValueT> -> MapDynamicCellVertex(
+            is DynamicCellVertexBase<ValueT> -> MapDynamicCellVertex(
                 sourceCell = freshSourceCell,
                 transform = transform,
             )
@@ -54,7 +54,7 @@ class MapDynamicCellVertex<ValueT, TransformedValueT> private constructor(
 
     override fun refresh(): CellVertex<TransformedValueT> {
         val freshSourceCell = when (val freshSourceCell = sourceCell.ensureFresh()) {
-            is DynamicCellVertex<ValueT> -> freshSourceCell
+            is DynamicCellVertexBase<ValueT> -> freshSourceCell
 
             is InertCellVertex<ValueT> -> {
                 return MapInertCellVertex(

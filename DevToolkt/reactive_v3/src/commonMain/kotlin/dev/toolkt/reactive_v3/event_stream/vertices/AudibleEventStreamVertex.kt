@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v3.event_stream.vertices
 
+import dev.toolkt.core.platform.PlatformWeakReference
 import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
@@ -11,7 +12,7 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
         Paused, Resumed,
     }
 
-    interface Listener<EventT> {
+    interface Listener<in EventT> {
         // propagation phase
         fun handleEvent(
             propagationContext: Transaction.PropagationContext,
@@ -20,6 +21,47 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
 
         // rewiring phase
         fun handleRedirection(
+            targetEventStream: EventStreamVertex<EventT>,
+        )
+    }
+
+    abstract class WeakListener<TargetT : Any, in EventT>(
+        target: TargetT,
+    ) : Listener<EventT> {
+        private val targetWeakRef = PlatformWeakReference(target)
+
+        final override fun handleEvent(
+            propagationContext: Transaction.PropagationContext,
+            event: EventT,
+        ) {
+            val target = targetWeakRef.get() ?: return
+
+            handleEvent(
+                propagationContext = propagationContext,
+                target = target,
+                event = event,
+            )
+        }
+
+        final override fun handleRedirection(
+            targetEventStream: EventStreamVertex<EventT>,
+        ) {
+            val target = targetWeakRef.get() ?: return
+
+            handleRedirection(
+                target = target,
+                targetEventStream = targetEventStream,
+            )
+        }
+
+        abstract fun handleEvent(
+            propagationContext: Transaction.PropagationContext,
+            target: TargetT,
+            event: EventT,
+        )
+
+        abstract fun handleRedirection(
+            target: TargetT,
             targetEventStream: EventStreamVertex<EventT>,
         )
     }
