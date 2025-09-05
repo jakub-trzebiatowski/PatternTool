@@ -35,24 +35,20 @@ internal class MapDynamicCellVertex<ValueT, TransformedValueT> private construct
         }
 
         override fun handleSuccession(
+            rewiringContext: Transaction.RewiringContext,
             successorCell: CellVertex<ValueT>,
         ) {
             sourceCell = successorCell
 
-            freezeIfAppropriate()
-        }
-    }
-
-    private fun freezeIfAppropriate() {
-        val sourceCell = this.sourceCell
-
-        if (sourceCell is InertCellVertex<ValueT>) {
-            freeze(
-                frozenCell = MapInertCellVertex(
-                    sourceCell = sourceCell,
-                    transform = transform,
-                ),
-            )
+            if (successorCell is InertCellVertex<ValueT>) {
+                freeze(
+                    rewiringContext = rewiringContext,
+                    frozenCell = MapInertCellVertex(
+                        sourceCell = successorCell,
+                        transform = transform,
+                    ),
+                )
+            }
         }
     }
 

@@ -56,10 +56,12 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     }
 
     protected fun freeze(
+        rewiringContext: Transaction.RewiringContext,
         frozenCell: InertCellVertex<ValueT>,
     ) {
         observers.forEach {
             it.handleSuccession(
+                rewiringContext = rewiringContext,
                 successorCell = frozenCell,
             )
         }
@@ -68,12 +70,14 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     }
 
     protected fun migrate(
+        rewiringContext: Transaction.RewiringContext,
         targetCell: DynamicCellVertex<ValueT>,
     ) {
         targetCell.observers.addAll(observers)
 
         observers.forEach {
             it.handleSuccession(
+                rewiringContext = rewiringContext,
                 successorCell = targetCell,
             )
         }

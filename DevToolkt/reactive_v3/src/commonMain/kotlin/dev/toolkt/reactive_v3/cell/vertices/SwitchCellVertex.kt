@@ -67,6 +67,7 @@ internal class SwitchCellVertex<ValueT> private constructor(
         }
 
         override fun handleSuccession(
+            rewiringContext: Transaction.RewiringContext,
             successorCell: CellVertex<Cell<ValueT>>,
         ) {
             val outerSuccessorCell = successorCell
@@ -77,11 +78,13 @@ internal class SwitchCellVertex<ValueT> private constructor(
                 when (val innerSuccessorCell = outerSuccessorCell.retrieveValue().vertex) {
                     is DynamicCellVertex<ValueT> -> {
                         migrate(
+                            rewiringContext = rewiringContext,
                             targetCell = innerSuccessorCell,
                         )
                     }
 
                     is InertCellVertex<ValueT> -> freeze(
+                        rewiringContext = rewiringContext,
                         frozenCell = innerSuccessorCell,
                     )
                 }
@@ -101,6 +104,7 @@ internal class SwitchCellVertex<ValueT> private constructor(
         }
 
         override fun handleSuccession(
+            rewiringContext: Transaction.RewiringContext,
             successorCell: CellVertex<ValueT>,
         ) {
             innerCell = successorCell

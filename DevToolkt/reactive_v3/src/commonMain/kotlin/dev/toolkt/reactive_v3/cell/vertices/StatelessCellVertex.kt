@@ -18,6 +18,7 @@ internal abstract class StatelessCellVertex<ValueT> : DynamicCellVertex<ValueT>(
 
         // rewiring phase
         abstract fun handleSuccession(
+            rewiringContext: Transaction.RewiringContext,
             successorCell: CellVertex<ValueT>,
         )
     }

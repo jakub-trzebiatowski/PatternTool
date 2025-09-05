@@ -88,6 +88,7 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
             targetEventStream: EventStreamVertex<EventT>,
         ) {
             handleRedirectionWeakReaching(
+                rewiringContext = rewiringContext,
                 target = target ?: return,
                 targetEventStream = targetEventStream,
             )
@@ -100,6 +101,7 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
         )
 
         abstract fun handleRedirectionWeakReaching(
+            rewiringContext: Transaction.RewiringContext,
             target: TargetT,
             targetEventStream: EventStreamVertex<EventT>,
         )

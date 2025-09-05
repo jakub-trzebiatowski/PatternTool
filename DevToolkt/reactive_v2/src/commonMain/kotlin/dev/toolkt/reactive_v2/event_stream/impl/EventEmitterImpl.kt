@@ -10,11 +10,15 @@ internal class EventEmitterImpl<EventT> private constructor() : EventStreamImpl<
     override val isTerminated: Boolean
         get() = TODO("Not yet implemented")
 
-    override fun onFirstSubscriberAdded(rewiringContext: Transaction.RewiringContext) {
+    override fun onFirstSubscriberAdded(
+        rewiringContext: Transaction.RewiringContext,
+    ) {
         TODO("Not yet implemented")
     }
 
-    override fun onLastSubscriberRemoved(rewiringContext: Transaction.RewiringContext) {
+    override fun onLastSubscriberRemoved(
+        rewiringContext: Transaction.RewiringContext,
+    ) {
         TODO("Not yet implemented")
     }
 }

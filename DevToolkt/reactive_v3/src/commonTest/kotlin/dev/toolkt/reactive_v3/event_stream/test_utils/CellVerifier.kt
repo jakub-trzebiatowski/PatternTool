@@ -23,6 +23,7 @@ class CellVerifier<ValueT> internal constructor(
         }
 
         override fun handleSuccession(
+            rewiringContext: Transaction.RewiringContext,
             successorCell: CellVertex<ValueT>,
         ) {
             sourceCell = successorCell

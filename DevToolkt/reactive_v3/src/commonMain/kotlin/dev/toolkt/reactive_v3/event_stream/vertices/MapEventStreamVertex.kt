@@ -54,7 +54,9 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
             sourceEventStream = targetEventStream
 
             if (targetEventStream is SilentEventStreamVertex) {
-                terminate(rewiringContext)
+                terminate(
+                    rewiringContext = rewiringContext,
+                )
             }
         }
     }

@@ -100,7 +100,9 @@ internal class TakeEventStreamVertex<EventT> private constructor(
                         boxedState.sourceEventStream = targetEventStream
 
                         if (targetEventStream is SilentEventStreamVertex) {
-                            self?.terminate(rewiringContext)
+                            self?.terminate(
+                                rewiringContext = rewiringContext,
+                            )
                         }
                     }
                 }

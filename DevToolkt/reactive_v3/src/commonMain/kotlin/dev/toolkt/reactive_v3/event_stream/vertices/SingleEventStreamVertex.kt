@@ -91,7 +91,9 @@ internal class SingleEventStreamVertex<EventT> private constructor(
                         sourceEventStreamBox.sourceEventStream = targetEventStream
 
                         if (targetEventStream is SilentEventStreamVertex) {
-                            self?.terminate(rewiringContext)
+                            self?.terminate(
+                                rewiringContext = rewiringContext,
+                            )
                         }
                     }
                 }

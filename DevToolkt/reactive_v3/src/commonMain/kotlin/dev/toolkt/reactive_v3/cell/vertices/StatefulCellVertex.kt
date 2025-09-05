@@ -1,6 +1,5 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
-import dev.toolkt.core.platform.PlatformSystem
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex.ReachingWeakListener
@@ -54,6 +53,7 @@ internal class StatefulCellVertex<ValueT> private constructor(
                     }
 
                     override fun handleRedirectionWeakReaching(
+                        rewiringContext: Transaction.RewiringContext,
                         target: StatefulCellVertex<ValueT>,
                         targetEventStream: EventStreamVertex<ValueT>,
                     ) {
@@ -64,6 +64,7 @@ internal class StatefulCellVertex<ValueT> private constructor(
                         if (targetEventStream is SilentEventStreamVertex) {
                             self.freeze(
                                 // FIXME: Atomicity? What if the source event stream updates and terminates at the same time?
+                                rewiringContext,
                                 ConstCellVertex(
                                     constValue = self.mutableCurrentValue,
                                 )
