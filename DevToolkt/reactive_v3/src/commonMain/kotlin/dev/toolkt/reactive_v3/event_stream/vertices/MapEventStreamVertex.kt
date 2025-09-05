@@ -1,5 +1,7 @@
 package dev.toolkt.reactive_v3.event_stream.vertices
 
+import dev.toolkt.reactive_v3.Transaction
+
 internal class MapEventStreamVertex<EventT, TransformedEventT> private constructor(
     initialSourceEventStream: AudibleEventStreamVertex<EventT>,
     private val transform: (EventT) -> TransformedEventT,
@@ -31,9 +33,11 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
 
     private val sourceListener = object : Listener<EventT> {
         override fun handleEvent(
+            propagationContext: Transaction.PropagationContext,
             event: EventT,
         ) {
             propagateEvent(
+                propagationContext = propagationContext,
                 event = transform(event),
             )
         }

@@ -86,7 +86,7 @@ internal class FakeSourceCell<ValueT>(
         get() = fakeVertex
 
     /**
-     * Set the cell's value inside a transaction.
+     * Set the fake cell's value inside a transaction.
      */
     fun setExternally(
         newValue: ValueT,
@@ -100,7 +100,7 @@ internal class FakeSourceCell<ValueT>(
     }
 
     /**
-     * Set the cell's value inside a transaction, and run the given block at the end of that transaction.
+     * Set the fake cell's value inside a transaction, and run the given block at the end of that transaction.
      */
     fun <ResultT> setExternally(
         newValue: ValueT,

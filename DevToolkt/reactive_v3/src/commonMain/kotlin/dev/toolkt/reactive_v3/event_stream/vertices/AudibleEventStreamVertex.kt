@@ -14,6 +14,7 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
     interface Listener<EventT> {
         // propagation phase
         fun handleEvent(
+            propagationContext: Transaction.PropagationContext,
             event: EventT,
         )
 
@@ -100,10 +101,12 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
         get() = listeners.size
 
     protected fun propagateEvent(
+        propagationContext: Transaction.PropagationContext,
         event: EventT,
     ) {
         listeners.forEach { listener ->
             listener.handleEvent(
+                propagationContext = propagationContext,
                 event = event,
             )
         }

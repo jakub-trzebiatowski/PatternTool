@@ -1,5 +1,7 @@
 package dev.toolkt.reactive_v3.event_stream.vertices
 
+import dev.toolkt.reactive_v3.Transaction
+
 internal class Merge2EventStreamVertex<EventT> private constructor(
     initialSourceEventStream1: AudibleEventStreamVertex<EventT>,
     initialSourceEventStream2: AudibleEventStreamVertex<EventT>,
@@ -45,9 +47,11 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
 
     private val sourceListener1 = object : Listener<EventT> {
         override fun handleEvent(
+            propagationContext: Transaction.PropagationContext,
             event: EventT,
         ) {
             propagateEvent(
+                propagationContext = propagationContext,
                 event = event,
             )
         }
@@ -63,9 +67,11 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
 
     private val sourceListener2 = object : Listener<EventT> {
         override fun handleEvent(
+            propagationContext: Transaction.PropagationContext,
             event: EventT,
         ) {
             propagateEvent(
+                propagationContext = propagationContext,
                 event = event,
             )
         }

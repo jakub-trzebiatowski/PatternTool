@@ -1,5 +1,7 @@
 package dev.toolkt.reactive_v3.event_stream.test_utils
 
+import dev.toolkt.reactive_v3.MomentContext
+import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.event_stream.LiveEventStream
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
@@ -14,8 +16,14 @@ internal class FakeSourceEventStream<EventT> : LiveEventStream<EventT>() {
         override fun pause() {
         }
 
-        fun propagateEventExternally(event: EventT) {
-            propagateEvent(event = event)
+        fun process(
+            propagationContext: Transaction.PropagationContext,
+            event: EventT,
+        ) {
+            propagateEvent(
+                propagationContext = propagationContext,
+                event = event,
+            )
         }
     }
 
@@ -24,10 +32,39 @@ internal class FakeSourceEventStream<EventT> : LiveEventStream<EventT>() {
     override val vertex: EventStreamVertex<EventT>
         get() = fakeVertex
 
-    fun emitExternally(event: EventT) {
-        fakeVertex.propagateEventExternally(
+
+    /**
+     * Emit an event from the fake event stream inside a transaction.
+     */
+    fun emitExternally(
+        event: EventT,
+    ) {
+        Transaction.propagate { propagationContext ->
+            fakeVertex.process(
+                propagationContext = propagationContext,
+                event = event,
+            )
+        }
+    }
+
+    /**
+     * Emit an event from the fake event stream inside a transaction, and run the given block at the end of that
+     * transaction.
+     */
+    fun <ResultT> emitExternally(
+        event: EventT,
+        block: context(MomentContext) () -> ResultT,
+    ): ResultT = Transaction.propagate { propagationContext ->
+        fakeVertex.process(
+            propagationContext = propagationContext,
             event = event,
         )
+
+        with(
+            MomentContext(propagationContext = propagationContext),
+        ) {
+            block()
+        }
     }
 
     val listenerCount: Int

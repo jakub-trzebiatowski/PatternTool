@@ -6,6 +6,7 @@ import dev.toolkt.core.platform.PlatformWeakReference
 import dev.toolkt.core.platform.test_utils.awaitCollection
 import dev.toolkt.reactive_v3.Moments
 import dev.toolkt.reactive_v3.Transaction
+import dev.toolkt.reactive_v3.cell.sample
 import dev.toolkt.reactive_v3.cell.sampleExternally
 import dev.toolkt.reactive_v3.event_stream.test_utils.FakeSourceEventStream
 import dev.toolkt.reactive_v3.event_stream.test_utils.verify
@@ -106,6 +107,12 @@ class EventStreamHoldTests {
         )
     }
 
+    /**
+     * When the tested cell is sampled, it should give the currently held value.
+     *
+     * As we can't afford missing even one event for correctness reasons, this
+     * must work even without a single downstream observer.
+     */
     @Test
     fun testHold_sampling() {
         val eventSource = FakeSourceEventStream<Int>()
@@ -130,6 +137,33 @@ class EventStreamHoldTests {
         )
     }
 
+    /**
+     * When the tested cell is sampled at the same moment when the source event stream emits, the sampled value should
+     * be the previously held value.
+     */
+    @Test
+    fun testHold_atomicity() {
+        val sourceEventStream = FakeSourceEventStream<Int>()
+
+        val holdCell = Moments.external {
+            sourceEventStream.hold(initialValue = 10)
+        }
+
+        val sampledValue = sourceEventStream.emitExternally(
+            event = 20,
+        ) {
+            holdCell.sample()
+        }
+
+        assertEquals(
+            expected = 10,
+            actual = sampledValue,
+        )
+    }
+
+    /**
+     * When the source event stream emits, that new value should be propagated to the downstream observers.
+     */
     @Test
     fun testHold_propagation() {
         val eventSource = FakeSourceEventStream<Int>()
