@@ -14,7 +14,7 @@ class EventStreamVerifier<EventT> internal constructor(
 
     private val receivedEvents = mutableListOf<EventT>()
 
-    private val listener = object : Listener<EventT> {
+    private val listener = object : Listener<EventT>() {
         override fun handleEvent(
             propagationContext: Transaction.PropagationContext,
             event: EventT,

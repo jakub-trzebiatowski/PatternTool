@@ -48,7 +48,7 @@ internal fun <TargetT : Any, EventT> EventStream<EventT>.listenWeak(
     val targetWeakRef = PlatformWeakReference(target)
 
     val innerSubscription = this.listen(
-        listener = object : Listener<EventT> {
+        listener = object : Listener<EventT>() {
             override fun handle(
                 transaction: Transaction,
                 event: EventT,
@@ -89,7 +89,7 @@ internal fun <TargetT : Any, EventT> EventStreamVertex<EventT>.subscribeNowWeak(
     val targetWeakRef = PlatformWeakReference(target)
 
     val innerSubscription = this.subscribeNow(
-        listener = object : Listener<EventT> {
+        listener = object : Listener<EventT>() {
             override fun handle(
                 transaction: Transaction,
                 event: EventT,

@@ -16,8 +16,6 @@ suspend fun <T : Any> PlatformWeakReference<T>.awaitCollection(
 
     PlatformSystem.collectGarbageForced()
 
-
-
     suspendCancellableCoroutine { continuation ->
         val target = get() ?: continuation.resume(Unit)
 

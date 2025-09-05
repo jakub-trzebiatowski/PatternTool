@@ -23,7 +23,7 @@ internal class MapDynamicCellVertex<ValueT, TransformedValueT> private construct
         }
     }
 
-    private val observer = object : Observer<ValueT> {
+    private val observer = object : Observer<ValueT>() {
         override fun handleNewValue(
             propagationContext: Transaction.PropagationContext,
             newValue: ValueT,

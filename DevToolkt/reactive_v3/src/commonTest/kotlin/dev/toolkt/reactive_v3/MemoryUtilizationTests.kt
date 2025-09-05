@@ -10,7 +10,7 @@ import kotlin.time.Duration.Companion.seconds
 
 class MemoryUtilizationTests {
     private data object TestSuite : GarbageCollectionPressureTestSuite() {
-        override val timeout: Duration = 222.seconds
+        override val timeout: Duration = 2.seconds
 
         override val groups = listOf(
 //            EventStreamHoldTests.MemoryUtilizationTestGroup,

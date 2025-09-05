@@ -1,11 +1,12 @@
 package dev.toolkt.reactive_v3.event_stream.vertices
 
+import dev.toolkt.reactive_v3.Entity
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
 import dev.toolkt.reactive_v3.cell.vertices.ConstCellVertex
 import dev.toolkt.reactive_v3.event_stream.EventStream
 
-sealed class EventStreamVertex<out EventT> {
+sealed class EventStreamVertex<out EventT> : Entity() {
     internal abstract fun ensureFresh(): EventStreamVertex<EventT>
 
     internal abstract fun wrap(): EventStream<EventT>

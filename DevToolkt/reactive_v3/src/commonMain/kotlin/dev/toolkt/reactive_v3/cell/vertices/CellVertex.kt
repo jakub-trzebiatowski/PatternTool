@@ -1,8 +1,9 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
+import dev.toolkt.reactive_v3.Entity
 import dev.toolkt.reactive_v3.cell.Cell
 
-sealed class CellVertex<out ValueT> {
+sealed class CellVertex<out ValueT> : Entity() {
     internal abstract fun ensureFresh(): CellVertex<ValueT>
 
     internal abstract fun retrieveValue(): ValueT

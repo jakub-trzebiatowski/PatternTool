@@ -45,8 +45,10 @@ internal class SingleEventStreamVertex<EventT> private constructor(
             return SingleEventStreamVertex(
                 initialSourceEventStreamBox = sourceEventStreamBox,
             ).apply {
+                val self = this
+
                 val sourceWeakListener = object : WeakListener<SingleEventStreamVertex<EventT>, EventT>(
-                    target = this,
+                    target = self,
                 ) {
                     override fun handleEventWeak(
                         propagationContext: Transaction.PropagationContext,

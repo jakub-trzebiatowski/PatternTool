@@ -2,6 +2,7 @@ package dev.toolkt.reactive_v3.event_stream.vertices
 
 import dev.toolkt.core.platform.PlatformWeakReference
 import dev.toolkt.core.platform.platformNativeSetOf
+import dev.toolkt.reactive_v3.Entity
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
 import dev.toolkt.reactive_v3.cell.vertices.StatefulCellVertex
@@ -10,15 +11,15 @@ import dev.toolkt.reactive_v3.event_stream.OperatedEventStream
 
 // TODO: Rename
 internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<EventT>() {
-    interface Listener<in EventT> {
+    abstract class Listener<in EventT> : Entity() {
         // propagation phase
-        fun handleEvent(
+        abstract fun handleEvent(
             propagationContext: Transaction.PropagationContext,
             event: EventT,
         )
 
         // rewiring phase
-        fun handleRedirection(
+        abstract fun handleRedirection(
             rewiringContext: Transaction.RewiringContext,
             targetEventStream: EventStreamVertex<EventT>,
         )
@@ -26,7 +27,7 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
 
     abstract class WeakListener<TargetT : Any, in EventT>(
         target: TargetT,
-    ) : Listener<EventT> {
+    ) : Listener<EventT>() {
         private val targetWeakRef = PlatformWeakReference(target)
 
         final override fun handleEvent(

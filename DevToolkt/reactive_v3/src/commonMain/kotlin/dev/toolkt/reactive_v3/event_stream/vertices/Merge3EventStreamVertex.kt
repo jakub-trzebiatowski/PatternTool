@@ -91,7 +91,7 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
 
     private var sourceEventStream3: EventStreamVertex<EventT> = initialSourceEventStream3
 
-    private val sourceListener1 = object : Listener<EventT> {
+    private val sourceListener1 = object : Listener<EventT>() {
         override fun handleEvent(
             propagationContext: Transaction.PropagationContext,
             event: EventT,
@@ -114,7 +114,7 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
         }
     }
 
-    private val sourceListener2 = object : Listener<EventT> {
+    private val sourceListener2 = object : Listener<EventT>() {
         override fun handleEvent(
             propagationContext: Transaction.PropagationContext,
             event: EventT,
@@ -138,7 +138,7 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
     }
 
 
-    private val sourceListener3 = object : Listener<EventT> {
+    private val sourceListener3 = object : Listener<EventT>() {
         override fun handleEvent(
             propagationContext: Transaction.PropagationContext,
             event: EventT,

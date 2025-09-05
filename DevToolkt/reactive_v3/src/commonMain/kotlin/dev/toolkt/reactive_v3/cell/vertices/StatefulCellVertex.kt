@@ -30,8 +30,10 @@ internal class StatefulCellVertex<ValueT> private constructor(
                 initialValue = initialValue,
                 takenValuesBox = takenValuesBox,
             ).apply {
+                val self = this
+
                 val weakListener = object : ReachingWeakListener<StatefulCellVertex<ValueT>, ValueT>(
-                    target = this,
+                    target = self,
                 ) {
                     override fun handleEventWeakReaching(
                         propagationContext: Transaction.PropagationContext,

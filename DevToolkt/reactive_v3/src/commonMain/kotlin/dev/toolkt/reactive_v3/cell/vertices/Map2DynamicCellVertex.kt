@@ -43,7 +43,7 @@ internal class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
 
     private var sourceCell2: CellVertex<ValueT2> = initialSourceCell2
 
-    private val observer1 = object : Observer<ValueT1> {
+    private val observer1 = object : Observer<ValueT1>() {
         override fun handleNewValue(
             propagationContext: Transaction.PropagationContext,
             newValue: ValueT1,
@@ -66,7 +66,7 @@ internal class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
         }
     }
 
-    private val observer2 = object : Observer<ValueT2> {
+    private val observer2 = object : Observer<ValueT2>() {
         override fun handleNewValue(
             propagationContext: Transaction.PropagationContext,
             newValue: ValueT2,

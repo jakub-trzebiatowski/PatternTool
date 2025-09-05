@@ -4,6 +4,7 @@ import dev.toolkt.core.async_tests.AsyncTest
 import dev.toolkt.core.async_tests.AsyncTestGroup
 import dev.toolkt.core.platform.PlatformWeakReference
 import dev.toolkt.core.platform.test_utils.awaitCollection
+import dev.toolkt.reactive_v3.Entity
 import dev.toolkt.reactive_v3.Moments
 import dev.toolkt.reactive_v3.cell.test_utils.FakeSourceCell
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
@@ -14,6 +15,7 @@ import dev.toolkt.reactive_v3.event_stream.single
 import dev.toolkt.reactive_v3.event_stream.test_utils.CellVerifier
 import dev.toolkt.reactive_v3.event_stream.test_utils.FakeSourceEventStream
 import dev.toolkt.reactive_v3.event_stream.test_utils.verifyActivated
+import dev.toolkt.reactive_v3.test_utils.awaitEntityCollection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -137,13 +139,20 @@ class CellSwitchTests {
                 tickEventStream: EventStream<Unit>,
                 initialInnerCell: Cell<Int>,
                 targetInnerCell: Cell<Int>,
+                tag: String,
             ): Cell<Int> {
                 val outerCell = Moments.external {
-                    tickEventStream.single().map {
+                    tickEventStream.single().apply {
+                        vertex.setUserTag("$tag/tickEventStream.single")
+                    }.map {
                         targetInnerCell
+                    }.apply {
+                        vertex.setUserTag("$tag/(...).map")
                     }.hold(
                         initialValue = initialInnerCell,
-                    )
+                    ).apply {
+                        vertex.setUserTag("$tag/(...).hold")
+                    }
                 }
 
                 return Cell.switch(outerCell)
@@ -161,33 +170,50 @@ class CellSwitchTests {
                 val setup = run {
                     val initialInnerCell1 = FakeSourceCell(
                         initialValue = 10,
-                    )
+                    ).apply {
+                        vertex.setUserTag("initialInnerCell1")
+                    }
 
                     val intermediateSwitchCell1 = buildSwitchCell(
                         tickEventStream = tickEventStream1,
                         initialInnerCell = initialInnerCell1,
                         targetInnerCell = targetInnerCell,
-                    )
+                        tag = "buildSwitchCell[intermediateSwitchCell1]",
+                    ).apply {
+                        vertex.setUserTag("intermediateSwitchCell1")
+                    }
 
                     val initialInnerCell2 = FakeSourceCell(
                         initialValue = 20,
-                    )
+                    ).apply {
+                        vertex.setUserTag("initialInnerCell2")
+                    }
 
                     val intermediateSwitchCell2 = buildSwitchCell(
                         tickEventStream = tickEventStream2,
                         initialInnerCell = initialInnerCell2,
                         targetInnerCell = intermediateSwitchCell1,
-                    )
+                        tag = "buildSwitchCell[intermediateSwitchCell2]",
+                    ).apply {
+                        vertex.setUserTag("intermediateSwitchCell2")
+                    }
 
                     val initialInnerCell3 = FakeSourceCell(
                         initialValue = 30,
-                    )
+                    ).apply {
+                        vertex.setUserTag("initialInnerCell3")
+                    }
 
                     val finalSwitchCell = buildSwitchCell(
                         tickEventStream = tickEventStream3,
                         initialInnerCell = initialInnerCell3,
                         targetInnerCell = intermediateSwitchCell2,
-                    )
+                        tag = "buildSwitchCell[finalSwitchCell]",
+                    ).apply {
+                        vertex.setUserTag("finalSwitchCell")
+                    }
+
+                    println("finalSwitchCell: ${finalSwitchCell.vertex.name}")
 
                     val cellVerifier = assertNotNull(
                         actual = finalSwitchCell.verifyActivated(),
@@ -229,20 +255,16 @@ class CellSwitchTests {
                         actual = cellVerifier.removeReceivedNewValues(),
                     )
 
+                    innerCellVertexWeakRef.awaitEntityCollection()
+
                     innerCellWeakRef.awaitCollection(
                         tag = "${FreezingOuterCellStackTest::class.simpleName}/$innerCellTag",
                     )
 
-                    innerCellVertexWeakRef.awaitCollection(
-                        tag = "${FreezingOuterCellStackTest::class.simpleName}/$innerCellTag.vertex",
-                    )
+                    switchCellVertexWeakRef.awaitEntityCollection()
 
                     switchCellWeakRef.awaitCollection(
                         tag = "${FreezingOuterCellStackTest::class.simpleName}/$switchCellTag",
-                    )
-
-                    switchCellVertexWeakRef.awaitCollection(
-                        tag = "${FreezingOuterCellStackTest::class.simpleName}/$switchCellTag.vertex",
                     )
                 }
 

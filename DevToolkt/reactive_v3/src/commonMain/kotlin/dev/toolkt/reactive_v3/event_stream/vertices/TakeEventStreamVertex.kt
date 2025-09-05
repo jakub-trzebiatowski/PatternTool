@@ -48,8 +48,10 @@ internal class TakeEventStreamVertex<EventT> private constructor(
             return TakeEventStreamVertex(
                 boxedState = boxedState,
             ).apply {
+                val self = this
+
                 val sourceWeakListener = object : WeakListener<TakeEventStreamVertex<EventT>, EventT>(
-                    target = this,
+                    target = self,
                 ) {
                     override fun handleEventWeak(
                         propagationContext: Transaction.PropagationContext,

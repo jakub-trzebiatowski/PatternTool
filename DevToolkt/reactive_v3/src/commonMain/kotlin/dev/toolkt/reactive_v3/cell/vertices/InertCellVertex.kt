@@ -4,6 +4,7 @@ import dev.toolkt.reactive_v3.cell.Cell
 import dev.toolkt.reactive_v3.cell.ConstCell
 
 abstract class InertCellVertex<ValueT> : CellVertex<ValueT>() {
+
     final override fun retrieveValue(): ValueT = resolveValue()
 
     final override fun ensureFresh(): CellVertex<ValueT> = this

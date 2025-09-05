@@ -20,7 +20,7 @@ internal class SwitchCellVertex<ValueT> private constructor(
         }
     }
 
-    private val outerObserver = object : Observer<Cell<ValueT>> {
+    private val outerObserver = object : Observer<Cell<ValueT>>() {
         override fun handleNewValue(
             propagationContext: Transaction.PropagationContext,
             newValue: Cell<ValueT>,
@@ -89,7 +89,7 @@ internal class SwitchCellVertex<ValueT> private constructor(
         }
     }
 
-    private val innerObserver = object : Observer<ValueT> {
+    private val innerObserver = object : Observer<ValueT>() {
         override fun handleNewValue(
             propagationContext: Transaction.PropagationContext,
             newValue: ValueT,

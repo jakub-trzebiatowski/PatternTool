@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
+import dev.toolkt.reactive_v3.Entity
 import dev.toolkt.reactive_v3.Transaction
 
 internal abstract class StatelessCellVertex<ValueT> : DynamicCellVertex<ValueT>() {
@@ -7,15 +8,16 @@ internal abstract class StatelessCellVertex<ValueT> : DynamicCellVertex<ValueT>(
         Inactive, Active,
     }
 
-    internal interface Observer<ValueT> {
+    internal abstract class Observer<ValueT> : Entity() {
+
         // propagation phase
-        fun handleNewValue(
+        abstract fun handleNewValue(
             propagationContext: Transaction.PropagationContext,
             newValue: ValueT,
         )
 
         // rewiring phase
-        fun handleSuccession(
+        abstract fun handleSuccession(
             successorCell: CellVertex<ValueT>,
         )
     }

@@ -14,7 +14,7 @@ class CellVerifier<ValueT> internal constructor(
 
     private val receivedNewValues = mutableListOf<ValueT>()
 
-    private val observer = object : StatelessCellVertex.Observer<ValueT> {
+    private val observer = object : StatelessCellVertex.Observer<ValueT>() {
         override fun handleNewValue(
             propagationContext: Transaction.PropagationContext,
             newValue: ValueT,
