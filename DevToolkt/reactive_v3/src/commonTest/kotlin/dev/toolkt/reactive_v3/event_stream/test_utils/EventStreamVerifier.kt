@@ -3,6 +3,8 @@ package dev.toolkt.reactive_v3.event_stream.test_utils
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.event_stream.EventStream
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
+import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertexBase
+import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertexBase.Listener
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 
 class EventStreamVerifier<EventT> internal constructor(
@@ -12,7 +14,7 @@ class EventStreamVerifier<EventT> internal constructor(
 
     private val receivedEvents = mutableListOf<EventT>()
 
-    private val listener = object : AudibleEventStreamVertex.Listener<EventT> {
+    private val listener = object : Listener<EventT> {
         override fun handleEvent(
             propagationContext: Transaction.PropagationContext,
             event: EventT,

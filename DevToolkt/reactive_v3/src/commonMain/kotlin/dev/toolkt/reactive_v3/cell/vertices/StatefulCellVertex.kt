@@ -2,14 +2,15 @@ package dev.toolkt.reactive_v3.cell.vertices
 
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex
-import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertex.WeakListener
+import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertexBase
+import dev.toolkt.reactive_v3.event_stream.vertices.AudibleEventStreamVertexBase.WeakListener
 import dev.toolkt.reactive_v3.event_stream.vertices.EventStreamVertex
 import dev.toolkt.reactive_v3.event_stream.vertices.SilentEventStreamVertex
 import dev.toolkt.reactive_v3.globalFinalizationRegistry
 
 internal class StatefulCellVertex<ValueT> private constructor(
     initialValue: ValueT,
-    initialTakenValues: AudibleEventStreamVertex<ValueT>,
+    initialTakenValues: AudibleEventStreamVertexBase<ValueT>,
 ) : DynamicCellVertexBase<ValueT>() {
     private var takenValues: EventStreamVertex<ValueT> = initialTakenValues
 
@@ -17,7 +18,7 @@ internal class StatefulCellVertex<ValueT> private constructor(
         fun <ValueT> construct(
             propagationContext: Transaction.PropagationContext,
             initialValue: ValueT,
-            takenValues: AudibleEventStreamVertex<ValueT>,
+            takenValues: AudibleEventStreamVertexBase<ValueT>,
         ): StatefulCellVertex<ValueT> = StatefulCellVertex(
             initialValue = initialValue,
             initialTakenValues = takenValues,
@@ -90,7 +91,7 @@ internal class StatefulCellVertex<ValueT> private constructor(
             constValue = mutableCurrentValue,
         )
 
-        is AudibleEventStreamVertex<ValueT> -> this
+        is AudibleEventStreamVertexBase<ValueT> -> this
     }
 
     override fun retrieveValue(): ValueT = mutableCurrentValue

@@ -3,7 +3,7 @@ package dev.toolkt.reactive_v3.event_stream.vertices
 import dev.toolkt.reactive_v3.Transaction
 
 internal class MapEventStreamVertex<EventT, TransformedEventT> private constructor(
-    initialSourceEventStream: AudibleEventStreamVertex<EventT>,
+    initialSourceEventStream: AudibleEventStreamVertexBase<EventT>,
     private val transform: (EventT) -> TransformedEventT,
 ) : AudibleEventStreamVertex<TransformedEventT>() {
     private var sourceEventStream: EventStreamVertex<EventT> = initialSourceEventStream
@@ -23,7 +23,7 @@ internal class MapEventStreamVertex<EventT, TransformedEventT> private construct
         }
 
         fun <EventT, TransformedEventT> fresh(
-            freshSourceEventStream: AudibleEventStreamVertex<EventT>,
+            freshSourceEventStream: AudibleEventStreamVertexBase<EventT>,
             transform: (EventT) -> TransformedEventT,
         ): AudibleEventStreamVertex<TransformedEventT> = MapEventStreamVertex(
             initialSourceEventStream = freshSourceEventStream,
