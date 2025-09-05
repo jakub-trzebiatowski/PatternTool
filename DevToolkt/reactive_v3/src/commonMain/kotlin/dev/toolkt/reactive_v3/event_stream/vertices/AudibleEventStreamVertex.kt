@@ -116,9 +116,11 @@ internal abstract class AudibleEventStreamVertex<EventT> : EventStreamVertex<Eve
     final override fun take(
         propagationContext: Transaction.PropagationContext,
         totalCount: Int,
-    ): EventStreamVertex<EventT> {
-        TODO("Not yet implemented")
-    }
+    ): EventStreamVertex<EventT> = TakeEventStreamVertex.fresh(
+        propagationContext = propagationContext,
+        uncheckedSourceEventStream = this,
+        totalCount = totalCount,
+    )
 
     final override fun wrap(): EventStream<EventT> = OperatedEventStream(
         initialVertex = this,
