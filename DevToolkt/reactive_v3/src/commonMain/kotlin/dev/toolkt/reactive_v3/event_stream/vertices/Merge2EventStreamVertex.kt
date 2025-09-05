@@ -103,15 +103,25 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
     }
 
     override fun refresh(): EventStreamVertex<EventT> {
-        val freshSourceEventStream1 = sourceEventStream1.ensureFresh() as? StatelessEventStreamVertex<EventT>
-            ?: return sourceEventStream2.ensureFresh().also {
-                dispose()
-            }
+        val freshSourceEventStream1 = when (val freshSourceEventStream = sourceEventStream1.ensureFresh()) {
+            is AudibleEventStreamVertexBase<EventT> -> freshSourceEventStream
 
-        val freshSourceEventStream2 = sourceEventStream2.ensureFresh() as? StatelessEventStreamVertex<EventT>
-            ?: return freshSourceEventStream1.also {
+            SilentEventStreamVertex -> {
                 dispose()
+
+                return sourceEventStream2.ensureFresh()
             }
+        }
+
+        val freshSourceEventStream2 = when (val freshSourceEventStream = sourceEventStream2.ensureFresh()) {
+            is AudibleEventStreamVertexBase<EventT> -> freshSourceEventStream
+
+            SilentEventStreamVertex -> {
+                dispose()
+
+                return freshSourceEventStream1
+            }
+        }
 
         sourceEventStream1 = freshSourceEventStream1
         sourceEventStream2 = freshSourceEventStream2
@@ -120,22 +130,38 @@ internal class Merge2EventStreamVertex<EventT> private constructor(
     }
 
     override fun resume() {
-        (sourceEventStream1 as? StatelessEventStreamVertex<EventT>)?.addListener(
-            listener = this.sourceListener1,
-        )
+        when (val sourceEventStream = this.sourceEventStream1) {
+            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.addListener(
+                listener = this.sourceListener1,
+            )
 
-        (sourceEventStream2 as? StatelessEventStreamVertex<EventT>)?.addListener(
-            listener = this.sourceListener2,
-        )
+            SilentEventStreamVertex -> throw IllegalStateException("The first source event stream is already silent")
+        }
+
+        when (val sourceEventStream = this.sourceEventStream2) {
+            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.addListener(
+                listener = this.sourceListener2,
+            )
+
+            SilentEventStreamVertex -> throw IllegalStateException("The second source event stream is already silent")
+        }
     }
 
     override fun pause() {
-        (sourceEventStream1 as? StatelessEventStreamVertex<EventT>)?.removeListener(
-            listener = this.sourceListener1,
-        )
+        when (val sourceEventStream = this.sourceEventStream1) {
+            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.removeListener(
+                listener = this.sourceListener1,
+            )
 
-        (sourceEventStream2 as? StatelessEventStreamVertex<EventT>)?.removeListener(
-            listener = this.sourceListener2,
-        )
+            SilentEventStreamVertex -> throw IllegalStateException("The first source event stream is already silent")
+        }
+
+        when (val sourceEventStream = this.sourceEventStream2) {
+            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.removeListener(
+                listener = this.sourceListener2,
+            )
+
+            SilentEventStreamVertex -> throw IllegalStateException("The second source event stream is already silent")
+        }
     }
 }

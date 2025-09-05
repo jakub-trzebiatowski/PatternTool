@@ -13,11 +13,15 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
             uncheckedSourceEventStream2: EventStreamVertex<EventT>,
             uncheckedSourceEventStream3: EventStreamVertex<EventT>,
         ): EventStreamVertex<EventT> {
-            val freshSourceEventStream1 = uncheckedSourceEventStream1.ensureFresh() as? AudibleEventStreamVertexBase<EventT>
-                ?: return Merge2EventStreamVertex.fresh(
-                    uncheckedSourceEventStream1 = uncheckedSourceEventStream2,
-                    uncheckedSourceEventStream2 = uncheckedSourceEventStream3,
-                )
+            val freshSourceEventStream1 =
+                when (val freshSourceEventStream = uncheckedSourceEventStream1.ensureFresh()) {
+                    is AudibleEventStreamVertexBase<EventT> -> freshSourceEventStream
+
+                    SilentEventStreamVertex -> return Merge2EventStreamVertex.fresh(
+                        uncheckedSourceEventStream1 = uncheckedSourceEventStream2,
+                        uncheckedSourceEventStream2 = uncheckedSourceEventStream3,
+                    )
+                }
 
             return fresh(
                 freshSourceEventStream1 = freshSourceEventStream1,
@@ -31,11 +35,15 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
             uncheckedSourceEventStream2: EventStreamVertex<EventT>,
             uncheckedSourceEventStream3: EventStreamVertex<EventT>,
         ): EventStreamVertex<EventT> {
-            val freshSourceEventStream2 = uncheckedSourceEventStream2.ensureFresh() as? AudibleEventStreamVertexBase<EventT>
-                ?: return Merge2EventStreamVertex.fresh(
-                    freshSourceEventStream1 = freshSourceEventStream1,
-                    uncheckedSourceEventStream2 = uncheckedSourceEventStream3,
-                )
+            val freshSourceEventStream2 =
+                when (val freshSourceEventStream = uncheckedSourceEventStream2.ensureFresh()) {
+                    is AudibleEventStreamVertexBase<EventT> -> freshSourceEventStream
+
+                    SilentEventStreamVertex -> return Merge2EventStreamVertex.fresh(
+                        freshSourceEventStream1 = freshSourceEventStream1,
+                        uncheckedSourceEventStream2 = uncheckedSourceEventStream3,
+                    )
+                }
 
             return fresh(
                 freshSourceEventStream1 = freshSourceEventStream1,
@@ -49,11 +57,15 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
             freshSourceEventStream2: AudibleEventStreamVertexBase<EventT>,
             uncheckedSourceEventStream3: EventStreamVertex<EventT>,
         ): EventStreamVertex<EventT> {
-            val freshSourceEventStream3 = uncheckedSourceEventStream3.ensureFresh() as? AudibleEventStreamVertexBase<EventT>
-                ?: return Merge2EventStreamVertex.fresh(
-                    freshSourceEventStream1 = freshSourceEventStream1,
-                    freshSourceEventStream2 = freshSourceEventStream2,
-                )
+            val freshSourceEventStream3 =
+                when (val freshSourceEventStream = uncheckedSourceEventStream3.ensureFresh()) {
+                    is AudibleEventStreamVertexBase<EventT> -> freshSourceEventStream
+
+                    SilentEventStreamVertex -> return Merge2EventStreamVertex.fresh(
+                        freshSourceEventStream1 = freshSourceEventStream1,
+                        freshSourceEventStream2 = freshSourceEventStream2,
+                    )
+                }
 
             return fresh(
                 freshSourceEventStream1 = freshSourceEventStream1,
@@ -151,29 +163,44 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
     }
 
     override fun refresh(): EventStreamVertex<EventT> {
-        val freshSourceEventStream1 = sourceEventStream1.ensureFresh() as? AudibleEventStreamVertexBase<EventT>
-            ?: return Merge2EventStreamVertex.fresh(
-                uncheckedSourceEventStream1 = sourceEventStream2,
-                uncheckedSourceEventStream2 = sourceEventStream3,
-            ).also {
-                dispose()
-            }
+        val freshSourceEventStream1 = when (val freshSourceEventStream = sourceEventStream1.ensureFresh()) {
+            is AudibleEventStreamVertexBase<EventT> -> freshSourceEventStream
 
-        val freshSourceEventStream2 = sourceEventStream2.ensureFresh() as? AudibleEventStreamVertexBase<EventT>
-            ?: return Merge2EventStreamVertex.fresh(
-                freshSourceEventStream1 = freshSourceEventStream1,
-                uncheckedSourceEventStream2 = sourceEventStream3,
-            ).also {
+            SilentEventStreamVertex -> {
                 dispose()
-            }
 
-        val freshSourceEventStream3 = sourceEventStream3.ensureFresh() as? AudibleEventStreamVertexBase<EventT>
-            ?: return Merge2EventStreamVertex.fresh(
-                freshSourceEventStream1 = freshSourceEventStream1,
-                freshSourceEventStream2 = freshSourceEventStream2,
-            ).also {
-                dispose()
+                return Merge2EventStreamVertex.fresh(
+                    uncheckedSourceEventStream1 = sourceEventStream2,
+                    uncheckedSourceEventStream2 = sourceEventStream3,
+                )
             }
+        }
+
+        val freshSourceEventStream2 = when (val freshSourceEventStream = sourceEventStream2.ensureFresh()) {
+            is AudibleEventStreamVertexBase<EventT> -> freshSourceEventStream
+
+            SilentEventStreamVertex -> {
+                dispose()
+
+                return Merge2EventStreamVertex.fresh(
+                    freshSourceEventStream1 = freshSourceEventStream1,
+                    uncheckedSourceEventStream2 = sourceEventStream3,
+                )
+            }
+        }
+
+        val freshSourceEventStream3 = when (val freshSourceEventStream = sourceEventStream3.ensureFresh()) {
+            is AudibleEventStreamVertexBase<EventT> -> freshSourceEventStream
+
+            SilentEventStreamVertex -> {
+                dispose()
+
+                return Merge2EventStreamVertex.fresh(
+                    freshSourceEventStream1 = freshSourceEventStream1,
+                    freshSourceEventStream2 = freshSourceEventStream2,
+                )
+            }
+        }
 
         sourceEventStream1 = freshSourceEventStream1
         sourceEventStream2 = freshSourceEventStream2
@@ -183,30 +210,54 @@ internal class Merge3EventStreamVertex<EventT> private constructor(
     }
 
     override fun resume() {
-        (sourceEventStream1 as? AudibleEventStreamVertexBase<EventT>)?.addListener(
-            listener = this.sourceListener1,
-        )
+        when (val sourceEventStream = this.sourceEventStream1) {
+            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.addListener(
+                listener = this.sourceListener1,
+            )
 
-        (sourceEventStream2 as? AudibleEventStreamVertexBase<EventT>)?.addListener(
-            listener = this.sourceListener2,
-        )
+            SilentEventStreamVertex -> throw IllegalStateException("The first source event stream is already silent")
+        }
 
-        (sourceEventStream3 as? AudibleEventStreamVertexBase<EventT>)?.addListener(
-            listener = this.sourceListener3,
-        )
+        when (val sourceEventStream = this.sourceEventStream2) {
+            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.addListener(
+                listener = this.sourceListener2,
+            )
+
+            SilentEventStreamVertex -> throw IllegalStateException("The second source event stream is already silent")
+        }
+
+        when (val sourceEventStream = this.sourceEventStream3) {
+            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.addListener(
+                listener = this.sourceListener3,
+            )
+
+            SilentEventStreamVertex -> throw IllegalStateException("The third source event stream is already silent")
+        }
     }
 
     override fun pause() {
-        (sourceEventStream1 as? AudibleEventStreamVertexBase<EventT>)?.removeListener(
-            listener = this.sourceListener1,
-        )
+        when (val sourceEventStream = this.sourceEventStream1) {
+            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.removeListener(
+                listener = this.sourceListener1,
+            )
 
-        (sourceEventStream2 as? AudibleEventStreamVertexBase<EventT>)?.removeListener(
-            listener = this.sourceListener2,
-        )
+            SilentEventStreamVertex -> throw IllegalStateException("The first source event stream is already silent")
+        }
 
-        (sourceEventStream3 as? AudibleEventStreamVertexBase<EventT>)?.removeListener(
-            listener = this.sourceListener3,
-        )
+        when (val sourceEventStream = this.sourceEventStream2) {
+            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.removeListener(
+                listener = this.sourceListener2,
+            )
+
+            SilentEventStreamVertex -> throw IllegalStateException("The second source event stream is already silent")
+        }
+
+        when (val sourceEventStream = this.sourceEventStream3) {
+            is AudibleEventStreamVertexBase<EventT> -> sourceEventStream.removeListener(
+                listener = this.sourceListener3,
+            )
+
+            SilentEventStreamVertex -> throw IllegalStateException("The third source event stream is already silent")
+        }
     }
 }

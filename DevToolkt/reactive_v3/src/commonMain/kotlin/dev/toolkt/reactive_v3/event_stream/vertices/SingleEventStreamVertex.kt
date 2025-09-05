@@ -3,7 +3,7 @@ package dev.toolkt.reactive_v3.event_stream.vertices
 import dev.toolkt.reactive_v3.Transaction
 
 internal class SingleEventStreamVertex<EventT> private constructor(
-    initialSourceEventStream: StatelessEventStreamVertex<EventT>,
+    initialSourceEventStream: AudibleEventStreamVertexBase<EventT>,
 ) : StatelessEventStreamVertex<EventT>() {
     private var sourceEventStream: EventStreamVertex<EventT> = initialSourceEventStream
 
