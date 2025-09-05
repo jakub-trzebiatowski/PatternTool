@@ -5,7 +5,7 @@ import dev.toolkt.reactive_v3.cell.Cell
 class SwitchCellVertex<ValueT> private constructor(
     private var outerCell: CellVertex<Cell<ValueT>>,
     private var innerCell: CellVertex<ValueT>?,
-) : DynamicCellVertex<ValueT>() {
+) : StatelessCellVertex<ValueT>() {
     companion object {
         fun <ValueT> fresh(
             uncheckedOuterCell: CellVertex<Cell<ValueT>>,
@@ -34,11 +34,11 @@ class SwitchCellVertex<ValueT> private constructor(
 
             // TODO: Add/remove observers in the rewiring phase
 
-            (oldInnerCell as? DynamicCellVertex<ValueT>)?.removeObserver(
+            (oldInnerCell as? StatelessCellVertex<ValueT>)?.removeObserver(
                 observer = innerObserver,
             )
 
-            (newInnerCell as? DynamicCellVertex<ValueT>)?.addObserver(
+            (newInnerCell as? StatelessCellVertex<ValueT>)?.addObserver(
                 observer = innerObserver,
             )
 
@@ -102,7 +102,7 @@ class SwitchCellVertex<ValueT> private constructor(
     }
 
     override fun activate() {
-        val dynamicOuterCell = outerCell as? DynamicCellVertex<Cell<ValueT>>
+        val dynamicOuterCell = outerCell as? StatelessCellVertex<Cell<ValueT>>
             ?: throw IllegalStateException("Cannot activate a switched cell with an inert outer cell")
 
         // If the outer cell is known to be inert, it should have been refreshed to the inner cell. It should never
@@ -122,20 +122,20 @@ class SwitchCellVertex<ValueT> private constructor(
 
         // The current inner cell can be either dynamic or inert. Even if it's inert, we activate normally, as one of
         // the next inner cells can be dynamic.
-        (currentInnerCell as? DynamicCellVertex<ValueT>)?.addObserver(
+        (currentInnerCell as? StatelessCellVertex<ValueT>)?.addObserver(
             observer = innerObserver,
         )
     }
 
     override fun deactivate() {
-        (outerCell as? DynamicCellVertex<Cell<ValueT>>)?.removeObserver(
+        (outerCell as? StatelessCellVertex<Cell<ValueT>>)?.removeObserver(
             observer = outerObserver,
         )
 
         val innerCell = this.innerCell
             ?: throw IllegalStateException("Cannot deactivate a switched cell without an observed inner cell")
 
-        (innerCell as? DynamicCellVertex<ValueT>)?.removeObserver(
+        (innerCell as? StatelessCellVertex<ValueT>)?.removeObserver(
             observer = innerObserver,
         )
 

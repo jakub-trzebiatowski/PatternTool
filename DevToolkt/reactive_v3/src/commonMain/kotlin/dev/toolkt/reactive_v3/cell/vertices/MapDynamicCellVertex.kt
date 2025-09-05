@@ -3,7 +3,7 @@ package dev.toolkt.reactive_v3.cell.vertices
 class MapDynamicCellVertex<ValueT, TransformedValueT> private constructor(
     private var sourceCell: CellVertex<ValueT>,
     private val transform: (ValueT) -> TransformedValueT,
-) : DynamicCellVertex<TransformedValueT>() {
+) : StatelessCellVertex<TransformedValueT>() {
     companion object {
         fun <ValueT, TransformedValueT> fresh(
             uncheckedSourceCell: DynamicCellVertexBase<ValueT>,
@@ -70,7 +70,7 @@ class MapDynamicCellVertex<ValueT, TransformedValueT> private constructor(
     }
 
     override fun activate() {
-        val dynamicSourceCell = sourceCell as? DynamicCellVertex<ValueT>
+        val dynamicSourceCell = sourceCell as? StatelessCellVertex<ValueT>
             ?: throw IllegalStateException("Cannot activate a mapped cell with an inert source")
 
         dynamicSourceCell.addObserver(
@@ -79,7 +79,7 @@ class MapDynamicCellVertex<ValueT, TransformedValueT> private constructor(
     }
 
     override fun deactivate() {
-        val dynamicSourceCell = sourceCell as? DynamicCellVertex<ValueT>
+        val dynamicSourceCell = sourceCell as? StatelessCellVertex<ValueT>
             ?: throw IllegalStateException("Cannot deactivate a mapped cell with an inert source")
 
         dynamicSourceCell.removeObserver(

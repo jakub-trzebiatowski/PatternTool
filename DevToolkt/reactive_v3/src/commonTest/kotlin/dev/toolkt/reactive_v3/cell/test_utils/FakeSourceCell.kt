@@ -4,7 +4,7 @@ import dev.toolkt.reactive_v3.MomentContext
 import dev.toolkt.reactive_v3.Transaction
 import dev.toolkt.reactive_v3.cell.LiveCell
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
-import dev.toolkt.reactive_v3.cell.vertices.DynamicCellVertex
+import dev.toolkt.reactive_v3.cell.vertices.StatelessCellVertex
 
 internal class FakeSourceCell<ValueT>(
     initialValue: ValueT,
@@ -39,7 +39,7 @@ internal class FakeSourceCell<ValueT>(
 
     private inner class FakeSourceCellVertex(
         initialValue: ValueT,
-    ) : DynamicCellVertex<ValueT>() {
+    ) : StatelessCellVertex<ValueT>() {
         private var mutableValue: ValueT = initialValue
 
         private var mutableProbingCount = 0

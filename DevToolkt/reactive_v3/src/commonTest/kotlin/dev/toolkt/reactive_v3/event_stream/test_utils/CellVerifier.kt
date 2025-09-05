@@ -2,7 +2,7 @@ package dev.toolkt.reactive_v3.event_stream.test_utils
 
 import dev.toolkt.reactive_v3.cell.Cell
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
-import dev.toolkt.reactive_v3.cell.vertices.DynamicCellVertex
+import dev.toolkt.reactive_v3.cell.vertices.StatelessCellVertex
 import dev.toolkt.reactive_v3.cell.vertices.DynamicCellVertexBase
 import dev.toolkt.reactive_v3.cell.vertices.InertCellVertex
 
@@ -13,7 +13,7 @@ class CellVerifier<ValueT> internal constructor(
 
     private val receivedNewValues = mutableListOf<ValueT>()
 
-    private val observer = object : DynamicCellVertex.Observer<ValueT> {
+    private val observer = object : StatelessCellVertex.Observer<ValueT> {
         override fun handleNewValue(
             newValue: ValueT,
         ) {

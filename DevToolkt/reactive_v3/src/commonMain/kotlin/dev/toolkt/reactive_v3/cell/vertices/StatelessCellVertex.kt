@@ -1,8 +1,6 @@
 package dev.toolkt.reactive_v3.cell.vertices
 
-import dev.toolkt.core.platform.platformNativeSetOf
-
-abstract class DynamicCellVertex<ValueT> : DynamicCellVertexBase<ValueT>() {
+abstract class StatelessCellVertex<ValueT> : DynamicCellVertexBase<ValueT>() {
     enum class Mode {
         Inactive, Active,
     }

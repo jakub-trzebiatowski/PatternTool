@@ -3,7 +3,7 @@ package dev.toolkt.reactive_v3.cell.vertices
 import dev.toolkt.core.platform.platformNativeSetOf
 import dev.toolkt.reactive_v3.cell.Cell
 import dev.toolkt.reactive_v3.cell.OperatedCell
-import dev.toolkt.reactive_v3.cell.vertices.DynamicCellVertex.Observer
+import dev.toolkt.reactive_v3.cell.vertices.StatelessCellVertex.Observer
 
 // TODO: Rename
 abstract class DynamicCellVertexBase<ValueT> : CellVertex<ValueT>() {

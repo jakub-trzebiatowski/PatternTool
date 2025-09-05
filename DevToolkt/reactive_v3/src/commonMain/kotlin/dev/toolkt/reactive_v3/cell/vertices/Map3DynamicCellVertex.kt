@@ -5,7 +5,7 @@ class Map3DynamicCellVertex<ValueT1, ValueT2, ValueT3, TransformedValueT>(
     private var sourceCell2: CellVertex<ValueT2>,
     private var sourceCell3: CellVertex<ValueT3>,
     private val transform: (ValueT1, ValueT2, ValueT3) -> TransformedValueT,
-) : DynamicCellVertex<TransformedValueT>() {
+) : StatelessCellVertex<TransformedValueT>() {
     companion object {
         fun <ValueT1, ValueT2, ValueT3, TransformedValueT> fresh(
             uncheckedSourceCell1: CellVertex<ValueT1>,

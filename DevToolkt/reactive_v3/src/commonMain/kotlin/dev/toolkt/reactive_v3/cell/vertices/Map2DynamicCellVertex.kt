@@ -4,7 +4,7 @@ class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
     private var sourceCell1: CellVertex<ValueT1>,
     private var sourceCell2: CellVertex<ValueT2>,
     private val transform: (ValueT1, ValueT2) -> TransformedValueT,
-) : DynamicCellVertex<TransformedValueT>() {
+) : StatelessCellVertex<TransformedValueT>() {
     companion object {
         fun <ValueT1, ValueT2, TransformedValueT> fresh(
             uncheckedSourceCell1: CellVertex<ValueT1>,
@@ -112,21 +112,21 @@ class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
     }
 
     override fun activate() {
-        (sourceCell1 as? DynamicCellVertex<ValueT1>)?.addObserver(
+        (sourceCell1 as? StatelessCellVertex<ValueT1>)?.addObserver(
             observer = observer1,
         )
 
-        (sourceCell2 as? DynamicCellVertex<ValueT2>)?.addObserver(
+        (sourceCell2 as? StatelessCellVertex<ValueT2>)?.addObserver(
             observer = observer2,
         )
     }
 
     override fun deactivate() {
-        (sourceCell1 as? DynamicCellVertex<ValueT1>)?.removeObserver(
+        (sourceCell1 as? StatelessCellVertex<ValueT1>)?.removeObserver(
             observer = observer1,
         )
 
-        (sourceCell2 as? DynamicCellVertex<ValueT2>)?.removeObserver(
+        (sourceCell2 as? StatelessCellVertex<ValueT2>)?.removeObserver(
             observer = observer2,
         )
     }
