@@ -6,7 +6,7 @@ import dev.toolkt.reactive_v3.cell.OperatedCell
 import dev.toolkt.reactive_v3.cell.vertices.StatelessCellVertex.Observer
 
 // TODO: Rename
-abstract class DynamicCellVertexBase<ValueT> : CellVertex<ValueT>() {
+abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     private val observers = platformNativeSetOf<Observer<ValueT>>()
 
     val observerCount: Int
@@ -58,7 +58,7 @@ abstract class DynamicCellVertexBase<ValueT> : CellVertex<ValueT>() {
     }
 
     protected fun migrate(
-        targetCell: DynamicCellVertexBase<ValueT>,
+        targetCell: DynamicCellVertex<ValueT>,
     ) {
         TODO()
     }

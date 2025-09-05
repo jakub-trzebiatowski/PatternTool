@@ -1,10 +1,10 @@
 package dev.toolkt.reactive_v3.cell
 
 import dev.toolkt.reactive_v3.cell.vertices.CellVertex
-import dev.toolkt.reactive_v3.cell.vertices.DynamicCellVertexBase
+import dev.toolkt.reactive_v3.cell.vertices.DynamicCellVertex
 
 internal class OperatedCell<ValueT>(
-    initialVertex: DynamicCellVertexBase<ValueT>,
+    initialVertex: DynamicCellVertex<ValueT>,
 ) : LiveCell<ValueT>() {
     private var currentVertex: CellVertex<ValueT> = initialVertex
 

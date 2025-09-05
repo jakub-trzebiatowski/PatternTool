@@ -10,7 +10,7 @@ import dev.toolkt.reactive_v3.globalFinalizationRegistry
 internal class StatefulCellVertex<ValueT> private constructor(
     initialValue: ValueT,
     initialTakenValues: AudibleEventStreamVertex<ValueT>,
-) : DynamicCellVertexBase<ValueT>() {
+) : DynamicCellVertex<ValueT>() {
     private var takenValues: EventStreamVertex<ValueT> = initialTakenValues
 
     companion object {
