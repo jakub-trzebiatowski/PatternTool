@@ -17,16 +17,16 @@ import kotlin.test.assertNull
 class EventStreamHoldTests {
     data object MemoryUtilizationTestGroup : AsyncTestGroup() {
         override val tests: List<AsyncTest> = listOf(
-            NonListenedTest,
+            NonObservedTest,
             TerminatedSourceEventStreamTest,
         )
 
-        private data object NonListenedTest : AsyncTest() {
+        private data object NonObservedTest : AsyncTest() {
             override suspend fun execute() {
                 val sourceEventStream = FakeSourceEventStream<Int>()
 
-                // Create a `hold` cell that will not have any listeners at all
-                val unlistenedHoldCellWeakRef = PlatformWeakReference(
+                // Create a `hold` cell that will not have any observers at all
+                val holdCellWeakRef = PlatformWeakReference(
                     Transaction.execute {
                         sourceEventStream.hold(1)
                     },
@@ -38,12 +38,12 @@ class EventStreamHoldTests {
                 )
 
                 // Verify that the tested cell is not kept alive indefinitely by the upstream listener
-                unlistenedHoldCellWeakRef.awaitCollection(
-                    tag = "${NonListenedTest::class.simpleName}/unlistenedHoldCell",
+                holdCellWeakRef.awaitCollection(
+                    tag = "${NonObservedTest::class.simpleName}/holdCell",
                 )
 
                 assertNull(
-                    actual = unlistenedHoldCellWeakRef.get(),
+                    actual = holdCellWeakRef.get(),
                 )
 
                 assertEquals(
@@ -57,8 +57,7 @@ class EventStreamHoldTests {
             override suspend fun execute() {
                 val sourceEventStream = FakeSourceEventStream<Int>()
 
-                // Create a `hold` cell that will not have any listeners at all
-                val (intermediateEventStreamWeakRef, _) = Transaction.execute {
+                val (intermediateEventStreamWeakRef, holdCell) = Transaction.execute {
                     val intermediateEventStream = sourceEventStream.map { it.toString() }
                     val singleEventStream = sourceEventStream.single()
 
@@ -79,6 +78,11 @@ class EventStreamHoldTests {
                 assertEquals(
                     expected = 0,
                     actual = sourceEventStream.listenerCount,
+                )
+
+                assertEquals(
+                    expected = 10,
+                    actual = holdCell.sampleExternally(),
                 )
             }
         }
