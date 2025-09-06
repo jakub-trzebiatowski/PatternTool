@@ -64,8 +64,7 @@ internal class StatefulCellVertex<ValueT> private constructor(
                         if (targetEventStream is SilentEventStreamVertex) {
                             self.freeze(
                                 // FIXME: Atomicity? What if the source event stream updates and terminates at the same time?
-                                rewiringContext,
-                                ConstCellVertex(
+                                rewiringContext, ConstCellVertex(
                                     constValue = self.mutableCurrentValue,
                                 )
                             )
@@ -117,11 +116,23 @@ internal class StatefulCellVertex<ValueT> private constructor(
         is AudibleEventStreamVertex<ValueT> -> this
     }
 
-    override fun retrieveStableValue(probingContext: Transaction.ProbingContext): ValueT = mutableCurrentValue
+    override fun retrieveStableValue(
+        probingContext: Transaction.ProbingContext,
+    ): ValueT = mutableCurrentValue
+
+    override fun retrieveNewValue(
+        propagationContext: Transaction.PropagationContext,
+    ): UpdatedValue<ValueT>? {
+        TODO("Not yet implemented")
+    }
 
     override fun onFirstObserverAdded(rewiringContext: Transaction.RewiringContext) {
     }
 
     override fun onLastObserverRemoved(rewiringContext: Transaction.RewiringContext) {
+    }
+
+    override fun process(propagationContext: Transaction.PropagationContext) {
+        TODO("Not yet implemented")
     }
 }

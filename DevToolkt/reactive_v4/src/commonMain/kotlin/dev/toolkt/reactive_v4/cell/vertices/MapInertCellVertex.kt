@@ -4,7 +4,7 @@ class MapInertCellVertex<ValueT, TransformedValueT>(
     private val sourceCell: InertCellVertex<ValueT>,
     private val transform: (ValueT) -> TransformedValueT,
 ) : InertCellVertex<TransformedValueT>() {
-    override fun resolveValue(): TransformedValueT = transform(
-        sourceCell.resolveValue(),
+    override fun retrieveInertValue(): TransformedValueT = transform(
+        sourceCell.retrieveInertValue(),
     )
 }

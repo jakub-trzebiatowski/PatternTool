@@ -6,9 +6,9 @@ class Map3InertCellVertex<ValueT1, ValueT2, ValueT3, TransformedValueT>(
     private val sourceCellVertex3: InertCellVertex<ValueT3>,
     private val transform: (ValueT1, ValueT2, ValueT3) -> TransformedValueT,
 ) : InertCellVertex<TransformedValueT>() {
-    override fun resolveValue(): TransformedValueT = transform(
-        sourceCellVertex1.resolveValue(),
-        sourceCellVertex2.resolveValue(),
-        sourceCellVertex3.resolveValue(),
+    override fun retrieveInertValue(): TransformedValueT = transform(
+        sourceCellVertex1.retrieveInertValue(),
+        sourceCellVertex2.retrieveInertValue(),
+        sourceCellVertex3.retrieveInertValue(),
     )
 }

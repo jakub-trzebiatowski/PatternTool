@@ -6,6 +6,7 @@ import dev.toolkt.reactive_v4.Transaction
 import dev.toolkt.reactive_v4.cell.Cell
 import dev.toolkt.reactive_v4.cell.OperatedCell
 import dev.toolkt.reactive_v4.cell.vertices.StatelessCellVertex.Observer
+import kotlin.jvm.JvmInline
 
 // TODO: Rename
 internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
@@ -138,6 +139,10 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
 
     protected abstract fun onLastObserverRemoved(
         rewiringContext: Transaction.RewiringContext,
+    )
+
+    protected abstract fun process(
+        propagationContext: Transaction.PropagationContext,
     )
 
     final override fun <TransformedValueT> map(

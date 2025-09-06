@@ -52,9 +52,17 @@ internal class FakeSourceCell<ValueT>(
             mutableProbingCount = 0
         }
 
-        override fun probeValue(probingContext: Transaction.ProbingContext): ValueT {
+        override fun computeStableValue(
+            probingContext: Transaction.ProbingContext,
+        ): ValueT {
             ++mutableProbingCount
             return mutableValue
+        }
+
+        override fun computeNewValue(
+            propagationContext: Transaction.PropagationContext,
+        ): UpdatedValue<ValueT>? {
+            TODO("Not yet implemented")
         }
 
         override fun refresh(probingContext: Transaction.ProbingContext): CellVertex<ValueT> = this
@@ -77,6 +85,10 @@ internal class FakeSourceCell<ValueT>(
             propagationContext.enqueueMutation {
                 mutableValue = newValue
             }
+        }
+
+        override fun process(propagationContext: Transaction.PropagationContext) {
+            TODO("Not yet implemented")
         }
     }
 

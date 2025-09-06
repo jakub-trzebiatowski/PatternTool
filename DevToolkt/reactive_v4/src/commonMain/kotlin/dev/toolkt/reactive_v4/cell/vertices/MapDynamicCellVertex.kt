@@ -105,7 +105,23 @@ internal class MapDynamicCellVertex<ValueT, TransformedValueT> private construct
         }
     }
 
-    override fun probeValue(probingContext: Transaction.ProbingContext): TransformedValueT = transform(
-        sourceCellVertex.retrieveStableValue(probingContext),
+    override fun computeStableValue(
+        probingContext: Transaction.ProbingContext,
+    ): TransformedValueT = transform(
+        sourceCellVertex.retrieveStableValue(
+            probingContext = probingContext,
+        ),
     )
+
+    override fun computeNewValue(
+        propagationContext: Transaction.PropagationContext,
+    ): UpdatedValue<TransformedValueT>? {
+        TODO("Not yet implemented")
+    }
+
+    override fun process(
+        propagationContext: Transaction.PropagationContext,
+    ) {
+        TODO("Not yet implemented")
+    }
 }
