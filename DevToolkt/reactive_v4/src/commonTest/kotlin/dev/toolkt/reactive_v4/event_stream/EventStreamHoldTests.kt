@@ -39,10 +39,9 @@ class EventStreamHoldTests {
                 }.let { holdCell ->
                     Pair(
                         PlatformWeakReference(holdCell),
-                        PlatformWeakReference(holdCell.getFreshVertex(probingContext)),
+                        PlatformWeakReference(holdCell.getPossiblyStaleVertex()),
                     )
                 }
-
 
                 assertEquals(
                     expected = 1,

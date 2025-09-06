@@ -5,6 +5,7 @@ import dev.toolkt.reactive_v4.Transaction
 import dev.toolkt.reactive_v4.event_stream.LiveEventStream
 import dev.toolkt.reactive_v4.event_stream.vertices.StatelessEventStreamVertex
 import dev.toolkt.reactive_v4.event_stream.vertices.EventStreamVertex
+import dev.toolkt.reactive_v4.wrap
 
 // TODO: Rename some variables using this class
 internal class FakeSourceEventStream<EventT> : LiveEventStream<EventT>() {
@@ -61,9 +62,7 @@ internal class FakeSourceEventStream<EventT> : LiveEventStream<EventT>() {
             event = event,
         )
 
-        with(
-            MomentContext(propagationContext = propagationContext),
-        ) {
+        with(propagationContext.wrap()) {
             block()
         }
     }

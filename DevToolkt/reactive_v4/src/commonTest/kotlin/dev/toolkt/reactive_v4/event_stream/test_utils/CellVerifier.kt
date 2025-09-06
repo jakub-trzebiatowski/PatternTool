@@ -38,10 +38,11 @@ class CellVerifier<ValueT> internal constructor(
         return receivedEvents
     }
 
-    fun activate() {
+    fun activate() = Transaction.rewire { rewiringContext ->
         when (val sourceCell = this.sourceCell) {
             is DynamicCellVertex<ValueT> -> {
                 sourceCell.addObserver(
+                    rewiringContext = rewiringContext,
                     observer = observer,
                 )
             }
@@ -52,10 +53,11 @@ class CellVerifier<ValueT> internal constructor(
         }
     }
 
-    fun deactivate() {
+    fun deactivate() = Transaction.rewire { rewiringContext ->
         when (val sourceCell = this.sourceCell) {
             is DynamicCellVertex<ValueT> -> {
                 sourceCell.removeObserver(
+                    rewiringContext = rewiringContext,
                     observer = observer,
                 )
             }
@@ -69,7 +71,7 @@ class CellVerifier<ValueT> internal constructor(
     }
 }
 
-fun <EventT> Cell<EventT>.verify(): CellVerifier<EventT>? = when (val vertex = this.getFreshVertex(probingContext)) {
+fun <EventT> Cell<EventT>.verify(): CellVerifier<EventT>? = when (val vertex = this.getPossiblyStaleVertex()) {
     is DynamicCellVertex<EventT> -> CellVerifier(
         initialSourceCell = vertex,
     )

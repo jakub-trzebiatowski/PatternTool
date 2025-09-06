@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v4.cell
 
+import dev.toolkt.reactive_v4.PureContext
 import dev.toolkt.reactive_v4.test_utils.TransformationVerifier
 import dev.toolkt.reactive_v4.cell.test_utils.FakeSourceCell
 import dev.toolkt.reactive_v4.event_stream.test_utils.MutableCell
@@ -18,7 +19,7 @@ class CellMapTests {
      * Merely creating a tested cell object shouldn't immediately affect its dependencies.
      */
     @Test
-    fun testMap_creation() {
+    fun testMap_creation() = with(PureContext.External) {
         val sourceCell = MutableCell.createExternally(
             initialValue = 0,
         )
@@ -53,7 +54,7 @@ class CellMapTests {
      * Activation should happen when the first observer is added.
      */
     @Test
-    fun testMap_activation() {
+    fun testMap_activation() = with(PureContext.External) {
         val sourceCell = FakeSourceCell(
             initialValue = 10,
         )
@@ -106,7 +107,7 @@ class CellMapTests {
      * Deactivation should happen when the last observer is removed.
      */
     @Test
-    fun testMap_deactivation() {
+    fun testMap_deactivation() = with(PureContext.External) {
         val sourceCell = FakeSourceCell(
             initialValue = 10,
         )
@@ -168,7 +169,7 @@ class CellMapTests {
      * any way, temporarily or long-term.
      */
     @Test
-    fun testMap_sampling() {
+    fun testMap_sampling() = with(PureContext.External) {
         fun testCase(
             shouldActivate: Boolean,
         ) {
@@ -257,7 +258,7 @@ class CellMapTests {
      * transformation of the old source value.
      */
     @Test
-    fun testMap_atomicity() {
+    fun testMap_atomicity() = with(PureContext.External) {
         val sourceCell = FakeSourceCell(
             initialValue = 10,
         )
@@ -287,7 +288,7 @@ class CellMapTests {
      * When the source cell updates, the new transformed value should be propagated to the downstream observers.
      */
     @Test
-    fun testMap_propagation() {
+    fun testMap_propagation() = with(PureContext.External) {
         val sourceCell = FakeSourceCell(
             initialValue = 10,
         )

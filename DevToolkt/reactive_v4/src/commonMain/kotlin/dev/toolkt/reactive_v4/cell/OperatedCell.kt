@@ -9,6 +9,8 @@ internal class OperatedCell<ValueT>(
 ) : LiveCell<ValueT>() {
     private var currentVertex: CellVertex<ValueT> = initialVertex
 
+    override fun getPossiblyStaleVertex(): CellVertex<ValueT> = currentVertex
+
     override fun getFreshVertex(
         probingContext: Transaction.ProbingContext,
     ): CellVertex<ValueT> {

@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v4.cell
 
+import dev.toolkt.reactive_v4.PureContext
 import dev.toolkt.reactive_v4.cell.test_utils.FakeSourceCell
 import dev.toolkt.reactive_v4.event_stream.test_utils.verifyActivated
 import kotlin.test.Ignore
@@ -74,7 +75,7 @@ class CellSwitchPropagationTests {
         initialInnerValue2: Int = 20,
         initialInnerValue3: Int = 30,
         preparator: PropagationPreparator,
-    ) {
+    ) = with(PureContext.External) {
         val innerCell1 = FakeSourceCell(
             initialValue = initialInnerValue1,
         )
@@ -91,7 +92,7 @@ class CellSwitchPropagationTests {
             initialValue = innerCell1,
         )
 
-        val switchCell = Cell.switch()
+        val switchCell = Cell.switch(outerCell)
 
         val cellVerifier = assertNotNull(
             actual = switchCell.verifyActivated(),

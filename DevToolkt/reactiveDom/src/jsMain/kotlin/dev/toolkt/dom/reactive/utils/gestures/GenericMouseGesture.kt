@@ -87,7 +87,7 @@ context(momentContext: MomentContext) private fun <FeatureT : Any> Element.track
     switchPhase2 = {
         getMouseLeaveEventStream().next().map { Cell.of(null) }
     },
-).switch()
+).switch(outerCell)
 
 enum class ButtonId(val id: Short) {
     LEFT(0), MIDDLE(1), RIGHT(2),

@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v4.event_stream
 
+import dev.toolkt.reactive_v4.PureContext
 import dev.toolkt.reactive_v4.test_utils.TransformationVerifier
 import dev.toolkt.reactive_v4.event_stream.test_utils.FakeSourceEventStream
 import dev.toolkt.reactive_v4.event_stream.test_utils.verify
@@ -14,7 +15,7 @@ import kotlin.test.assertNotNull
  */
 class EventStreamMapTests {
     @Test
-    fun testMap_basic() {
+    fun testMap_basic() = with(PureContext.External) {
         val eventSource = FakeSourceEventStream<Int>()
 
         val transformationVerifier = TransformationVerifier { it: Int ->

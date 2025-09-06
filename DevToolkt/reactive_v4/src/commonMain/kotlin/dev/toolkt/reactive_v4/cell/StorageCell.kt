@@ -8,5 +8,9 @@ class StorageCell<ValueT> : Cell<ValueT>() {
 
     }
 
+    override fun getPossiblyStaleVertex(): CellVertex<ValueT> {
+        TODO("Not yet implemented")
+    }
+
     override fun getFreshVertex(probingContext: Transaction.ProbingContext): CellVertex<ValueT> = TODO("Not yet implemented")
 }

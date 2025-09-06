@@ -7,7 +7,9 @@ import dev.toolkt.reactive_v4.cell.vertices.InertCellVertex
 internal data class ConstCell<ValueT>(
     val vertex: InertCellVertex<ValueT>,
 ) : Cell<ValueT>() {
+    override fun getPossiblyStaleVertex(): CellVertex<ValueT> = vertex
+
     override fun getFreshVertex(
         probingContext: Transaction.ProbingContext,
-    ): CellVertex<ValueT> = getFreshVertex(probingContext)
+    ): CellVertex<ValueT> = vertex
 }

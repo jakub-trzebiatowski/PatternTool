@@ -62,6 +62,8 @@ sealed class Cell<out ValueT> {
         ).wrap()
     }
 
+    internal abstract fun getPossiblyStaleVertex(): CellVertex<ValueT>
+
     internal abstract fun getFreshVertex(
         probingContext: Transaction.ProbingContext,
     ): CellVertex<ValueT>

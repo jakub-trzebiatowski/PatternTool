@@ -5,6 +5,7 @@ import dev.toolkt.reactive_v4.Transaction
 import dev.toolkt.reactive_v4.cell.LiveCell
 import dev.toolkt.reactive_v4.cell.vertices.CellVertex
 import dev.toolkt.reactive_v4.cell.vertices.StatelessCellVertex
+import dev.toolkt.reactive_v4.wrap
 
 internal class FakeSourceCell<ValueT>(
     initialValue: ValueT,
@@ -83,6 +84,9 @@ internal class FakeSourceCell<ValueT>(
         initialValue = initialValue,
     )
 
+    override fun getPossiblyStaleVertex(): CellVertex<ValueT> = fakeVertex
+
+
     override fun getFreshVertex(probingContext: Transaction.ProbingContext): CellVertex<ValueT> = fakeVertex
 
     /**
@@ -111,9 +115,7 @@ internal class FakeSourceCell<ValueT>(
             newValue = newValue,
         )
 
-        with(
-            MomentContext(propagationContext = propagationContext),
-        ) {
+        with(propagationContext.wrap()) {
             block()
         }
     }

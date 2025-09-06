@@ -1,8 +1,15 @@
 package dev.toolkt.reactive_v4
 
-import kotlin.jvm.JvmInline
+abstract class PureContext internal constructor() {
+    object External : PureContext() {
+        override val probingContext: Transaction.ProbingContext = object : Transaction.ProbingContext {
+            override fun enqueueReset(
+                block: (Transaction.ResettingContext) -> Unit,
+            ) {
+                TODO("Not yet implemented")
+            }
+        }
+    }
 
-@JvmInline
-value class PureContext internal constructor(
-    internal val probingContext: Transaction.ProbingContext,
-)
+    internal abstract val probingContext: Transaction.ProbingContext
+}

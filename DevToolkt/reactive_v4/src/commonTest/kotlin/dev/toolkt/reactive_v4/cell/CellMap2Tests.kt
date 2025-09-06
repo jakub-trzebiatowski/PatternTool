@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v4.cell
 
+import dev.toolkt.reactive_v4.PureContext
 import dev.toolkt.reactive_v4.test_utils.TransformationVerifier2
 import dev.toolkt.reactive_v4.event_stream.test_utils.MutableCell
 import dev.toolkt.reactive_v4.event_stream.test_utils.verifyActivated
@@ -16,7 +17,7 @@ class CellMap2Tests {
      * Merely creating a tested cell shouldn't immediately affect its dependencies.
      */
     @Test
-    fun testMap2_creation() {
+    fun testMap2_creation() = with(PureContext.External) {
         val sourceCell1 = MutableCell.createExternally(
             initialValue = 1,
         )
@@ -56,7 +57,7 @@ class CellMap2Tests {
      * Activation should happen when the first observer is added.
      */
     @Test
-    fun testMap2_activation() {
+    fun testMap2_activation() = with(PureContext.External) {
         val sourceCell1 = MutableCell.createExternally(
             initialValue = 2,
         )
@@ -100,7 +101,7 @@ class CellMap2Tests {
      * Deactivation should happen when the last observer is removed.
      */
     @Test
-    fun testMap2_deactivation() {
+    fun testMap2_deactivation() = with(PureContext.External) {
         val sourceCell1 = MutableCell.createExternally(
             initialValue = 2,
         )
@@ -188,7 +189,7 @@ class CellMap2Tests {
      * any way, temporarily or long-term.
      */
     @Test
-    fun testMap2_sampling() {
+    fun testMap2_sampling() = with(PureContext.External) {
         fun testCase(
             shouldActivate: Boolean,
         ) {
@@ -318,7 +319,7 @@ class CellMap2Tests {
      * transformation of the old source values.
      */
     @Test
-    fun testMap2_atomicity() {
+    fun testMap2_atomicity() = with(PureContext.External) {
         val sourceCell1 = MutableCell.createExternally(
             initialValue = 10,
         )

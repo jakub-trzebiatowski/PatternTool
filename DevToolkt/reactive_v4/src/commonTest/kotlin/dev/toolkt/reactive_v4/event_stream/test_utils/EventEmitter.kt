@@ -2,6 +2,7 @@ package dev.toolkt.reactive_v4.event_stream.test_utils
 
 import dev.toolkt.reactive_v4.ExternalEventSource
 import dev.toolkt.reactive_v4.MomentContext
+import dev.toolkt.reactive_v4.PureContext
 import dev.toolkt.reactive_v4.PureOperation
 import dev.toolkt.reactive_v4.cell.Cell
 import dev.toolkt.reactive_v4.event_stream.EventStream
@@ -27,8 +28,7 @@ class EventEmitter<EventT> private constructor(
         )
     }
 
-    @PureOperation
-    fun <TransformedEventT> map(
+    context(pureContext: PureContext) fun <TransformedEventT> map(
         transform: (EventT) -> TransformedEventT,
     ): EventStream<TransformedEventT> = asStream.map(
         transform = transform,

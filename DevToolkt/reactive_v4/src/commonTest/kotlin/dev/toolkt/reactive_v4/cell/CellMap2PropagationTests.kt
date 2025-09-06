@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v4.cell
 
+import dev.toolkt.reactive_v4.PureContext
 import dev.toolkt.reactive_v4.test_utils.TransformationVerifier2
 import dev.toolkt.reactive_v4.cell.test_utils.FakeSourceCell
 import dev.toolkt.reactive_v4.event_stream.test_utils.verifyActivated
@@ -44,7 +45,7 @@ class CellMap2PropagationTests {
         initialSourceValue1: Int,
         initialSourceValue2: Char,
         preparator: PropagationPreparator,
-    ) {
+    ) = with(PureContext.External) {
         val sourceCell1 = FakeSourceCell(
             initialValue = initialSourceValue1,
         )

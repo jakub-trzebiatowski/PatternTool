@@ -261,7 +261,7 @@ fun <ValueT> Cell<ValueT>.forwardToUntil(
     doInterrupt = doDisconnect,
 )
 
-fun <ValueT> Cell<Cell<ValueT>>.switch() = switchOf { it }
+fun <ValueT> Cell<Cell<ValueT>>.switch(outerCell) = switchOf { it }
 
 fun <ValueT : Any, ResultT : Any> Cell<ValueT?>.mapNotNull(
     transform: (ValueT) -> ResultT,

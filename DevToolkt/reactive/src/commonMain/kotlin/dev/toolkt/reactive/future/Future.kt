@@ -195,7 +195,7 @@ fun <V> Future<Cell<V>>.placeholdStatic(
     placeholderValue: V,
 ): Cell<V> = placehold(
     Cell.of(placeholderValue),
-).switch()
+).switch(outerCell)
 
 fun <ValueT, TransformedValueT> Future<ValueT>.actuateOf(
     transform: (ValueT) -> Effect<TransformedValueT>,

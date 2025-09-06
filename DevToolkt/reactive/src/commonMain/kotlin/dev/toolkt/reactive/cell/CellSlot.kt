@@ -18,7 +18,7 @@ class CellSlot<ValueT> private constructor(
 
             return CellSlot(
                 mutableCell = mutableCell,
-                switchedCell = mutableCell.switch(),
+                switchedCell = mutableCell.switch(outerCell),
             )
         }
     }

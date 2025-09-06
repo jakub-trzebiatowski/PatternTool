@@ -19,6 +19,7 @@ class Transaction private constructor() {
         fun enqueueMutation(
             block: (context: MutationContext) -> Unit,
         )
+
     }
 
 
@@ -32,14 +33,14 @@ class Transaction private constructor() {
         fun <ResultT> execute(
             block: context (MomentContext) () -> ResultT,
         ): ResultT = propagate { propagationContext ->
-            with(
-                MomentContext(
-                    propagationContext = propagationContext,
-                ),
-            ) {
+            with(propagationContext.wrap()) {
                 block()
             }
         }
+
+        internal fun <ResultT> rewire(
+            block: (RewiringContext) -> ResultT,
+        ): ResultT = TODO()
 
         internal fun <ResultT> propagate(
             block: (PropagationContext) -> ResultT,
@@ -107,6 +108,10 @@ class Transaction private constructor() {
 
         state = State.Closed
     }
+}
+
+internal fun Transaction.PropagationContext.wrap(): MomentContext {
+    TODO()
 }
 
 // TODO: Nuke (eventually)
