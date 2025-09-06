@@ -109,7 +109,7 @@ internal class StatefulCellVertex<ValueT> private constructor(
 
     private var mutableCurrentValue: ValueT = initialValue
 
-    override fun ensureFresh(): CellVertex<ValueT> = when (takenValues) {
+    override fun ensureFresh(probingContext: Transaction.ProbingContext): CellVertex<ValueT> = when (takenValues) {
         SilentEventStreamVertex -> ConstCellVertex(
             constValue = mutableCurrentValue,
         )
@@ -117,11 +117,11 @@ internal class StatefulCellVertex<ValueT> private constructor(
         is AudibleEventStreamVertex<ValueT> -> this
     }
 
-    override fun retrieveValue(): ValueT = mutableCurrentValue
+    override fun retrieveStableValue(probingContext: Transaction.ProbingContext): ValueT = mutableCurrentValue
 
-    override fun onFirstObserverAdded() {
+    override fun onFirstObserverAdded(rewiringContext: Transaction.RewiringContext) {
     }
 
-    override fun onLastObserverRemoved() {
+    override fun onLastObserverRemoved(rewiringContext: Transaction.RewiringContext) {
     }
 }

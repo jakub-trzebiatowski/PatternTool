@@ -1,7 +1,13 @@
 package dev.toolkt.reactive_v4.cell
 
+import dev.toolkt.reactive_v4.Transaction
+import dev.toolkt.reactive_v4.cell.vertices.CellVertex
 import dev.toolkt.reactive_v4.cell.vertices.InertCellVertex
 
 internal data class ConstCell<ValueT>(
-    override val vertex: InertCellVertex<ValueT>,
-) : Cell<ValueT>
+    val vertex: InertCellVertex<ValueT>,
+) : Cell<ValueT>() {
+    override fun getFreshVertex(
+        probingContext: Transaction.ProbingContext,
+    ): CellVertex<ValueT> = getFreshVertex(probingContext)
+}

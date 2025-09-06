@@ -4,7 +4,6 @@ import dev.toolkt.core.async_tests.AsyncTest
 import dev.toolkt.core.async_tests.AsyncTestGroup
 import dev.toolkt.core.platform.PlatformWeakReference
 import dev.toolkt.core.platform.test_utils.awaitCollection
-import dev.toolkt.reactive_v4.Entity
 import dev.toolkt.reactive_v4.Moments
 import dev.toolkt.reactive_v4.cell.test_utils.FakeSourceCell
 import dev.toolkt.reactive_v4.cell.vertices.CellVertex
@@ -58,7 +57,7 @@ class CellSwitchTests {
                         )
                     }
 
-                    val switchCell = Cell.switch(outerCell)
+                    val switchCell = Cell.switch()
 
                     Setup(
                         initialInnerCellWeakRef = PlatformWeakReference(initialInnerCell),
@@ -151,11 +150,11 @@ class CellSwitchTests {
                     }.hold(
                         initialValue = initialInnerCell,
                     ).apply {
-                        vertex.setUserTag("$tag/(...).hold")
+                        getFreshVertex(probingContext).setUserTag("$tag/(...).hold")
                     }
                 }
 
-                return Cell.switch(outerCell)
+                return Cell.switch()
             }
 
             override suspend fun execute() {
@@ -171,7 +170,7 @@ class CellSwitchTests {
                     val initialInnerCell1 = FakeSourceCell(
                         initialValue = 10,
                     ).apply {
-                        vertex.setUserTag("initialInnerCell1")
+                        getFreshVertex(probingContext).setUserTag("initialInnerCell1")
                     }
 
                     val intermediateSwitchCell1 = buildSwitchCell(
@@ -180,13 +179,13 @@ class CellSwitchTests {
                         targetInnerCell = targetInnerCell,
                         tag = "buildSwitchCell[intermediateSwitchCell1]",
                     ).apply {
-                        vertex.setUserTag("intermediateSwitchCell1")
+                        getFreshVertex(probingContext).setUserTag("intermediateSwitchCell1")
                     }
 
                     val initialInnerCell2 = FakeSourceCell(
                         initialValue = 20,
                     ).apply {
-                        vertex.setUserTag("initialInnerCell2")
+                        getFreshVertex(probingContext).setUserTag("initialInnerCell2")
                     }
 
                     val intermediateSwitchCell2 = buildSwitchCell(
@@ -195,13 +194,13 @@ class CellSwitchTests {
                         targetInnerCell = intermediateSwitchCell1,
                         tag = "buildSwitchCell[intermediateSwitchCell2]",
                     ).apply {
-                        vertex.setUserTag("intermediateSwitchCell2")
+                        getFreshVertex(probingContext).setUserTag("intermediateSwitchCell2")
                     }
 
                     val initialInnerCell3 = FakeSourceCell(
                         initialValue = 30,
                     ).apply {
-                        vertex.setUserTag("initialInnerCell3")
+                        getFreshVertex(probingContext).setUserTag("initialInnerCell3")
                     }
 
                     val finalSwitchCell = buildSwitchCell(
@@ -210,10 +209,10 @@ class CellSwitchTests {
                         targetInnerCell = intermediateSwitchCell2,
                         tag = "buildSwitchCell[finalSwitchCell]",
                     ).apply {
-                        vertex.setUserTag("finalSwitchCell")
+                        getFreshVertex(probingContext).setUserTag("finalSwitchCell")
                     }
 
-                    println("finalSwitchCell: ${finalSwitchCell.vertex.name}")
+                    println("finalSwitchCell: ${finalSwitchCell.getFreshVertex(probingContext).name}")
 
                     val cellVerifier = assertNotNull(
                         actual = finalSwitchCell.verifyActivated(),
@@ -221,17 +220,32 @@ class CellSwitchTests {
 
                     Setup(
                         initialInnerCell1WeakRef = PlatformWeakReference(initialInnerCell1),
-                        initialInnerCellVertex1WeakRef = PlatformWeakReference(initialInnerCell1.vertex),
+                        initialInnerCellVertex1WeakRef = PlatformWeakReference(initialInnerCell1.getFreshVertex(
+                            probingContext
+                        )
+                        ),
                         intermediateSwitchCell1WeakRef = PlatformWeakReference(intermediateSwitchCell1),
-                        intermediateSwitchCellVertex1WeakRef = PlatformWeakReference(intermediateSwitchCell1.vertex),
+                        intermediateSwitchCellVertex1WeakRef = PlatformWeakReference(intermediateSwitchCell1.getFreshVertex(
+                            probingContext
+                        )
+                        ),
                         initialInnerCell2WeakRef = PlatformWeakReference(initialInnerCell2),
-                        initialInnerCellVertex2WeakRef = PlatformWeakReference(initialInnerCell2.vertex),
+                        initialInnerCellVertex2WeakRef = PlatformWeakReference(initialInnerCell2.getFreshVertex(
+                            probingContext
+                        )
+                        ),
                         intermediateSwitchCell2WeakRef = PlatformWeakReference(intermediateSwitchCell2),
-                        intermediateSwitchCellVertex2WeakRef = PlatformWeakReference(intermediateSwitchCell2.vertex),
+                        intermediateSwitchCellVertex2WeakRef = PlatformWeakReference(intermediateSwitchCell2.getFreshVertex(
+                            probingContext
+                        )
+                        ),
                         initialInnerCell3WeakRef = PlatformWeakReference(initialInnerCell3),
-                        initialInnerCellVertex3WeakRef = PlatformWeakReference(initialInnerCell3.vertex),
+                        initialInnerCellVertex3WeakRef = PlatformWeakReference(initialInnerCell3.getFreshVertex(
+                            probingContext
+                        )
+                        ),
                         finalSwitchCellWeakRef = PlatformWeakReference(finalSwitchCell),
-                        finalSwitchCellVertexWeakRef = PlatformWeakReference(finalSwitchCell.vertex),
+                        finalSwitchCellVertexWeakRef = PlatformWeakReference(finalSwitchCell.getFreshVertex(probingContext)),
                         cellVerifier = cellVerifier,
                     )
                 }
@@ -317,7 +331,7 @@ class CellSwitchTests {
             initialValue = innerCell,
         )
 
-        Cell.switch(outerCell)
+        Cell.switch()
 
         // Verify that no outer cell probing is performed up front
         assertEquals(
@@ -368,7 +382,7 @@ class CellSwitchTests {
                 initialValue = innerCell1,
             )
 
-            val switchCell = Cell.switch(outerCell)
+            val switchCell = Cell.switch()
 
             val innerCell = when {
                 shouldUpdateOuterCell -> {
@@ -457,7 +471,7 @@ class CellSwitchTests {
                 initialValue = innerCell1,
             )
 
-            val switchCell = Cell.switch(outerCell)
+            val switchCell = Cell.switch()
 
             // Add the first downstream observer
             val cellVerifier1 = assertNotNull(
@@ -570,7 +584,7 @@ class CellSwitchTests {
                 initialValue = innerCell,
             )
 
-            val switchCell = Cell.switch(outerCell)
+            val switchCell = Cell.switch()
 
             if (shouldActivate) {
                 switchCell.verifyActivated()
@@ -632,7 +646,7 @@ class CellSwitchTests {
                 initialValue = innerCell,
             )
 
-            val switchCell = Cell.switch(outerCell)
+            val switchCell = Cell.switch()
 
             if (shouldActivate) {
                 switchCell.verifyActivated()
@@ -668,7 +682,7 @@ class CellSwitchTests {
                 initialValue = innerCell,
             )
 
-            val switchCell = Cell.switch(outerCell)
+            val switchCell = Cell.switch()
 
             if (shouldActivate) {
                 switchCell.verifyActivated()
@@ -714,7 +728,7 @@ class CellSwitchTests {
                 initialValue = innerCell1,
             )
 
-            val switchCell = Cell.switch(outerCell)
+            val switchCell = Cell.switch()
 
             if (shouldActivate) {
                 switchCell.verifyActivated()
@@ -755,7 +769,7 @@ class CellSwitchTests {
             initialValue = innerCell1,
         )
 
-        val switchCell = Cell.switch(outerCell)
+        val switchCell = Cell.switch()
 
         switchCell.verifyActivated()
 

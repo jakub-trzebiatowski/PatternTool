@@ -91,7 +91,7 @@ class CellSwitchPropagationTests {
             initialValue = innerCell1,
         )
 
-        val switchCell = Cell.switch(outerCell)
+        val switchCell = Cell.switch()
 
         val cellVerifier = assertNotNull(
             actual = switchCell.verifyActivated(),

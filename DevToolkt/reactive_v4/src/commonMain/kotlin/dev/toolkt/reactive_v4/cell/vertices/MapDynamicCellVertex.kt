@@ -3,25 +3,27 @@ package dev.toolkt.reactive_v4.cell.vertices
 import dev.toolkt.reactive_v4.Transaction
 
 internal class MapDynamicCellVertex<ValueT, TransformedValueT> private constructor(
-    private var sourceCell: CellVertex<ValueT>,
+    initialSourceCellVertex: DynamicCellVertex<ValueT>,
     private val transform: (ValueT) -> TransformedValueT,
 ) : StatelessCellVertex<TransformedValueT>() {
     companion object {
         fun <ValueT, TransformedValueT> fresh(
-            uncheckedSourceCell: DynamicCellVertex<ValueT>,
+            freshSourceCellVertex: CellVertex<ValueT>,
             transform: (ValueT) -> TransformedValueT,
-        ): CellVertex<TransformedValueT> = when (val freshSourceCell = uncheckedSourceCell.ensureFresh()) {
+        ): CellVertex<TransformedValueT> = when (freshSourceCellVertex) {
             is DynamicCellVertex<ValueT> -> MapDynamicCellVertex(
-                sourceCell = freshSourceCell,
+                initialSourceCellVertex = freshSourceCellVertex,
                 transform = transform,
             )
 
             is InertCellVertex<ValueT> -> MapInertCellVertex(
-                sourceCell = freshSourceCell,
+                sourceCell = freshSourceCellVertex,
                 transform = transform,
             )
         }
     }
+
+    private var sourceCellVertex: CellVertex<ValueT> = initialSourceCellVertex
 
     private val observer = object : Observer<ValueT>() {
         override fun handleNewValue(
@@ -36,15 +38,15 @@ internal class MapDynamicCellVertex<ValueT, TransformedValueT> private construct
 
         override fun handleSuccession(
             rewiringContext: Transaction.RewiringContext,
-            successorCell: CellVertex<ValueT>,
+            successorCellVertex: CellVertex<ValueT>,
         ) {
-            sourceCell = successorCell
+            sourceCellVertex = successorCellVertex
 
-            if (successorCell is InertCellVertex<ValueT>) {
+            if (successorCellVertex is InertCellVertex<ValueT>) {
                 freeze(
                     rewiringContext = rewiringContext,
                     frozenCell = MapInertCellVertex(
-                        sourceCell = successorCell,
+                        sourceCell = successorCellVertex,
                         transform = transform,
                     ),
                 )
@@ -52,8 +54,8 @@ internal class MapDynamicCellVertex<ValueT, TransformedValueT> private construct
         }
     }
 
-    override fun refresh(): CellVertex<TransformedValueT> {
-        val freshSourceCell = when (val freshSourceCell = sourceCell.ensureFresh()) {
+    override fun refresh(probingContext: Transaction.ProbingContext): CellVertex<TransformedValueT> {
+        val freshSourceCell = when (val freshSourceCell = sourceCellVertex.ensureFresh(probingContext)) {
             is DynamicCellVertex<ValueT> -> freshSourceCell
 
             is InertCellVertex<ValueT> -> {
@@ -64,15 +66,18 @@ internal class MapDynamicCellVertex<ValueT, TransformedValueT> private construct
             }
         }
 
-        sourceCell = freshSourceCell
+        sourceCellVertex = freshSourceCell
 
         return this
     }
 
-    override fun activate() {
-        when (val sourceCell = this.sourceCell) {
+    override fun activate(
+        rewiringContext: Transaction.RewiringContext,
+    ) {
+        when (val sourceCell = this.sourceCellVertex) {
             is DynamicCellVertex<ValueT> -> {
                 sourceCell.addObserver(
+                    rewiringContext = rewiringContext,
                     observer = observer,
                 )
             }
@@ -83,10 +88,13 @@ internal class MapDynamicCellVertex<ValueT, TransformedValueT> private construct
         }
     }
 
-    override fun deactivate() {
-        when (val sourceCell = this.sourceCell) {
+    override fun deactivate(
+        rewiringContext: Transaction.RewiringContext,
+    ) {
+        when (val sourceCell = this.sourceCellVertex) {
             is DynamicCellVertex<ValueT> -> {
                 sourceCell.removeObserver(
+                    rewiringContext = rewiringContext,
                     observer = observer,
                 )
             }
@@ -97,7 +105,7 @@ internal class MapDynamicCellVertex<ValueT, TransformedValueT> private construct
         }
     }
 
-    override fun probeValue(): TransformedValueT = transform(
-        sourceCell.retrieveValue(),
+    override fun probeValue(probingContext: Transaction.ProbingContext): TransformedValueT = transform(
+        sourceCellVertex.retrieveStableValue(probingContext),
     )
 }

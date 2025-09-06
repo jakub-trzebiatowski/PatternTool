@@ -1,5 +1,6 @@
 package dev.toolkt.reactive_v4.cell
 
+import dev.toolkt.reactive_v4.Transaction
 import dev.toolkt.reactive_v4.cell.vertices.CellVertex
 import dev.toolkt.reactive_v4.cell.vertices.DynamicCellVertex
 
@@ -8,12 +9,13 @@ internal class OperatedCell<ValueT>(
 ) : LiveCell<ValueT>() {
     private var currentVertex: CellVertex<ValueT> = initialVertex
 
-    override val vertex: CellVertex<ValueT>
-        get() {
-            val freshVertex = currentVertex.ensureFresh()
+    override fun getFreshVertex(
+        probingContext: Transaction.ProbingContext,
+    ): CellVertex<ValueT> {
+        val freshVertex = currentVertex.ensureFresh(probingContext)
 
-            currentVertex = freshVertex
+        currentVertex = freshVertex
 
-            return freshVertex
-        }
+        return freshVertex
+    }
 }

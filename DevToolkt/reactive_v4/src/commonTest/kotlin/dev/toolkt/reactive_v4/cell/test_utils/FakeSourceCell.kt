@@ -51,17 +51,17 @@ internal class FakeSourceCell<ValueT>(
             mutableProbingCount = 0
         }
 
-        override fun probeValue(): ValueT {
+        override fun probeValue(probingContext: Transaction.ProbingContext): ValueT {
             ++mutableProbingCount
             return mutableValue
         }
 
-        override fun refresh(): CellVertex<ValueT> = this
+        override fun refresh(probingContext: Transaction.ProbingContext): CellVertex<ValueT> = this
 
-        override fun activate() {
+        override fun activate(rewiringContext: Transaction.RewiringContext) {
         }
 
-        override fun deactivate() {
+        override fun deactivate(rewiringContext: Transaction.RewiringContext) {
         }
 
         fun process(
@@ -83,8 +83,7 @@ internal class FakeSourceCell<ValueT>(
         initialValue = initialValue,
     )
 
-    override val vertex: CellVertex<ValueT>
-        get() = fakeVertex
+    override fun getFreshVertex(probingContext: Transaction.ProbingContext): CellVertex<ValueT> = fakeVertex
 
     /**
      * Set the fake cell's value inside a transaction.

@@ -19,23 +19,30 @@ internal abstract class StatelessCellVertex<ValueT> : DynamicCellVertex<ValueT>(
         // rewiring phase
         abstract fun handleSuccession(
             rewiringContext: Transaction.RewiringContext,
-            successorCell: CellVertex<ValueT>,
+            successorCellVertex: CellVertex<ValueT>,
         )
     }
 
-    final override fun ensureFresh(): CellVertex<ValueT> = when (currentMode) {
-        Mode.Inactive -> refresh()
+    final override fun ensureFresh(
+        probingContext: Transaction.ProbingContext,
+    ): CellVertex<ValueT> = when (currentMode) {
+        Mode.Inactive -> refresh(
+            probingContext = probingContext,
+        )
+
         Mode.Active -> this
     }
 
-    final override fun retrieveValue(): ValueT = probeValue()
+    final override fun retrieveStableValue(probingContext: Transaction.ProbingContext): ValueT = probeValue(
+        probingContext
+    )
 
-    override fun onFirstObserverAdded() {
-        activate()
+    override fun onFirstObserverAdded(rewiringContext: Transaction.RewiringContext) {
+        activate(rewiringContext)
     }
 
-    override fun onLastObserverRemoved() {
-        deactivate()
+    override fun onLastObserverRemoved(rewiringContext: Transaction.RewiringContext) {
+        deactivate(rewiringContext)
     }
 
     private val currentMode: Mode
@@ -49,15 +56,23 @@ internal abstract class StatelessCellVertex<ValueT> : DynamicCellVertex<ValueT>(
     }
 
     // called only if fresh (?)
-    protected abstract fun probeValue(): ValueT
+    protected abstract fun probeValue(
+        probingContext: Transaction.ProbingContext,
+    ): ValueT
 
     // called only if inactive
-    protected abstract fun refresh(): CellVertex<ValueT>
+    protected abstract fun refresh(
+        probingContext: Transaction.ProbingContext,
+    ): CellVertex<ValueT>
 
 
     // called only if fresh
-    protected abstract fun activate()
+    protected abstract fun activate(
+        rewiringContext: Transaction.RewiringContext,
+    )
 
-    protected abstract fun deactivate()
+    protected abstract fun deactivate(
+        rewiringContext: Transaction.RewiringContext,
+    )
 
 }

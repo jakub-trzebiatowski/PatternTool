@@ -4,45 +4,59 @@ import dev.toolkt.reactive_v4.Transaction
 import dev.toolkt.reactive_v4.cell.Cell
 
 internal class SwitchCellVertex<ValueT> private constructor(
-    private var outerCell: CellVertex<Cell<ValueT>>,
-    private var innerCell: CellVertex<ValueT>?,
+    initialOuterCellVertex: DynamicCellVertex<Cell<ValueT>>,
 ) : StatelessCellVertex<ValueT>() {
     companion object {
         fun <ValueT> fresh(
-            uncheckedOuterCell: CellVertex<Cell<ValueT>>,
-        ): CellVertex<ValueT> = when (val freshOuterCell = uncheckedOuterCell.ensureFresh()) {
-            is DynamicCellVertex<Cell<ValueT>> -> SwitchCellVertex(
-                outerCell = freshOuterCell,
-                innerCell = null,
+            probingContext: Transaction.ProbingContext,
+            freshOuterCellVertex: CellVertex<Cell<ValueT>>,
+        ): CellVertex<ValueT> = when (freshOuterCellVertex) {
+            is DynamicCellVertex -> SwitchCellVertex(
+                initialOuterCellVertex = freshOuterCellVertex,
             )
 
-            is InertCellVertex<Cell<ValueT>> -> freshOuterCell.retrieveValue().vertex
+            is InertCellVertex -> {
+                val inertInnerCell = freshOuterCellVertex.resolveValue()
+
+                inertInnerCell.getFreshVertex(
+                    probingContext = probingContext,
+                )
+            }
         }
     }
+
+    private var outerCell: CellVertex<Cell<ValueT>> = initialOuterCellVertex
+
+    private var innerCell: CellVertex<ValueT>? = null
 
     private val outerObserver = object : Observer<Cell<ValueT>>() {
         override fun handleNewValue(
             propagationContext: Transaction.PropagationContext,
             newValue: Cell<ValueT>,
         ) {
-            val newInnerCell = newValue.vertex
+            val newInnerCell = newValue.getFreshVertex(
+                probingContext = propagationContext,
+            )
 
             propagateNewValue(
                 propagationContext = propagationContext,
-                newValue = newInnerCell.retrieveValue(),
+                newValue = newInnerCell.retrieveStableValue(
+                    probingContext = propagationContext,
+                ),
             )
 
             if (newInnerCell == innerCell) {
                 return
             }
 
-            propagationContext.enqueueRewiring {
+            propagationContext.enqueueRewiring { rewiringContext ->
                 val oldInnerCell = innerCell
                     ?: throw IllegalStateException("Cannot switch inner cell without an existing observed inner cell")
 
                 when (oldInnerCell) {
                     is DynamicCellVertex<ValueT> -> {
                         oldInnerCell.removeObserver(
+                            rewiringContext = rewiringContext,
                             observer = innerObserver,
                         )
                     }
@@ -56,6 +70,7 @@ internal class SwitchCellVertex<ValueT> private constructor(
                 when (newInnerCell) {
                     is DynamicCellVertex<ValueT> -> {
                         newInnerCell.addObserver(
+                            rewiringContext = rewiringContext,
                             observer = innerObserver,
                         )
                     }
@@ -72,14 +87,20 @@ internal class SwitchCellVertex<ValueT> private constructor(
 
         override fun handleSuccession(
             rewiringContext: Transaction.RewiringContext,
-            successorCell: CellVertex<Cell<ValueT>>,
+            successorCellVertex: CellVertex<Cell<ValueT>>,
         ) {
-            val outerSuccessorCell = successorCell
+            val outerSuccessorCell = successorCellVertex
 
             outerCell = outerSuccessorCell
 
             if (outerSuccessorCell is InertCellVertex<Cell<ValueT>>) {
-                when (val innerSuccessorCell = outerSuccessorCell.retrieveValue().vertex) {
+                val freshVertex = outerSuccessorCell.retrieveStableValue(
+                    probingContext = TODO(),
+                ).getFreshVertex(
+                    probingContext = TODO(),
+                )
+
+                when (val innerSuccessorCell = freshVertex) {
                     is DynamicCellVertex<ValueT> -> {
                         migrate(
                             rewiringContext = rewiringContext,
@@ -109,21 +130,25 @@ internal class SwitchCellVertex<ValueT> private constructor(
 
         override fun handleSuccession(
             rewiringContext: Transaction.RewiringContext,
-            successorCell: CellVertex<ValueT>,
+            successorCellVertex: CellVertex<ValueT>,
         ) {
-            innerCell = successorCell
+            innerCell = successorCellVertex
 
             // Other than updating the reference, we don't handle the inner cell succession in any special way. We can't
             // migrate or freeze, as one of the next inner cells can be dynamic.
         }
     }
 
-    override fun refresh(): CellVertex<ValueT> {
-        val freshSourceCell = when (val freshSourceCell = outerCell.ensureFresh()) {
+    override fun refresh(
+        probingContext: Transaction.ProbingContext,
+    ): CellVertex<ValueT> {
+        val freshSourceCell = when (val freshSourceCell = outerCell.ensureFresh(probingContext)) {
             is DynamicCellVertex<Cell<ValueT>> -> freshSourceCell
 
             is InertCellVertex<Cell<ValueT>> -> {
-                return freshSourceCell.retrieveValue().vertex
+                return freshSourceCell.retrieveStableValue(
+                    probingContext = probingContext,
+                ).getFreshVertex(probingContext)
             }
         }
 
@@ -132,7 +157,9 @@ internal class SwitchCellVertex<ValueT> private constructor(
         return this
     }
 
-    override fun activate() {
+    override fun activate(
+        rewiringContext: Transaction.RewiringContext,
+    ) {
         val dynamicOuterCell = when (val outerCell = this.outerCell) {
             is DynamicCellVertex -> outerCell
 
@@ -148,17 +175,23 @@ internal class SwitchCellVertex<ValueT> private constructor(
             throw IllegalStateException("Cannot activate a switched cell with an existing observed inner cell")
         }
 
-        val currentInnerCell = dynamicOuterCell.retrieveValue().vertex
+        val currentInnerCell = dynamicOuterCell.retrieveStableValue(
+            probingContext = TODO(),
+        ).getFreshVertex(
+            probingContext = TODO(),
+        )
 
         innerCell = currentInnerCell
 
         dynamicOuterCell.addObserver(
+            rewiringContext = rewiringContext,
             observer = outerObserver,
         )
 
         when (currentInnerCell) {
             is DynamicCellVertex -> {
                 currentInnerCell.addObserver(
+                    rewiringContext = rewiringContext,
                     observer = innerObserver,
                 )
             }
@@ -169,10 +202,13 @@ internal class SwitchCellVertex<ValueT> private constructor(
         }
     }
 
-    override fun deactivate() {
+    override fun deactivate(
+        rewiringContext: Transaction.RewiringContext,
+    ) {
         when (val outerCell = this.outerCell) {
             is DynamicCellVertex -> {
                 outerCell.removeObserver(
+                    rewiringContext = rewiringContext,
                     observer = outerObserver,
                 )
             }
@@ -188,6 +224,7 @@ internal class SwitchCellVertex<ValueT> private constructor(
         when (innerCell) {
             is DynamicCellVertex -> {
                 innerCell.removeObserver(
+                    rewiringContext = rewiringContext,
                     observer = innerObserver,
                 )
             }
@@ -200,13 +237,16 @@ internal class SwitchCellVertex<ValueT> private constructor(
         this.innerCell = null
     }
 
-    override fun probeValue(): ValueT = when (val currentInnerCell = this.innerCell) {
+    override fun probeValue(
+        probingContext: Transaction.ProbingContext,
+    ): ValueT = when (val currentInnerCell = this.innerCell) {
         // If the cell is inactive, we don't maintain a reference to the inner
         // cell. Let's compute the inner value on the fly.
-        null -> outerCell.retrieveValue().vertex.retrieveValue()
+        null -> outerCell.retrieveStableValue(probingContext).getFreshVertex(probingContext)
+            .retrieveStableValue(probingContext)
 
         // If the cell is active, we can retrieve the inner value directly from
         // the inner cell
-        else -> currentInnerCell.retrieveValue()
+        else -> currentInnerCell.retrieveStableValue(probingContext)
     }
 }

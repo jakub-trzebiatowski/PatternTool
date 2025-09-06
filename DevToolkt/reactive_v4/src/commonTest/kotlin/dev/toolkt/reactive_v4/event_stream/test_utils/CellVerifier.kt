@@ -24,9 +24,9 @@ class CellVerifier<ValueT> internal constructor(
 
         override fun handleSuccession(
             rewiringContext: Transaction.RewiringContext,
-            successorCell: CellVertex<ValueT>,
+            successorCellVertex: CellVertex<ValueT>,
         ) {
-            sourceCell = successorCell
+            sourceCell = successorCellVertex
         }
     }
 
@@ -69,7 +69,7 @@ class CellVerifier<ValueT> internal constructor(
     }
 }
 
-fun <EventT> Cell<EventT>.verify(): CellVerifier<EventT>? = when (val vertex = this.vertex) {
+fun <EventT> Cell<EventT>.verify(): CellVerifier<EventT>? = when (val vertex = this.getFreshVertex(probingContext)) {
     is DynamicCellVertex<EventT> -> CellVerifier(
         initialSourceCell = vertex,
     )

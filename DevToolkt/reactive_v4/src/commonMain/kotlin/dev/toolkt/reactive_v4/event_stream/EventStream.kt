@@ -1,6 +1,7 @@
 package dev.toolkt.reactive_v4.event_stream
 
 import dev.toolkt.reactive_v4.MomentContext
+import dev.toolkt.reactive_v4.PureContext
 import dev.toolkt.reactive_v4.PureOperation
 import dev.toolkt.reactive_v4.cell.Cell
 import dev.toolkt.reactive_v4.event_stream.vertices.EventStreamVertex
@@ -8,25 +9,25 @@ import dev.toolkt.reactive_v4.event_stream.vertices.hold
 
 sealed interface EventStream<out EventT> {
     companion object {
-        fun <EventT1, EventT2, ResultT> merge2(
+        context(pureContext: PureContext) fun <EventT1, EventT2, ResultT> merge2(
             eventStream1: EventStream<EventT1>,
             eventStream2: EventStream<EventT2>,
         ): EventStream<ResultT> = TODO()
 
-        fun <EventT1, EventT2, EventT3, ResultT> merge3(
+        context(pureContext: PureContext) fun <EventT1, EventT2, EventT3, ResultT> merge3(
             eventStream1: EventStream<EventT1>,
             eventStream2: EventStream<EventT2>,
             eventStream3: EventStream<EventT3>,
         ): EventStream<ResultT> = TODO()
 
-        fun <EventT1, EventT2, EventT3, EventT4, ResultT> merge4(
+        context(pureContext: PureContext) fun <EventT1, EventT2, EventT3, EventT4, ResultT> merge4(
             eventStream1: EventStream<EventT1>,
             eventStream2: EventStream<EventT2>,
             eventStream3: EventStream<EventT3>,
             eventStream4: EventStream<EventT4>,
         ): EventStream<ResultT> = TODO()
 
-        fun <EventT1> divert(
+        context(pureContext: PureContext) fun <EventT1> divert(
             outerCell: Cell<EventStream<EventT1>>,
         ): EventStream<EventT1> = TODO()
     }
@@ -34,8 +35,7 @@ sealed interface EventStream<out EventT> {
     val vertex: EventStreamVertex<EventT>
 }
 
-@PureOperation
-fun <EventT, TransformedEventT> EventStream<EventT>.map(
+context(pureContext: PureContext) fun <EventT, TransformedEventT> EventStream<EventT>.map(
     transform: (EventT) -> TransformedEventT,
 ): EventStream<TransformedEventT> = vertex.map(
     transform = transform,

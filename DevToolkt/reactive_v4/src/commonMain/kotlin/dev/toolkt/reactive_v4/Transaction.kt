@@ -5,7 +5,13 @@ class Transaction private constructor() {
         Propagating, Mutating, Closed,
     }
 
-    internal interface PropagationContext {
+    internal interface ProbingContext {
+        fun enqueueReset(
+            block: (context: ResettingContext) -> Unit,
+        )
+    }
+
+    internal interface PropagationContext : ProbingContext {
         fun enqueueRewiring(
             block: (context: RewiringContext) -> Unit,
         )
@@ -15,9 +21,12 @@ class Transaction private constructor() {
         )
     }
 
+
     internal interface RewiringContext
 
     internal data object MutationContext
+
+    internal interface ResettingContext
 
     companion object {
         fun <ResultT> execute(
@@ -59,6 +68,12 @@ class Transaction private constructor() {
                 this@Transaction.enqueueMutation {
                     block(MutationContext)
                 }
+            }
+
+            override fun enqueueReset(
+                block: (ResettingContext) -> Unit,
+            ) {
+                TODO("Not yet implemented")
             }
         }
 

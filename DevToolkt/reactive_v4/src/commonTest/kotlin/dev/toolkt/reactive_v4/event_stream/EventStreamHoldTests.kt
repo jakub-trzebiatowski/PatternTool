@@ -9,10 +9,8 @@ import dev.toolkt.reactive_v4.Transaction
 import dev.toolkt.reactive_v4.cell.sample
 import dev.toolkt.reactive_v4.cell.sampleExternally
 import dev.toolkt.reactive_v4.event_stream.test_utils.FakeSourceEventStream
-import dev.toolkt.reactive_v4.event_stream.test_utils.verify
 import dev.toolkt.reactive_v4.event_stream.test_utils.verifyActivated
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -41,7 +39,7 @@ class EventStreamHoldTests {
                 }.let { holdCell ->
                     Pair(
                         PlatformWeakReference(holdCell),
-                        PlatformWeakReference(holdCell.vertex),
+                        PlatformWeakReference(holdCell.getFreshVertex(probingContext)),
                     )
                 }
 

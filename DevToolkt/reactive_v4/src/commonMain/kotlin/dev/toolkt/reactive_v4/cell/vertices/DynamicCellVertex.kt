@@ -20,6 +20,7 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
      * Calls [onFirstObserverAdded] if this is the first observer.
      */
     fun addObserver(
+        rewiringContext: Transaction.RewiringContext,
         observer: Observer<ValueT>,
     ) {
         val wasAdded = observers.add(observer)
@@ -29,7 +30,9 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
         }
 
         if (observers.size == 1) {
-            onFirstObserverAdded()
+            onFirstObserverAdded(
+                rewiringContext = rewiringContext,
+            )
         }
     }
 
@@ -61,6 +64,7 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
      * Calls [onLastObserverRemoved] if this was the last observer.
      */
     fun removeObserver(
+        rewiringContext: Transaction.RewiringContext,
         observer: Observer<ValueT>,
     ) {
         val wasRemoved = observers.remove(observer)
@@ -70,7 +74,9 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
         }
 
         if (observers.size == 0) {
-            onLastObserverRemoved()
+            onLastObserverRemoved(
+                rewiringContext = rewiringContext,
+            )
         }
     }
 
@@ -113,12 +119,12 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
 
     protected fun announceSuccession(
         rewiringContext: Transaction.RewiringContext,
-        successorCell: CellVertex<ValueT>
+        successorCell: CellVertex<ValueT>,
     ) {
         observers.forEach { observer ->
             observer.handleSuccession(
                 rewiringContext = rewiringContext,
-                successorCell = successorCell,
+                successorCellVertex = successorCell,
             )
         }
 
@@ -126,14 +132,18 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     }
 
 
-    protected abstract fun onFirstObserverAdded()
+    protected abstract fun onFirstObserverAdded(
+        rewiringContext: Transaction.RewiringContext,
+    )
 
-    protected abstract fun onLastObserverRemoved()
+    protected abstract fun onLastObserverRemoved(
+        rewiringContext: Transaction.RewiringContext,
+    )
 
     final override fun <TransformedValueT> map(
         transform: (ValueT) -> TransformedValueT,
     ): CellVertex<TransformedValueT> = MapDynamicCellVertex.fresh(
-        uncheckedSourceCell = this,
+        freshSourceCellVertex = this,
         transform = transform,
     )
 
