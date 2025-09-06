@@ -14,7 +14,11 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
     val observerCount: Int
         get() = observers.size
 
-    // called only if fresh
+    /**
+     * Adds an observer to this cell vertex.
+     *
+     * Calls [onFirstObserverAdded] if this is the first observer.
+     */
     fun addObserver(
         observer: Observer<ValueT>,
     ) {
@@ -29,6 +33,33 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
         }
     }
 
+    /**
+     * Exchanges one observer for one or more observers.
+     *
+     * Does not call [onFirstObserverAdded] or [onLastObserverRemoved].
+     */
+    fun exchangeObserver(
+        takenObserver: Observer<ValueT>,
+        givenObservers: Collection<Observer<ValueT>>,
+    ) {
+        require(givenObservers.isNotEmpty()) {
+            "Given observers must not be empty"
+        }
+
+        val wasRemoved = observers.remove(takenObserver)
+
+        if (!wasRemoved) {
+            throw IllegalArgumentException("Taken observer is not found")
+        }
+
+        observers.addAll(givenObservers)
+    }
+
+    /**
+     * Removes an observer from this cell vertex.
+     *
+     * Calls [onLastObserverRemoved] if this was the last observer.
+     */
     fun removeObserver(
         observer: Observer<ValueT>,
     ) {
@@ -43,6 +74,31 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
         }
     }
 
+    // Nuke this?...
+    protected fun freeze(
+        rewiringContext: Transaction.RewiringContext,
+        frozenCell: InertCellVertex<ValueT>,
+    ) {
+        announceSuccession(
+            rewiringContext = rewiringContext,
+            successorCell = frozenCell,
+        )
+
+    }
+
+    // Nuke this?...
+    protected fun migrate(
+        rewiringContext: Transaction.RewiringContext,
+        targetCell: DynamicCellVertex<ValueT>,
+    ) {
+        targetCell.observers.addAll(observers)
+
+        announceSuccession(
+            rewiringContext = rewiringContext,
+            successorCell = targetCell,
+        )
+    }
+
     protected fun propagateNewValue(
         propagationContext: Transaction.PropagationContext,
         newValue: ValueT,
@@ -55,35 +111,20 @@ internal abstract class DynamicCellVertex<ValueT> : CellVertex<ValueT>() {
         }
     }
 
-    protected fun freeze(
+    protected fun announceSuccession(
         rewiringContext: Transaction.RewiringContext,
-        frozenCell: InertCellVertex<ValueT>,
+        successorCell: CellVertex<ValueT>
     ) {
-        observers.forEach {
-            it.handleSuccession(
+        observers.forEach { observer ->
+            observer.handleSuccession(
                 rewiringContext = rewiringContext,
-                successorCell = frozenCell,
+                successorCell = successorCell,
             )
         }
 
         observers.clear()
     }
 
-    protected fun migrate(
-        rewiringContext: Transaction.RewiringContext,
-        targetCell: DynamicCellVertex<ValueT>,
-    ) {
-        targetCell.observers.addAll(observers)
-
-        observers.forEach {
-            it.handleSuccession(
-                rewiringContext = rewiringContext,
-                successorCell = targetCell,
-            )
-        }
-
-        observers.clear()
-    }
 
     protected abstract fun onFirstObserverAdded()
 

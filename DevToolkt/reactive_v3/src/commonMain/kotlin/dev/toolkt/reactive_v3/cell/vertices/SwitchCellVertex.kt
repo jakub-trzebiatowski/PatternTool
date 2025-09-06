@@ -32,6 +32,10 @@ internal class SwitchCellVertex<ValueT> private constructor(
                 newValue = newInnerCell.retrieveValue(),
             )
 
+            if (newInnerCell == innerCell) {
+                return
+            }
+
             propagationContext.enqueueRewiring {
                 val oldInnerCell = innerCell
                     ?: throw IllegalStateException("Cannot switch inner cell without an existing observed inner cell")

@@ -1,7 +1,5 @@
 package dev.toolkt.reactive_v3
 
-import dev.toolkt.reactive_v3.Transaction.Companion.propagate
-
 class Transaction private constructor() {
     private enum class State {
         Propagating, Mutating, Closed,
@@ -17,17 +15,7 @@ class Transaction private constructor() {
         )
     }
 
-    internal interface RewiringContext {
-        data object External : RewiringContext {
-            override fun enqueueMutation(block: (MutationContext) -> Unit) {
-                TODO("????")
-            }
-        }
-
-        fun enqueueMutation(
-            block: (context: MutationContext) -> Unit,
-        )
-    }
+    internal interface RewiringContext
 
     internal data object MutationContext
 
@@ -75,15 +63,7 @@ class Transaction private constructor() {
         }
 
     private val rewiringContext: RewiringContext
-        get() = object : RewiringContext {
-            override fun enqueueMutation(
-                block: (MutationContext) -> Unit,
-            ) {
-                this@Transaction.enqueueMutation {
-                    block(MutationContext)
-                }
-            }
-        }
+        get() = object : RewiringContext {}
 
     private var state = State.Propagating
 
