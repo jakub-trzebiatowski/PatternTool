@@ -24,6 +24,7 @@ include(
     "reactive",
     "reactive_v2",
     "reactive_v3",
+    "reactive_v4",
     "reactiveDom",
     "reactiveDomExtra",
     "reactiveSystemTests",
