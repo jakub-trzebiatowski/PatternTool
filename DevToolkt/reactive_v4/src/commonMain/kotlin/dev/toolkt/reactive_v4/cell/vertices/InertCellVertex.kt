@@ -4,12 +4,16 @@ import dev.toolkt.reactive_v4.Transaction
 import dev.toolkt.reactive_v4.cell.Cell
 import dev.toolkt.reactive_v4.cell.ConstCell
 
-abstract class InertCellVertex<ValueT> : CellVertex<ValueT>() {
+internal abstract class InertCellVertex<out ValueT> : CellVertex<ValueT>() {
     final override fun retrieveStableValue(
         probingContext: Transaction.ProbingContext,
     ): ValueT = retrieveInertValue()
 
     final override fun retrieveUpdatedValue(
+        propagationContext: Transaction.PropagationContext,
+    ): Nothing? = null
+
+    final override fun retrieveUpdate(
         propagationContext: Transaction.PropagationContext,
     ): Nothing? = null
 

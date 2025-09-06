@@ -296,4 +296,8 @@ internal class SwitchCellVertex<ValueT> private constructor(
     ) {
         TODO("Not yet implemented")
     }
+
+    override fun retrieveUpdate(propagationContext: Transaction.PropagationContext): Update<ValueT>? {
+        TODO("Not yet implemented")
+    }
 }

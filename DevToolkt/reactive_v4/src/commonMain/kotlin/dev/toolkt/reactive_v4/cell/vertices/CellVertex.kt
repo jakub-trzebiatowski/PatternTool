@@ -5,7 +5,50 @@ import dev.toolkt.reactive_v4.Transaction
 import dev.toolkt.reactive_v4.cell.Cell
 import kotlin.jvm.JvmInline
 
-sealed class CellVertex<out ValueT> : Entity() {
+internal sealed class CellVertex<out ValueT> : Entity() {
+    sealed interface Update<out ValueT> {
+        fun retrieveUpdatedValue(
+            propagationContext: Transaction.PropagationContext,
+        ): UpdatedValue<ValueT>?
+    }
+
+    data object NullUpdate : Update<Nothing> {
+        override fun retrieveUpdatedValue(
+            propagationContext: Transaction.PropagationContext,
+        ): Nothing? = null
+    }
+
+    @JvmInline
+    value class PlainUpdate<out ValueT>(
+        val updatedValue: UpdatedValue<ValueT>,
+    ) : Update<ValueT> {
+        override fun retrieveUpdatedValue(
+            propagationContext: Transaction.PropagationContext,
+        ): UpdatedValue<ValueT>? = updatedValue
+    }
+
+    @JvmInline
+    value class SwitchUpdate<out ValueT>(
+        val finalCellVertex: CellVertex<ValueT>,
+    ) : Update<ValueT> {
+        override fun retrieveUpdatedValue(
+            propagationContext: Transaction.PropagationContext,
+        ): UpdatedValue<ValueT>? = finalCellVertex.retrieveUpdatedValue(
+            propagationContext,
+        )
+    }
+
+    @JvmInline
+    value class FreezeUpdate<out ValueT>(
+        val frozenCellVertex: InertCellVertex<ValueT>,
+    ) : Update<ValueT> {
+        override fun retrieveUpdatedValue(
+            propagationContext: Transaction.PropagationContext,
+        ): UpdatedValue<ValueT>? = frozenCellVertex.retrieveUpdatedValue(
+            propagationContext,
+        )
+    }
+
     /**
      * A boxed updated value that allows supporting nullable [ValueT].
      */
@@ -30,6 +73,10 @@ sealed class CellVertex<out ValueT> : Entity() {
     internal abstract fun retrieveUpdatedValue(
         propagationContext: Transaction.PropagationContext,
     ): UpdatedValue<ValueT>?
+
+    internal abstract fun retrieveUpdate(
+        propagationContext: Transaction.PropagationContext,
+    ): Update<ValueT>?
 
     internal fun retrieveEffectiveNewValue(
         propagationContext: Transaction.PropagationContext,

@@ -1,6 +1,6 @@
 package dev.toolkt.reactive_v4.cell.vertices
 
-class Map3InertCellVertex<ValueT1, ValueT2, ValueT3, TransformedValueT>(
+internal class Map3InertCellVertex<ValueT1, ValueT2, ValueT3, TransformedValueT>(
     private val sourceCellVertex1: InertCellVertex<ValueT1>,
     private val sourceCellVertex2: InertCellVertex<ValueT2>,
     private val sourceCellVertex3: InertCellVertex<ValueT3>,

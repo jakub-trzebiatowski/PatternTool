@@ -90,6 +90,10 @@ internal class FakeSourceCell<ValueT>(
         override fun process(propagationContext: Transaction.PropagationContext) {
             TODO("Not yet implemented")
         }
+
+        override fun retrieveUpdate(propagationContext: Transaction.PropagationContext): Update<ValueT>? {
+            TODO("Not yet implemented")
+        }
     }
 
     private val fakeVertex = FakeSourceCellVertex(
