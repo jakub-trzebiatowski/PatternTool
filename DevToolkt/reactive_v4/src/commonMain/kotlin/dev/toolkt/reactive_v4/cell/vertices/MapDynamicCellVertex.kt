@@ -113,10 +113,16 @@ internal class MapDynamicCellVertex<ValueT, TransformedValueT> private construct
         ),
     )
 
-    override fun computeNewValue(
+    override fun computeUpdatedValue(
         propagationContext: Transaction.PropagationContext,
     ): UpdatedValue<TransformedValueT>? {
-        TODO("Not yet implemented")
+        val sourceUpdatedValue = sourceCellVertex.retrieveUpdatedValue(
+            propagationContext = propagationContext,
+        ) ?: return null
+
+        return UpdatedValue(
+            value = transform(sourceUpdatedValue.value),
+        )
     }
 
     override fun process(

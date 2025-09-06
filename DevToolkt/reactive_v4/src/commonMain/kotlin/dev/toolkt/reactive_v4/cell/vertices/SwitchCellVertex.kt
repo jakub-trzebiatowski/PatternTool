@@ -263,10 +263,32 @@ internal class SwitchCellVertex<ValueT> private constructor(
         )
     }
 
-    override fun computeNewValue(
+    override fun computeUpdatedValue(
         propagationContext: Transaction.PropagationContext,
     ): UpdatedValue<ValueT>? {
-        TODO("Not yet implemented")
+        val outerCellNewValue: NewValue<Cell<ValueT>> = outerCellVertex.retrieveNewValue(
+            propagationContext = propagationContext,
+        )
+
+        val newInnerCell: Cell<ValueT> = outerCellNewValue.value
+
+        val newInnerCellVertex: CellVertex<ValueT> = newInnerCell.getFreshVertex(
+            probingContext = propagationContext,
+        )
+
+        val newInnerCellNewValue: NewValue<ValueT> = newInnerCellVertex.retrieveNewValue(
+            propagationContext = propagationContext,
+        )
+
+        return when {
+            outerCellNewValue.isUpdated || newInnerCellNewValue.isUpdated -> {
+                UpdatedValue(
+                    value = newInnerCellNewValue.value,
+                )
+            }
+
+            else -> null
+        }
     }
 
     override fun process(

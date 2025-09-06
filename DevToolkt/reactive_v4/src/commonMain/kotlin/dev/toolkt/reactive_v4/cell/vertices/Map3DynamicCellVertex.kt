@@ -103,7 +103,7 @@ internal class Map3DynamicCellVertex<ValueT1, ValueT2, ValueT3, TransformedValue
         ),
     )
 
-    override fun computeNewValue(
+    override fun computeUpdatedValue(
         propagationContext: Transaction.PropagationContext,
     ): UpdatedValue<TransformedValueT>? {
         TODO("Not yet implemented")

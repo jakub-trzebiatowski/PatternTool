@@ -9,7 +9,7 @@ abstract class InertCellVertex<ValueT> : CellVertex<ValueT>() {
         probingContext: Transaction.ProbingContext,
     ): ValueT = retrieveInertValue()
 
-    final override fun retrieveNewValue(
+    final override fun retrieveUpdatedValue(
         propagationContext: Transaction.PropagationContext,
     ): Nothing? = null
 

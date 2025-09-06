@@ -39,9 +39,9 @@ internal abstract class StatelessCellVertex<ValueT> : DynamicCellVertex<ValueT>(
         probingContext = probingContext,
     )
 
-    final override fun retrieveNewValue(
+    final override fun retrieveUpdatedValue(
         propagationContext: Transaction.PropagationContext,
-    ): UpdatedValue<ValueT>? = computeNewValue(
+    ): UpdatedValue<ValueT>? = computeUpdatedValue(
         propagationContext = propagationContext,
     )
 
@@ -70,7 +70,7 @@ internal abstract class StatelessCellVertex<ValueT> : DynamicCellVertex<ValueT>(
         probingContext: Transaction.ProbingContext,
     ): ValueT
 
-    protected abstract fun computeNewValue(
+    protected abstract fun computeUpdatedValue(
         propagationContext: Transaction.PropagationContext,
     ): UpdatedValue<ValueT>?
 

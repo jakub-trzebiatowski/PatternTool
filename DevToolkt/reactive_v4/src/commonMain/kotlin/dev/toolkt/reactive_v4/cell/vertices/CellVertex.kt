@@ -14,6 +14,11 @@ sealed class CellVertex<out ValueT> : Entity() {
         val value: ValueT,
     )
 
+    data class NewValue<out ValueT>(
+        val value: ValueT,
+        val isUpdated: Boolean,
+    )
+
     internal abstract fun ensureFresh(
         probingContext: Transaction.ProbingContext,
     ): CellVertex<ValueT>
@@ -22,23 +27,35 @@ sealed class CellVertex<out ValueT> : Entity() {
         probingContext: Transaction.ProbingContext,
     ): ValueT
 
-    internal abstract fun retrieveNewValue(
+    internal abstract fun retrieveUpdatedValue(
         propagationContext: Transaction.PropagationContext,
     ): UpdatedValue<ValueT>?
 
     internal fun retrieveEffectiveNewValue(
         propagationContext: Transaction.PropagationContext,
-    ): ValueT {
-        val updatedValue = retrieveNewValue(
+    ): ValueT = retrieveNewValue(
+        propagationContext = propagationContext,
+    ).value
+
+    internal fun retrieveNewValue(
+        propagationContext: Transaction.PropagationContext,
+    ): NewValue<ValueT> {
+        val updatedValue = retrieveUpdatedValue(
             propagationContext = propagationContext,
         )
 
         return when (updatedValue) {
-            null -> retrieveStableValue(
-                probingContext = propagationContext,
+            null -> NewValue(
+                value = retrieveStableValue(
+                    probingContext = propagationContext,
+                ),
+                isUpdated = false,
             )
 
-            else -> updatedValue.value
+            else -> NewValue(
+                value = updatedValue.value,
+                isUpdated = true,
+            )
         }
     }
 

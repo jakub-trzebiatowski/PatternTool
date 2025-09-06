@@ -120,7 +120,7 @@ internal class StatefulCellVertex<ValueT> private constructor(
         probingContext: Transaction.ProbingContext,
     ): ValueT = mutableCurrentValue
 
-    override fun retrieveNewValue(
+    override fun retrieveUpdatedValue(
         propagationContext: Transaction.PropagationContext,
     ): UpdatedValue<ValueT>? {
         TODO("Not yet implemented")

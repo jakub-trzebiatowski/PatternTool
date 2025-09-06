@@ -59,7 +59,7 @@ internal class FakeSourceCell<ValueT>(
             return mutableValue
         }
 
-        override fun computeNewValue(
+        override fun computeUpdatedValue(
             propagationContext: Transaction.PropagationContext,
         ): UpdatedValue<ValueT>? {
             TODO("Not yet implemented")
