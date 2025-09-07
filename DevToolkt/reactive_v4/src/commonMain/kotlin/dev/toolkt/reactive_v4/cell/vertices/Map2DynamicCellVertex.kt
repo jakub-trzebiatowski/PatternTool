@@ -238,18 +238,20 @@ internal class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
             propagationContext = propagationContext,
         )
 
-        return when {
-            sourceCell1NewValue.isUpdated || sourceCell2NewValue.isUpdated -> {
-                UpdatedValue(
-                    value = transform(
-                        sourceCell1NewValue.value,
-                        sourceCell2NewValue.value,
-                    ),
-                )
-            }
 
-            else -> null
-        }
+        TODO()
+//        return when {
+//            sourceCell1NewValue.isUpdated || sourceCell2NewValue.isUpdated -> {
+//                UpdatedValue(
+//                    value = transform(
+//                        sourceCell1NewValue.value,
+//                        sourceCell2NewValue.value,
+//                    ),
+//                )
+//            }
+//
+//            else -> null
+//        }
 
     }
 
@@ -259,7 +261,9 @@ internal class Map2DynamicCellVertex<ValueT1, ValueT2, TransformedValueT>(
         TODO("Not yet implemented")
     }
 
-    override fun retrieveUpdate(propagationContext: Transaction.PropagationContext): Update<TransformedValueT>? {
+    override fun computeUpdate(
+        propagationContext: Transaction.PropagationContext,
+    ): Update<TransformedValueT> {
         TODO("Not yet implemented")
     }
 }

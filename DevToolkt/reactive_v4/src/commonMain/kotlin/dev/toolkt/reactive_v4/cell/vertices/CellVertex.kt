@@ -6,47 +6,73 @@ import dev.toolkt.reactive_v4.cell.Cell
 import kotlin.jvm.JvmInline
 
 internal sealed class CellVertex<out ValueT> : Entity() {
-    sealed interface Update<out ValueT> {
-        fun retrieveUpdatedValue(
+    sealed class Update<out ValueT> {
+        abstract fun retrieveUpdatedValue(
             propagationContext: Transaction.PropagationContext,
         ): UpdatedValue<ValueT>?
     }
 
-    data object NullUpdate : Update<Nothing> {
+    data object NullUpdate : Update<Nothing>() {
         override fun retrieveUpdatedValue(
             propagationContext: Transaction.PropagationContext,
         ): Nothing? = null
     }
 
-    @JvmInline
-    value class PlainUpdate<out ValueT>(
+    sealed class EffectiveUpdate<out ValueT> : Update<ValueT>()
+
+    data class PlainUpdate<out ValueT>(
         val updatedValue: UpdatedValue<ValueT>,
-    ) : Update<ValueT> {
+    ) : EffectiveUpdate<ValueT>() {
         override fun retrieveUpdatedValue(
             propagationContext: Transaction.PropagationContext,
         ): UpdatedValue<ValueT>? = updatedValue
     }
 
-    @JvmInline
-    value class SwitchUpdate<out ValueT>(
+    sealed class SuccessionUpdate<out ValueT> : EffectiveUpdate<ValueT>() {
+        abstract val replacementCellVertex: CellVertex<ValueT>
+
+
+        abstract fun toFinalSwitchUpdate(): FinalSwitchUpdate<ValueT>
+    }
+
+    data class FinalSwitchUpdate<out ValueT>(
         val finalCellVertex: CellVertex<ValueT>,
-    ) : Update<ValueT> {
+    ) : SuccessionUpdate<ValueT>() {
+        fun toPlainUpdate(
+            propagationContext: Transaction.PropagationContext,
+        ): PlainUpdate<ValueT> = PlainUpdate(
+            updatedValue = retrieveUpdatedValue(
+                propagationContext = propagationContext,
+            )
+        )
+
+        override val replacementCellVertex: CellVertex<ValueT>
+            get() = finalCellVertex
+
+        override fun toFinalSwitchUpdate(): FinalSwitchUpdate<ValueT> = this
+
         override fun retrieveUpdatedValue(
             propagationContext: Transaction.PropagationContext,
-        ): UpdatedValue<ValueT>? = finalCellVertex.retrieveUpdatedValue(
-            propagationContext,
+        ): UpdatedValue<ValueT> = UpdatedValue(
+            value = replacementCellVertex.retrieveNewValue(
+                propagationContext = propagationContext,
+            ),
         )
     }
 
-    @JvmInline
-    value class FreezeUpdate<out ValueT>(
-        val frozenCellVertex: InertCellVertex<ValueT>,
-    ) : Update<ValueT> {
+    data class CompressionUpdate<out ValueT>(
+        val targetCellVertex: CellVertex<ValueT>,
+    ) : SuccessionUpdate<ValueT>() {
+        override val replacementCellVertex: CellVertex<ValueT>
+            get() = targetCellVertex
+
+        override fun toFinalSwitchUpdate(): FinalSwitchUpdate<ValueT> = FinalSwitchUpdate(
+            finalCellVertex = targetCellVertex,
+        )
+
         override fun retrieveUpdatedValue(
             propagationContext: Transaction.PropagationContext,
-        ): UpdatedValue<ValueT>? = frozenCellVertex.retrieveUpdatedValue(
-            propagationContext,
-        )
+        ): Nothing? = null
     }
 
     /**
@@ -76,35 +102,29 @@ internal sealed class CellVertex<out ValueT> : Entity() {
 
     internal abstract fun retrieveUpdate(
         propagationContext: Transaction.PropagationContext,
-    ): Update<ValueT>?
+    ): Update<ValueT>
 
-    internal fun retrieveEffectiveNewValue(
-        propagationContext: Transaction.PropagationContext,
-    ): ValueT = retrieveNewValue(
-        propagationContext = propagationContext,
-    ).value
-
-    internal fun retrieveNewValue(
-        propagationContext: Transaction.PropagationContext,
-    ): NewValue<ValueT> {
-        val updatedValue = retrieveUpdatedValue(
-            propagationContext = propagationContext,
-        )
-
-        return when (updatedValue) {
-            null -> NewValue(
-                value = retrieveStableValue(
-                    probingContext = propagationContext,
-                ),
-                isUpdated = false,
-            )
-
-            else -> NewValue(
-                value = updatedValue.value,
-                isUpdated = true,
-            )
-        }
-    }
+//    internal fun retrieveNewValue(
+//        propagationContext: Transaction.PropagationContext,
+//    ): NewValue<ValueT> {
+//        val updatedValue = retrieveUpdatedValue(
+//            propagationContext = propagationContext,
+//        )
+//
+//        return when (updatedValue) {
+//            null -> NewValue(
+//                value = retrieveStableValue(
+//                    probingContext = propagationContext,
+//                ),
+//                isUpdated = false,
+//            )
+//
+//            else -> NewValue(
+//                value = updatedValue.value,
+//                isUpdated = true,
+//            )
+//        }
+//    }
 
     // if fresh??
     internal abstract fun <TransformedValueT> map(
@@ -112,4 +132,30 @@ internal sealed class CellVertex<out ValueT> : Entity() {
     ): CellVertex<TransformedValueT>
 
     internal abstract fun wrap(): Cell<ValueT>
+}
+
+internal fun <ValueT> CellVertex<ValueT>.retrieveNewValue(
+    propagationContext: Transaction.PropagationContext,
+): ValueT = retrieveUpdate(
+    propagationContext = propagationContext,
+).retrieveNewValue(
+    propagationContext = propagationContext,
+    cellVertex = this,
+)
+
+internal fun <ValueT> CellVertex.Update<ValueT>.retrieveNewValue(
+    propagationContext: Transaction.PropagationContext,
+    cellVertex: CellVertex<ValueT>,
+): ValueT {
+    val updatedValue = retrieveUpdatedValue(
+        propagationContext = propagationContext,
+    )
+
+    return when (updatedValue) {
+        null -> cellVertex.retrieveStableValue(
+            probingContext = propagationContext,
+        )
+
+        else -> updatedValue.value
+    }
 }

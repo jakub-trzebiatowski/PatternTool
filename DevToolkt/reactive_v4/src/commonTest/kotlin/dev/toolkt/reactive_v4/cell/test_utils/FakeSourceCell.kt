@@ -65,6 +65,12 @@ internal class FakeSourceCell<ValueT>(
             TODO("Not yet implemented")
         }
 
+        override fun computeUpdate(
+            propagationContext: Transaction.PropagationContext,
+        ): Update<ValueT> {
+            TODO("Not yet implemented")
+        }
+
         override fun refresh(probingContext: Transaction.ProbingContext): CellVertex<ValueT> = this
 
         override fun activate(rewiringContext: Transaction.RewiringContext) {
@@ -88,10 +94,6 @@ internal class FakeSourceCell<ValueT>(
         }
 
         override fun process(propagationContext: Transaction.PropagationContext) {
-            TODO("Not yet implemented")
-        }
-
-        override fun retrieveUpdate(propagationContext: Transaction.PropagationContext): Update<ValueT>? {
             TODO("Not yet implemented")
         }
     }

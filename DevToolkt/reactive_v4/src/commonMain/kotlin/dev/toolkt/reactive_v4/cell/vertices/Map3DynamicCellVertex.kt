@@ -115,7 +115,9 @@ internal class Map3DynamicCellVertex<ValueT1, ValueT2, ValueT3, TransformedValue
         TODO("Not yet implemented")
     }
 
-    override fun retrieveUpdate(propagationContext: Transaction.PropagationContext): Update<TransformedValueT>? {
+    override fun computeUpdate(
+        propagationContext: Transaction.PropagationContext,
+    ): Update<TransformedValueT> {
         TODO("Not yet implemented")
     }
 }

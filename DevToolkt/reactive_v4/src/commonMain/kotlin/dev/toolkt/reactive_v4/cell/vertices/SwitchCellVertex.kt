@@ -266,29 +266,7 @@ internal class SwitchCellVertex<ValueT> private constructor(
     override fun computeUpdatedValue(
         propagationContext: Transaction.PropagationContext,
     ): UpdatedValue<ValueT>? {
-        val outerCellNewValue: NewValue<Cell<ValueT>> = outerCellVertex.retrieveNewValue(
-            propagationContext = propagationContext,
-        )
-
-        val newInnerCell: Cell<ValueT> = outerCellNewValue.value
-
-        val newInnerCellVertex: CellVertex<ValueT> = newInnerCell.getFreshVertex(
-            probingContext = propagationContext,
-        )
-
-        val newInnerCellNewValue: NewValue<ValueT> = newInnerCellVertex.retrieveNewValue(
-            propagationContext = propagationContext,
-        )
-
-        return when {
-            outerCellNewValue.isUpdated || newInnerCellNewValue.isUpdated -> {
-                UpdatedValue(
-                    value = newInnerCellNewValue.value,
-                )
-            }
-
-            else -> null
-        }
+        TODO()
     }
 
     override fun process(
@@ -297,7 +275,117 @@ internal class SwitchCellVertex<ValueT> private constructor(
         TODO("Not yet implemented")
     }
 
-    override fun retrieveUpdate(propagationContext: Transaction.PropagationContext): Update<ValueT>? {
-        TODO("Not yet implemented")
+    override fun computeUpdate(
+        propagationContext: Transaction.PropagationContext,
+    ): Update<ValueT> {
+        val outerCellVertex = this.outerCellVertex as? DynamicCellVertex ?: throw IllegalStateException(
+            "Cannot compute update of a switched cell with an inert outer cell",
+        )
+
+        val outerCellUpdate: Update<Cell<ValueT>> = outerCellVertex.retrieveDynamicUpdate(
+            propagationContext = propagationContext,
+        )
+
+        val newInnerCell: Cell<ValueT> = outerCellUpdate.retrieveNewValue(
+            propagationContext = propagationContext,
+            cellVertex = outerCellVertex,
+        )
+
+        val newInnerCellVertex: CellVertex<ValueT> = newInnerCell.getFreshVertex(
+            probingContext = propagationContext,
+        )
+
+        if (outerCellUpdate is SuccessionUpdate) {
+            propagationContext.enqueueRewiring {
+                this.outerCellVertex = outerCellUpdate.replacementCellVertex
+            }
+        }
+
+        return when (outerCellUpdate) {
+            NullUpdate -> {
+                val newInnerCellUpdate: Update<ValueT> = newInnerCellVertex.retrieveUpdate(
+                    propagationContext = propagationContext,
+                )
+
+                when (newInnerCellUpdate) {
+                    NullUpdate -> NullUpdate
+
+                    is PlainUpdate -> newInnerCellUpdate
+
+                    is FinalSwitchUpdate -> newInnerCellUpdate.toPlainUpdate(
+                        propagationContext = propagationContext,
+                    )
+
+                    is CompressionUpdate -> NullUpdate
+                }
+            }
+
+            is PlainUpdate -> {
+                val newInnerCellUpdate: Update<ValueT> = newInnerCellVertex.retrieveUpdate(
+                    propagationContext = propagationContext,
+                )
+
+                val newInnerValue: ValueT = newInnerCellUpdate.retrieveNewValue(
+                    propagationContext = propagationContext,
+                    cellVertex = newInnerCellVertex,
+                )
+
+                PlainUpdate(
+                    updatedValue = UpdatedValue(
+                        value = newInnerValue,
+                    ),
+                )
+            }
+
+            is FinalSwitchUpdate -> {
+                val newInnerCellUpdate: Update<ValueT> = newInnerCellVertex.retrieveUpdate(
+                    propagationContext = propagationContext,
+                )
+
+                when (newInnerCellUpdate) {
+                    NullUpdate, is PlainUpdate -> {
+                        val newInnerValue: ValueT = newInnerCellUpdate.retrieveNewValue(
+                            propagationContext = propagationContext,
+                            cellVertex = newInnerCellVertex,
+                        )
+
+                        PlainUpdate(
+                            updatedValue = UpdatedValue(
+                                value = newInnerValue,
+                            ),
+                        )
+                    }
+
+                    is SuccessionUpdate -> newInnerCellUpdate.toFinalSwitchUpdate()
+                }
+            }
+
+            is CompressionUpdate -> when (newInnerCellVertex) {
+                is DynamicCellVertex -> {
+                    val newInnerCellUpdate = newInnerCellVertex.retrieveDynamicUpdate(
+                        propagationContext = propagationContext,
+                    )
+
+                    when (newInnerCellUpdate) {
+                        NullUpdate -> CompressionUpdate(
+                            targetCellVertex = newInnerCellVertex,
+                        )
+
+                        is PlainUpdate -> FinalSwitchUpdate(
+                            finalCellVertex = newInnerCellVertex,
+                        )
+
+                        is SuccessionUpdate -> newInnerCellUpdate
+                    }
+                }
+
+                is InertCellVertex -> CompressionUpdate(
+                    targetCellVertex = newInnerCellVertex,
+                )
+            }
+        }
+
     }
+
+
 }

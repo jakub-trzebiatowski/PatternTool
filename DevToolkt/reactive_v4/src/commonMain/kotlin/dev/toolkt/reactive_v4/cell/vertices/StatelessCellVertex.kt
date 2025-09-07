@@ -45,13 +45,19 @@ internal abstract class StatelessCellVertex<ValueT> : DynamicCellVertex<ValueT>(
         propagationContext = propagationContext,
     )
 
-    override fun onFirstObserverAdded(
+    final override fun retrieveDynamicUpdate(
+        propagationContext: Transaction.PropagationContext,
+    ): Update<ValueT> = computeUpdate(
+        propagationContext = propagationContext,
+    )
+
+    final override fun onFirstObserverAdded(
         rewiringContext: Transaction.RewiringContext,
     ) {
         activate(rewiringContext)
     }
 
-    override fun onLastObserverRemoved(rewiringContext: Transaction.RewiringContext) {
+    final override fun onLastObserverRemoved(rewiringContext: Transaction.RewiringContext) {
         deactivate(rewiringContext)
     }
 
@@ -73,6 +79,10 @@ internal abstract class StatelessCellVertex<ValueT> : DynamicCellVertex<ValueT>(
     protected abstract fun computeUpdatedValue(
         propagationContext: Transaction.PropagationContext,
     ): UpdatedValue<ValueT>?
+
+    protected abstract fun computeUpdate(
+        propagationContext: Transaction.PropagationContext,
+    ): Update<ValueT>
 
     // called only if inactive
     protected abstract fun refresh(

@@ -125,13 +125,15 @@ internal class MapDynamicCellVertex<ValueT, TransformedValueT> private construct
         )
     }
 
-    override fun process(
+    override fun computeUpdate(
         propagationContext: Transaction.PropagationContext,
-    ) {
+    ): Update<TransformedValueT> {
         TODO("Not yet implemented")
     }
 
-    override fun retrieveUpdate(propagationContext: Transaction.PropagationContext): Update<TransformedValueT>? {
+    override fun process(
+        propagationContext: Transaction.PropagationContext,
+    ) {
         TODO("Not yet implemented")
     }
 }

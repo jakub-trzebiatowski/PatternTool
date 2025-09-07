@@ -15,7 +15,7 @@ internal abstract class InertCellVertex<out ValueT> : CellVertex<ValueT>() {
 
     final override fun retrieveUpdate(
         propagationContext: Transaction.PropagationContext,
-    ): Nothing? = null
+    ): NullUpdate = NullUpdate
 
     final override fun ensureFresh(probingContext: Transaction.ProbingContext): CellVertex<ValueT> = this
 

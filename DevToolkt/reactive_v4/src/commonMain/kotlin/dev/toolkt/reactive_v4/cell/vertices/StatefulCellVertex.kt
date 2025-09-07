@@ -126,7 +126,9 @@ internal class StatefulCellVertex<ValueT> private constructor(
         TODO("Not yet implemented")
     }
 
-    override fun retrieveUpdate(propagationContext: Transaction.PropagationContext): Update<ValueT>? {
+    override fun retrieveDynamicUpdate(
+        propagationContext: Transaction.PropagationContext,
+    ): Update<ValueT> {
         TODO("Not yet implemented")
     }
 
